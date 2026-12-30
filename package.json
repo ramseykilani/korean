@@ -1,0 +1,33 @@
+{
+  "name": "korean",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Be yourself in Korean. A calm desktop web app for English speakers learning Korean.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "vite build",
+    "start": "node --disable-warning=ExperimentalWarning server/index.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "content": "node --disable-warning=ExperimentalWarning scripts/check-content.ts",
+    "e2e": "node --disable-warning=ExperimentalWarning scripts/e2e.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@fontsource-variable/hahmlet": "^6.0.1",
+    "@fontsource/ibm-plex-sans-kr": "^6.0.1",
+    "preact": "^11.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,326 @@
+/** Part three: your life, and making plans. */
+import type { Item, Scene } from '../../../core/types.ts';
+import { aside, get, hear, L, line, make, note, read, reply, say, trap } from '../write.ts';
+
+const LIKE = '(저는|전|저도)? .+(을|를|도|은|는)? (정말|진짜|아주|많이|제일|가장|너무)? (좋아해요|좋아합니다)';
+
+export const scenes: Scene[] = [
+  {
+    id: 'like', part: 'everyday', title: 'What you like', face: '뭐 좋아해요?', can: 'Talk about what you like and what you’d like to do', topics: ['people', 'interests'],
+    steps: [
+      aside('A walk after dinner. Jiwoo wants to know who you are, beyond your name and your job.'),
+      hear('like.1', 'like-q', L('jiwoo', '뭐 좋아해요?', 'What do you like?'), 'What’s she asking?', ['What you like', 'What you do', 'What you’re eating'],
+        note('뭐 좋아해요?', '뭐 is what, 좋아해요 is like. There’s no “you” in it, and none is needed. With a noun it gets specific: 무슨 음악 좋아해요?, “what music do you like?”')),
+      reply('like.2', 'like', 'Tell her something you really like. If you don’t know the word, look it up on the right.', say([['저는 음악을 좋아해요.', 'I like music.'], ['저는 영화를 좋아해요.', 'I like films.'], ['요리하는 거 좋아해요.', 'I like cooking.'], ['저는 산책하는 걸 좋아해요.', 'I like going for walks.']],
+        [LIKE, '.+(는|은) (걸|거|것을|것)(를)? (정말|진짜|아주|많이|제일)? (좋아해요|좋아합니다)', '.+(이|가) (정말|진짜|제일|너무)? 좋아요', '.+(이요|요)'],
+        [trap('.+(을|를) 좋아요', 'understandable', '좋아요 means “is good”, so it takes 이/가: 음악이 좋아요. For “I like”, use 좋아해요: 음악을 좋아해요.', '음악을 좋아해요.'),
+          trap('.+(이|가) 좋아해요', 'understandable', 'With 좋아해요, the thing you like takes 을 or 를: 음악을 좋아해요.', '음악을 좋아해요.'),
+          trap('.+ 좋아해', 'register', 'Casual. Add 요.', '음악을 좋아해요.')], { pieces: ['저는', '음악을', '좋아해요'] }),
+        note('… 좋아해요', ['Put the thing first, then 좋아해요. 을 or 를 marks it, and in speech people often drop it: 음악 좋아해요.', 'To say you like doing something, add 는 거 to the verb: 요리하는 거, cooking. 책 읽는 거, reading.'], [['커피 좋아해요.', 'I like coffee.'], ['책 읽는 거 좋아해요.', 'I like reading.']])),
+      hear('like.3', 'react', L('jiwoo', '진짜요? 저도 좋아해요!', 'Really? I like that too!'), 'How does she react?', ['She likes it too', 'She doesn’t believe you', 'She’s never tried it'],
+        note('진짜요?', '“Really?” It shows interest rather than doubt. 정말요? is its twin. Dropping one of these in is half of being good company.')),
+      hear('like.4', 'like-q', L('jiwoo', '매운 음식도 좋아해요?', 'Do you like spicy food too?'), '매운 음식 is spicy food. What’s the question?', ['Whether you like spicy food too', 'Whether you want to eat now', 'Whether you can cook']),
+      reply('like.5', 'dont-like', 'You don’t, particularly. Say so kindly.', say([['아니요, 별로 안 좋아해요.', 'No, not really.'], ['매운 음식은 잘 못 먹어요.', 'I can’t really eat spicy food.']],
+        ['(아니요|아뇨|음)? (저는)? (매운 음식은|매운 음식|매운 건|매운 거|그건)? (별로)? (안 좋아해요|좋아하지 않아요|안 좋아합니다)', '(아니요|아뇨|음)? (저는)? (매운 음식은|매운 음식|매운 건|매운 거)? (잘)? 못 먹어요', '(아니요|아뇨|음)? 별로요', '(아니요)? 조금만 좋아해요'],
+        [trap('.*싫어해요', 'understandable', 'Perfectly clear, and quite strong: 싫어해요 is closer to “I hate it”. 별로 안 좋아해요 is the gentle version.', '별로 안 좋아해요.'),
+          trap('.*별로 좋아해요', 'understandable', '별로 needs a negative after it: 별로 안 좋아해요.', '별로 안 좋아해요.')], { pieces: ['별로', '안', '좋아해요'] }),
+        note('별로 안 …', '별로 is “not particularly”, and it always comes with a negative. 안 goes right before the verb and means not. On its own, 별로요 is “not really”.')),
+      hear('like.6', 'want-q', L('jiwoo', '그럼 한국에서 뭐 하고 싶어요?', 'So what do you want to do in Korea?'), '하고 싶어요 is “want to do”. What does she ask?', ['What you’d like to do in Korea', 'What you did in Korea', 'What people do in Korea']),
+      reply('like.7', 'want', 'Say one thing you’d like to do.', say([['한국 친구를 만나고 싶어요.', 'I want to meet Korean friends.'], ['맛있는 거 많이 먹고 싶어요.', 'I want to eat lots of good food.'], ['부산에 가고 싶어요.', 'I want to go to Busan.']],
+        ['.+고 싶어요', '.+고 싶습니다'],
+        [trap('.+(을|를)? 원해요', 'understandable', '원해요 is “desire”, and it sounds like a formal statement. For things you want to do: verb + 고 싶어요.', '부산에 가고 싶어요.'), trap('.+고 싶어', 'register', 'Add 요.', '부산에 가고 싶어요.')], { pieces: ['부산에', '가고', '싶어요'] }),
+        note('…고 싶어요', 'Take the verb without 다 and add 고 싶어요. 가다 → 가고 싶어요, 먹다 → 먹고 싶어요, 배우다 → 배우고 싶어요. Nothing changes shape, whatever the verb.', [['한국어를 배우고 싶어요.', 'I want to learn Korean.']])),
+      line(L('jiwoo', '좋아요! 같이 가요.', 'Great! Let’s go together.')),
+    ],
+    outside: 'Think of one thing you like that nobody in a textbook would mention. Find out how to say it in “Your own words”. That’s the sentence people will remember.',
+    media: ['reply'],
+  },
+  {
+    id: 'now', part: 'everyday', title: 'What are you doing?', face: '지금 뭐 해요?', can: 'Say what you’re doing and where', topics: ['home', 'work'],
+    steps: [
+      aside('A quiet evening. Your phone lights up.'),
+      read('now.1', 'doing-q', 'message', L('jiwoo', '지금 뭐 해요?', 'What are you doing right now?'), 'What does Jiwoo want to know?', ['What you’re doing now', 'What you did today', 'What you want'],
+        note('뭐 해요? / 뭐 하세요?', '지금 is now, 해요 is do. You may remember 무슨 일 하세요?, which asks about your job. 뭐 해요? asks about this moment.')),
+      reply('now.2', 'doing', 'Text her back. You’re reading at home. 집 home, 책 book, 읽어요 read.', say([['집에서 책 읽어요.', 'I’m reading at home.'], ['책 읽고 있어요.', 'I’m reading.']],
+        ['(지금|저는|그냥)? (집에서)? 책(을)? (읽어요|읽고 있어요|봐요|보고 있어요)', '(지금|그냥)? 집(에 있어요|이에요|에서 쉬어요|에서 쉬고 있어요)'],
+        [trap('(지금|저는)? 집에 책(을)? (읽어요|읽고 있어요)', 'understandable', 'She’ll get it. Where something happens takes 에서: 집에서.', '집에서 책 읽어요.'),
+          trap('.*책(을)? 읽다', 'understandable', '읽다 is the dictionary form. To say it to someone: 읽어요.', '집에서 책 읽어요.')], { pieces: ['집에서', '책', '읽어요'] }),
+        note('Verbs that talk to people', ['Dictionaries list verbs ending in 다. To use one, drop 다 and add 아요 or 어요. 읽다 → 읽어요, 먹다 → 먹어요, 가다 → 가요, 보다 → 봐요, 하다 → 해요.', 'This one form covers “I read”, “I’m reading” and, with a rising voice, “are you reading?”. 읽고 있어요 is there when you want to stress “right now”.'])),
+      read('now.3', 'doing', 'message', L('jiwoo', '오 좋네요. 저는 카페에서 일해요 ㅠㅠ', 'Oh, nice. I’m working at a café (sob)'), 'What’s Jiwoo up to?', ['Working at a café', 'Drinking coffee with friends', 'Resting at home'],
+        note('ㅠㅠ and ㅋㅋ', 'ㅠㅠ is a pair of crying eyes. ㅋㅋ is laughter. You’ll see both everywhere.')),
+      aside('The next morning you bump into Doyun on the stairs.'),
+      hear('now.4', 'going-q', L('doyun', '어디 가요?', 'Where are you off to?'), 'What did he ask?', ['Where you’re going', 'Where you live', 'When you’re coming back'],
+        note('어디 가요?', 'Often it’s only a friendly greeting. A vague answer is fine: 잠깐 나가요, “just popping out”.')),
+      reply('now.5', 'going', 'You’re going to work. 회사 is your workplace.', say([['회사에 가요.', 'I’m going to work.'], ['지금 회사 가요.', 'I’m off to work.']],
+        ['(지금|저는)? (회사|일하러|출근하러) (에)? (가요|가는 중이에요|가고 있어요)', '출근해요', '(지금)? 일하러 가요'],
+        [trap('(지금|저는)? 회사에서 가요', 'offtopic', 'That says you’re leaving from work. The place you’re heading to takes 에.', '회사에 가요.')], { pieces: ['회사에', '가요'] }),
+        note('에 and 에서', ['에 points: where you’re going, where something is. 회사에 가요, 집에 있어요.', '에서 hosts: where something happens. 회사에서 일해요, 집에서 먹어요. The verb decides, so forget “at” and “in” and look at what’s being done.'], [['카페에 가요.', 'I’m going to a café.'], ['카페에서 만나요.', 'Let’s meet at a café.']])),
+      hear('now.6', 'often', L('doyun', '저는 운동하러 가요. 아침에 자주 해요.', 'I’m going to exercise. I often do it in the morning.'), 'What do you learn about Doyun?', ['He often exercises in the morning', 'He never exercises', 'He exercises after work']),
+      reply('now.7', 'often', 'Ask him something back, or say how often you exercise. 자주 often, 가끔 sometimes, 거의 안 hardly ever.', say([['저는 가끔 해요.', 'I do it sometimes.'], ['저는 거의 안 해요.', 'I hardly ever do.'], ['무슨 운동 해요?', 'What sort of exercise do you do?']],
+        ['(저도|저는)? (자주|가끔|거의 안|매일|잘 안|전혀 안|아침에) (운동)?(해요|운동해요|하고 있어요)', '(저는)? 운동(을)? (자주|가끔|거의 안|매일|잘 안|안|전혀 안) 해요', '(무슨|어떤) 운동(을)? (해요|하세요|좋아해요)', '저도요', '(매일|자주) (해요|하세요|가요|운동해요)', '운동 좋아해요'],
+        [trap('(저는)? 거의 (운동)?해요', 'understandable', '거의 on its own means “almost”. For “hardly ever” it needs 안: 거의 안 해요.', '거의 안 해요.')], { pieces: ['저는', '가끔', '해요'] })),
+      line(L('doyun', '그렇구나. 잘 다녀와요!', 'I see. Have a good one!')),
+    ],
+    media: ['alone'],
+  },
+  {
+    id: 'when', part: 'everyday', title: 'Which day, what time', face: '몇 시에 만날까요?', can: 'Settle on a day and a time', topics: ['people', 'work'],
+    steps: [
+      aside('Jiwoo calls. There’s an exhibition she thinks you’d enjoy.'),
+      hear('when.1', 'free-q', L('jiwoo', '이번 주말에 시간 있어요?', 'Are you free this weekend?'), '주말 is weekend. What does she want to know?', ['Whether you’re free this weekend', 'What you did last weekend', 'What time it is']),
+      reply('when.2', 'free', 'You’re free on Saturday. 토요일.', say([['네, 토요일에 시간 있어요.', 'Yes, I’m free on Saturday.'], ['토요일 괜찮아요.', 'Saturday’s good.']],
+        ['(네)? (저는)? 토요일(에|은|에는|이)? (시간 있어요|괜찮아요|돼요|좋아요|시간이 있어요|시간 돼요|시간 괜찮아요|한가해요)'],
+        [trap('(네)? 토요일(에)? (시간)? (있어|괜찮아|돼)', 'register', 'Add 요.', '토요일 괜찮아요.')], { pieces: ['네', '토요일에', '시간', '있어요'] }),
+        note('Days', ['월요일 Mon, 화요일 Tue, 수요일 Wed, 목요일 Thu, 금요일 Fri, 토요일 Sat, 일요일 Sun. 오늘 today, 내일 tomorrow, 모레 the day after.', 'A day or time takes 에: 토요일에. But 오늘, 내일 and 모레 don’t.'])),
+      hear('when.3', 'time-q', L('jiwoo', '좋아요! 몇 시에 만날까요?', 'Great! What time shall we meet?'), '몇 시 is “what hour”. What’s left to decide?', ['The time', 'The place', 'Who else is coming'],
+        note('몇', '몇 is “how many”. 몇 시 is what time, 몇 명 is how many people, 몇 개 is how many things. 몇 시 is said [멷씨].')),
+      reply('when.4', 'time', 'Suggest three o’clock.', say([['세 시 어때요?', 'How about three?'], ['세 시에 만나요.', 'Let’s meet at three.']],
+        ['(오후)? 세 시(에|는|가|쯤|쯤에)? (어때요|만나요|괜찮아요|좋아요|만날까요|봐요|돼요|어떠세요|이요|요)?'],
+        [trap('(오후)? 삼 시(에|는)?.*', 'understandable', 'Hours use the counting numbers: 한 시, 두 시, 세 시. Minutes use the others: 삼십 분.', '세 시 어때요?'),
+          trap('(오후)? 셋 시(에|는)?.*', 'understandable', 'Before 시, 셋 becomes 세.', '세 시 어때요?')], { pieces: ['세', '시', '어때요'] }),
+        note('Telling the time', ['Hours: 한 시, 두 시, 세 시, 네 시, 다섯 시 … 열한 시, 열두 시. Half past is 반: 세 시 반.', 'Minutes use the money numbers: 세 시 십 분. Two number systems in one breath, and yes, it takes everyone a while.', '어때요? is “how is it?”, and after any suggestion it means “how about…?”'], [['일곱 시 반에 만나요.', 'Let’s meet at half past seven.']])),
+      hear('when.5', 'time', L('jiwoo', '세 시는 좀… 네 시 반은 어때요?', 'Three’s a bit… How about half past four?'), 'What is she suggesting?', ['Half past four', 'Three o’clock', 'Half past three'],
+        note('…는 좀…', 'Trailing off with 좀, “a bit…”, is a very Korean no. She isn’t lost for words. She’s saying three doesn’t suit her.')),
+      reply('when.6', 'agree-plan', 'That works for you.', say([['네, 좋아요.', 'Yes, sounds good.'], ['네, 괜찮아요. 네 시 반에 봐요.', 'Yes, that’s fine. See you at half past four.']],
+        ['(네)? (좋아요|괜찮아요|알겠어요|그래요|좋습니다)? (그럼|그러면)? (네 시 반(에)? (봐요|만나요|좋아요|괜찮아요))?', '네', '(네)? (그때|토요일에) (봐요|만나요)'], [], { pieces: ['네', '좋아요', '네 시 반에', '봐요'] })),
+      read('when.7', 'time', 'message', L('jiwoo', '토요일 네 시 반, 안국역 1번 출구에서 만나요!', 'Saturday, 4:30, let’s meet at Anguk Station, Exit 1!'), 'Where are you meeting?', ['Outside exit 1 of Anguk Station', 'Inside the gallery', 'On platform 1'],
+        note('1번 출구', '출구 is exit, and exits are numbered. Half of Seoul’s meetings happen at one.')),
+    ],
+    outside: 'Set your phone’s clock to Korean for a day, if you like. You’ll read 오전 (morning) and 오후 (afternoon) without trying.',
+    media: ['reply'],
+  },
+  {
+    id: 'shall', part: 'everyday', title: 'Shall we?', face: '같이 갈까요?', can: 'Suggest doing something together, and say yes', topics: ['people', 'food', 'interests'],
+    steps: [
+      aside('After the exhibition. The light is going, and nobody wants to go home yet.'),
+      hear('shall.1', 'shall', L('jiwoo', '배고파요. 우리 뭐 먹을까요?', 'I’m hungry. Shall we eat something?'), 'What does she have in mind?', ['Getting something to eat', 'Going home', 'Seeing another exhibition'],
+        note('-ㄹ까요?', ['Add ㄹ까요? to a verb and you get “shall we…?”. 가다 → 갈까요?, 먹다 → 먹을까요?, 보다 → 볼까요?, 하다 → 할까요?', 'It hands the decision to both of you, which is why it’s so easy to say yes to.'])),
+      reply('shall.2', 'shall', 'Suggest having bibimbap. 비빔밥.', say([['비빔밥 먹을까요?', 'Shall we have bibimbap?'], ['우리 비빔밥 먹어요.', 'Let’s have bibimbap.'], ['비빔밥 어때요?', 'How about bibimbap?']],
+        ['(우리|그럼)? (같이)? 비빔밥(을|은)? (같이)? (먹을까요|먹어요|어때요|먹으러 갈까요|먹으러 가요|먹는 거 어때요|어떠세요)'],
+        [trap('(우리)? (같이)? 비빔밥(을)? 먹고 싶어요', 'understandable', 'She’ll take the hint. To make it a suggestion for both of you: 먹을까요?', '비빔밥 먹을까요?'),
+          trap('(우리)? (같이)? 비빔밥(을)? 먹을게요', 'offtopic', '-ㄹ게요 is only about you: “I’ll have bibimbap”. To invite her: 먹을까요?', '비빔밥 먹을까요?')], { pieces: ['비빔밥', '먹을까요'] })),
+      hear('shall.3', 'accept', L('jiwoo', '좋아요! 제가 맛있는 데 알아요.', 'Great! I know a good place.'), 'What does she say?', ['Yes, and she knows somewhere good', 'Yes, but she doesn’t like bibimbap', 'No, she’d rather cook']),
+      hear('shall.4', 'shall', L('jiwoo', '도윤 씨도 부를까요?', 'Shall we ask Doyun along too?'), '부르다 is to call someone over. What is she suggesting?', ['Inviting Doyun', 'Leaving without Doyun', 'Asking Doyun to cook']),
+      reply('shall.5', 'accept', 'Good idea. Say so.', say([['네, 좋아요!', 'Yes, great!'], ['좋아요. 같이 먹어요.', 'Sounds good. Let’s eat together.'], ['그래요.', 'Sure, let’s.']],
+        ['(네)? (좋아요|그래요|좋은 생각이에요|좋죠|그럴까요|물론이죠|당연하죠|좋습니다) (같이 (가요|먹어요)|불러요|부르죠)?', '네', '(네)? (같이 (가요|먹어요)|불러요)'], [], { pieces: ['네', '좋아요'] }),
+        note('Saying yes', '좋아요, “good, I’d like that”. 그래요, “sure, let’s”. 좋은 생각이에요, “good idea”. All three keep things moving.')),
+      aside('At the restaurant Doyun arrives, out of breath. He has a plan of his own.'),
+      hear('shall.6', 'shall', L('doyun', '다음 주에 같이 등산 갈까요?', 'Shall we go hiking together next week?'), '등산 is hiking. When is he thinking of?', ['Next week', 'Tomorrow', 'Next month']),
+      reply('shall.7', 'propose', 'Counter with something you’d enjoy more, or say yes and suggest a day.', say([['좋아요. 토요일에 갈까요?', 'Sounds good. Shall we go on Saturday?'], ['영화 보는 거 어때요?', 'How about seeing a film?'], ['음, 같이 요리할까요?', 'Hmm, shall we cook together?']],
+        ['.*(까요|어때요|어떠세요)', '(네)? (좋아요|그래요|좋죠)( .*(가요|봐요|만나요|해요))?', '.*(같이|우리) .+요'], [trap('(저는)? (안 갈래요|싫어요|안 가요)', 'understandable', 'Clear, but it lands hard. Softer: 등산은 좀… 영화 어때요?', '등산은 좀… 영화 어때요?')], { pieces: ['토요일에', '갈까요'] }),
+        note('A gentle no', 'Say 음… or 등산은 좀…, then offer something else with 어때요? You’ve said no without anyone hearing the word.')),
+      line(L('doyun', '좋아요, 그렇게 해요!', 'Great, let’s do that!')),
+    ],
+    outside: 'If you know someone who speaks Korean, 커피 마실까요? is a small, lovely thing to receive. No occasion needed.',
+    media: ['hometown'],
+  },
+  {
+    id: 'change', part: 'everyday', title: 'A change of plan', face: '미안해요. 못 가요.', can: 'Cancel kindly and find another time', topics: ['people', 'work'],
+    steps: [
+      aside('Friday night. Tomorrow was going to be the hike. Something has come up at work.'),
+      reply('change.1', 'cant', 'Call Doyun. Say sorry, you can’t go tomorrow.', say([['미안해요. 내일 못 가요.', 'Sorry, I can’t go tomorrow.'], ['죄송해요, 내일 못 갈 것 같아요.', 'I’m sorry, I don’t think I can go tomorrow.']],
+        ['(도윤 씨)? (정말|진짜)? (미안해요|죄송해요|미안하지만|죄송하지만|미안한데|죄송한데) (저)? (내일|내일은)? (등산)? (못 (가요|갈 것 같아요|가게 됐어요|갈 거 같아요)|갈 수 없어요|안 될 것 같아요|안 돼요|어려울 것 같아요)', '(도윤 씨)? (저)? (내일|내일은)? (못 가요|못 갈 것 같아요|안 될 것 같아요) (정말)? (미안해요|죄송해요)', '(저)? 내일 (못 가요|못 갈 것 같아요)'],
+        [trap('.*내일 안 가요', 'understandable', '안 가요 is “I’m not going”, your choice. 못 가요 is “I can’t”, which is kinder here.', '미안해요. 내일 못 가요.'),
+          trap('(미안해|미안) .*', 'register', 'Between close friends, yes. With Doyun, 미안해요.', '미안해요. 내일 못 가요.')], { pieces: ['미안해요', '내일', '못', '가요'] }),
+        note('못 and 안', ['Both go right before the verb. 못 is can’t: something is stopping you. 안 is don’t or won’t: it’s your decision. When you cancel, that difference matters.', 'With 하다 verbs they slip in before 해요: 일 못 해요, 운동 안 해요. 못 해요 is said [모태요], and 못 가요 is [몯까요].'])),
+      hear('change.2', 'ask-why', L('doyun', '아, 정말요? 무슨 일 있어요?', 'Oh, really? Is something the matter?'), 'What does he want to know?', ['Whether something has happened', 'What your job is', 'Where you are'],
+        note('무슨 일 있어요?', '일 is work, and also “matter, something going on”. 무슨 일 하세요? asks about your job. 무슨 일 있어요? asks if you’re all right.')),
+      reply('change.3', 'have-to', 'Tell him you have to work tomorrow.', say([['내일 일해야 돼요.', 'I have to work tomorrow.'], ['내일 일이 있어요.', 'Something’s come up tomorrow.'], ['회사에 가야 해요.', 'I have to go in to work.']],
+        ['(네)? (제가|저)? (내일|내일도)? (일해야|일을 해야|회사(에)? 가야|출근해야) (돼요|해요|합니다|됩니다)', '(네)? (내일)? (갑자기)? (회사에)? (일이|일) (있어요|생겼어요|많아요|있어서요)', '(내일)? 일해요', '바빠요|너무 바빠요|요즘 바빠요'], [], { pieces: ['내일', '일해야', '돼요'] }),
+        note('-야 돼요', '“Have to.” Take the 요-form, drop 요, add 야 돼요: 가요 → 가야 돼요, 해요 → 해야 돼요, 먹어요 → 먹어야 돼요. 해야 해요 means the same.')),
+      hear('change.4', 'reschedule', L('doyun', '괜찮아요. 그럼 다음 주 토요일은 어때요?', 'That’s okay. How about next Saturday then?'), 'What is he offering?', ['Next Saturday instead', 'This Sunday instead', 'To go without you']),
+      reply('change.5', 'reschedule', 'Saturday doesn’t suit you. Suggest Sunday.', say([['토요일은 좀 어려워요. 일요일은 어때요?', 'Saturday’s a bit difficult. How about Sunday?'], ['일요일은 어때요?', 'How about Sunday?']],
+        ['(미안해요|죄송해요|음)? (토요일은|토요일에는|토요일엔)? (좀|조금)? (어려워요|안 돼요|바빠요|못 가요|힘들어요|안 될 것 같아요|일해요|일이 있어요)? (그럼|혹시)? 일요일(은|에|에는)? (어때요|괜찮아요|돼요|가능해요|갈까요|어떠세요|시간 있어요)', '일요일(에)? (가요|만나요|갈까요)'], [], { pieces: ['일요일은', '어때요'] }),
+        note('…은/는 어때요?', '은/는 here says “as for Sunday”, setting it against Saturday. It’s how you offer an alternative.')),
+      hear('change.6', 'promise', L('doyun', '좋아요! 제가 김밥 만들게요.', 'Good! I’ll make gimbap.'), 'What’s he going to do?', ['Make gimbap', 'Buy the tickets', 'Bring a friend']),
+      reply('change.7', 'promise', 'Offer something in return. You’ll buy the coffee. 사다 is to buy.', say([['제가 커피 살게요.', 'I’ll get the coffee.'], ['그럼 저는 커피 살게요.', 'Then I’ll get the coffee.']],
+        ['(그럼)? (제가|저는|저도)? 커피(를|는)? (제가)? (살게요|사 갈게요|가져갈게요|쏠게요|준비할게요)'],
+        [trap('(제가|저는)? 커피(를)? 살 거예요', 'understandable', 'True, and a little flat. 살게요 is an offer made to him.', '제가 커피 살게요.'),
+          trap('(제가|저는)? 커피(를)? 사요', 'understandable', 'He’ll follow. An offer sounds like 살게요.', '제가 커피 살게요.')], { pieces: ['제가', '커피', '살게요'] }),
+        note('제가 …ㄹ게요', '제가 is “I” when you’re the one stepping forward. With -ㄹ게요 it’s “let me”, “I’ll do it”. You used the same ending to say 먹고 갈게요.')),
+      line(L('doyun', '고마워요. 일 너무 많이 하지 마세요!', 'Thanks. Don’t work too hard!')),
+    ],
+    media: ['hometown'],
+  },
+];
+
+export const items: Item[] = [
+  {
+    id: 'like-q', scene: 'like', can: 'Understand “what do you like?”', form: '뭐 좋아해요?', topics: ['interests', 'people'],
+    get: [
+      get('like-q.g1', L('doyun', '무슨 음악 좋아하세요?', 'What kind of music do you like?'), 'What’s he curious about?', ['Your taste in music', 'Whether you play an instrument', 'Whether the music is too loud']),
+      get('like-q.g2', L('seoyeon', '한국 드라마 좋아해요?', 'Do you like Korean dramas?'), 'What does she ask about?', ['Korean dramas', 'Korean food', 'Living in Korea']),
+    ],
+    make: [make('like-q.m1', 'Ask Seoyeon what food she likes. 음식.', say([['무슨 음식 좋아해요?', 'What food do you like?']], ['(서연 씨는)? (무슨|어떤) 음식(을)? (제일|가장)? (좋아해요|좋아하세요)', '(무슨|어떤) 음식이 (제일)? 좋아요']))],
+  },
+  {
+    id: 'like', scene: 'like', can: 'Say what you like', form: '… 좋아해요', topics: ['interests'],
+    get: [
+      get('like.g1', L('doyun', '저는 혼자 여행하는 거 좋아해요.', 'I like travelling alone.'), 'What does Doyun enjoy?', ['Travelling on his own', 'Travelling with friends', 'Staying at home']),
+      get('like.g2', L('minho', '커피보다 차를 더 좋아해요.', 'I like tea more than coffee.'), 'What should you offer him?', ['Tea', 'Coffee', 'Water']),
+    ],
+    make: [
+      make('like.m1', 'Tell Doyun a kind of music, film or book you like.', say([['저는 재즈를 좋아해요.', 'I like jazz.'], ['저는 록 음악을 좋아해요.', 'I like rock music.']], [LIKE, '.+(이|가) (정말|진짜|제일)? 좋아요', '.+는 (걸|거) 좋아해요'], [trap('.+(을|를) 좋아요', 'understandable', 'With 을/를, it’s 좋아해요. With 이/가, it’s 좋아요.', '재즈를 좋아해요.')]), L('doyun', '무슨 음악 좋아하세요?', 'What kind of music do you like?')),
+      make('like.m2', 'Say you like cooking. 요리하다 is to cook.', say([['저는 요리하는 거 좋아해요.', 'I like cooking.'], ['요리를 좋아해요.', 'I like cooking.']], ['(저는)? 요리(를)? (하는 걸|하는 거|하는 것을)? (정말|진짜)? (좋아해요|좋아합니다)', '(저는)? 요리(하는 게|가) 좋아요'])),
+    ],
+  },
+  {
+    id: 'react', scene: 'like', can: 'React and keep a conversation alive', form: '진짜요? / 그래요?', topics: ['people'],
+    get: [get('react.g1', L('seoyeon', '와, 대단해요!', 'Wow, that’s impressive!'), 'You’ve told her something. How does she take it?', ['She’s impressed', 'She’s worried', 'She’s bored'])],
+    make: [
+      make('react.m1', 'Show some surprise.', say([['진짜요?', 'Really?'], ['정말요?', 'Really?'], ['와, 대단해요!', 'Wow, that’s impressive!']], ['(와|우와|아)? (진짜요|정말요|그래요|대단해요|대단하네요|멋있어요|멋지네요|대박)+']), L('doyun', '저 어제 산을 세 개 올라갔어요.', 'I climbed three mountains yesterday.')),
+      make('react.m2', 'Tell her you like it too.', say([['저도 좋아해요!', 'I like it too!'], ['저도요!', 'Me too!']], ['(진짜요|정말요|와)? 저도 (바다(를)?)? (정말|진짜)? (좋아해요|요|그래요)']), L('seoyeon', '저는 바다를 정말 좋아해요.', 'I really love the sea.')),
+    ],
+  },
+  {
+    id: 'dont-like', scene: 'like', can: 'Say you’re not keen, kindly', form: '별로 안 좋아해요', topics: ['interests', 'food'],
+    get: [get('dont-like.g1', L('minho', '저는 단 거 별로 안 좋아해요.', 'I’m not that keen on sweet things.'), 'Would Minho like some cake?', ['Probably not', 'Yes, he loves sweets', 'Only if it’s small'])],
+    make: [
+      make('dont-like.m1', 'Horror films aren’t for you. 공포 영화.', say([['공포 영화는 별로 안 좋아해요.', 'I’m not that keen on horror films.']], ['(아니요|음|저는)? (공포 영화는|공포 영화)? (별로)? (안 좋아해요|좋아하지 않아요)', '(아니요)? 별로요', '(저는)? (공포 영화는|공포 영화)? (잘)? 못 봐요'], [trap('.*싫어해요', 'understandable', 'Clear and strong, close to “I hate them”. 별로 안 좋아해요 is gentler.', '별로 안 좋아해요.')]), L('doyun', '공포 영화 좋아해요?', 'Do you like horror films?')),
+      make('dont-like.m2', 'You can’t eat meat. 고기.', say([['저는 고기를 못 먹어요.', 'I can’t eat meat.'], ['저는 고기 안 먹어요.', 'I don’t eat meat.']], ['(죄송해요|미안해요|저는)? 고기(를|는)? (못|안) (먹어요|먹습니다)', '(저는)? 채식주의자예요', '(저는)? 채식(을)? 해요']), L('jiwoo', '삼겹살 먹을까요?', 'Shall we have grilled pork belly?')),
+    ],
+  },
+  {
+    id: 'want-q', scene: 'like', can: 'Understand “what do you want to do?”', form: '뭐 하고 싶어요?',
+    get: [
+      get('want-q.g1', L('seoyeon', '생일에 뭐 받고 싶어요?', 'What would you like for your birthday?'), '생일 is birthday. What does she ask?', ['What present you’d like', 'When your birthday is', 'How old you are']),
+      get('want-q.g2', L('jiwoo', '주말에 어디 가고 싶어요?', 'Where do you want to go at the weekend?'), 'What is she trying to find out?', ['Where you’d like to go', 'Where you went', 'Who you’re going with']),
+    ],
+    make: [],
+  },
+  {
+    id: 'want', scene: 'like', can: 'Say what you’d like to do', form: '…고 싶어요', topics: ['interests', 'travel'],
+    get: [get('want.g1', L('minho', '오늘은 집에서 쉬고 싶어요.', 'I want to rest at home today.'), 'What’s he in the mood for?', ['Staying in and resting', 'Going out', 'Working late'])],
+    make: [
+      make('want.m1', 'It’s Friday and you’re tired. Say you want to sleep. 자다.', say([['자고 싶어요.', 'I want to sleep.']], ['(저는|너무 피곤해요|피곤해요|오늘은|그냥)? (집에서)? (일찍|빨리|좀)? (자고|쉬고) 싶어요'], [trap('잠(을)? 원해요', 'understandable', 'Use verb + 고 싶어요: 자고 싶어요.', '자고 싶어요.')]), L('jiwoo', '오늘 저녁에 뭐 하고 싶어요?', 'What do you want to do this evening?')),
+      make('want.m2', 'Say you want to speak Korean well. 한국어를 잘하다.', say([['한국어를 잘하고 싶어요.', 'I want to be good at Korean.']], ['(저는)? (한국어|한국말)(를|을)? (잘|더 잘)? (하고|말하고|배우고) 싶어요']), L('seoyeon', '왜 한국어 배워요?', 'Why are you learning Korean?')),
+    ],
+  },
+  {
+    id: 'doing-q', scene: 'now', can: 'Understand “what are you doing?”', form: '지금 뭐 해요?',
+    get: [
+      get('doing-q.g1', L('doyun', '주말에 보통 뭐 해요?', 'What do you usually do at the weekend?'), '보통 is usually. What does he ask about?', ['Your usual weekend', 'Last weekend', 'What’s happening now']),
+      get('doing-q.g2', L('minho', '지금 뭐 보고 있어요?', 'What are you watching?'), 'You’re looking at your laptop. What does he ask?', ['What you’re watching', 'What you’re eating', 'What you’re writing']),
+    ],
+    make: [make('doing-q.m1', 'Text Doyun: ask what he’s doing right now.', say([['지금 뭐 해요?', 'What are you doing now?']], ['(도윤 씨)? (지금)? 뭐 (해요|하세요|하고 있어요)'], [trap('(지금)? 뭐 해', 'register', 'Add 요 unless you’re close.', '지금 뭐 해요?')]))],
+  },
+  {
+    id: 'doing', scene: 'now', can: 'Say what you’re doing', form: '-아요 / -어요', topics: ['home'],
+    get: [
+      get('doing.g1', L('seoyeon', '저는 지금 친구랑 저녁 먹어요.', 'I’m having dinner with a friend.'), 'What’s Seoyeon doing?', ['Having dinner with a friend', 'Cooking dinner alone', 'Waiting for a friend']),
+      get('doing.g2', L('doyun', '집에서 음악 들으면서 요리해요.', 'I’m at home cooking and listening to music.'), 'What’s going on at Doyun’s?', ['Cooking with music on', 'Sleeping with music on', 'Practising an instrument'], 'message'),
+    ],
+    make: [
+      make('doing.m1', 'You’re having coffee at a café. Tell her. 마시다.', say([['카페에서 커피 마셔요.', 'I’m having coffee at a café.']], ['(저는|지금)? (카페에서)? 커피(를)? (마셔요|마시고 있어요)', '(지금)? 카페(에 있어요|예요)'], [trap('.*카페에 커피(를)? (마셔요|마시고 있어요)', 'understandable', 'Where it happens takes 에서: 카페에서.', '카페에서 커피 마셔요.')]), L('jiwoo', '지금 뭐 해요?', 'What are you doing now?')),
+      make('doing.m2', 'You’re studying Korean. 공부하다.', say([['한국어 공부해요.', 'I’m studying Korean.'], ['한국어 공부하고 있어요.', 'I’m studying Korean.']], ['(저는|지금)? (집에서|카페에서|도서관에서)? (한국어|한국말)(를|을)? (공부(를)? 해요|공부해요|공부하고 있어요|배워요|배우고 있어요)']), L('doyun', '바빠요? 뭐 해요?', 'Are you busy? What are you up to?')),
+    ],
+  },
+  {
+    id: 'going-q', scene: 'now', can: 'Understand “where are you going?”', form: '어디 가요?', topics: ['travel'],
+    get: [get('going-q.g1', L('staffB', '손님, 어디로 갈까요?', 'Where to?'), 'You get into a taxi. What does the driver ask?', ['Where you’re going', 'Where you’re from', 'How you’ll pay'])],
+    make: [make('going-q.m1', 'You see Seoyeon with a suitcase. Ask where she’s going.', say([['어디 가요?', 'Where are you going?']], ['(서연 씨)? (지금)? (어디|어디에) (가요|가세요)']))],
+  },
+  {
+    id: 'going', scene: 'now', can: 'Say where you’re going', form: '…에 가요', topics: ['travel'],
+    get: [get('going.g1', L('seoyeon', '저는 도서관에 가요. 책을 빌려야 돼요.', 'I’m going to the library. I need to borrow a book.'), 'Where’s she going?', ['To the library', 'To the bookshop', 'To school'])],
+    make: [
+      make('going.m1', 'Tell the taxi driver: Seoul Station, please.', say([['서울역으로 가 주세요.', 'To Seoul Station, please.'], ['서울역이요.', 'Seoul Station.']], ['(안녕하세요)? 서울역(으로|에|까지)? (가 주세요|요|이요|가요|부탁드려요|부탁해요|가 주시겠어요)'], [trap('.*서울역에서 가요', 'offtopic', '에서 is from. You’re heading to it: 서울역으로 가 주세요.', '서울역으로 가 주세요.')]), L('staffB', '어디로 갈까요?', 'Where to?')),
+      make('going.m2', 'You’re on your way home. Say so.', say([['집에 가요.', 'I’m going home.']], ['(지금|저는)? 집에 (가요|가는 중이에요|가고 있어요|가는 길이에요)'], [trap('.*집에서 가요', 'offtopic', 'That’s leaving from home. To home: 집에.', '집에 가요.')]), L('minho', '어디 가세요?', 'Where are you going?')),
+    ],
+  },
+  {
+    id: 'often', scene: 'now', can: 'Say how often', form: '자주 · 가끔 · 거의 안',
+    get: [get('often.g1', L('minho', '한국 음식을 가끔 만들어요.', 'I make Korean food sometimes.'), 'How often does he cook Korean food?', ['Sometimes', 'Every day', 'Never'])],
+    make: [make('often.m1', 'You watch films often. Tell her.', say([['네, 자주 봐요.', 'Yes, I often do.']], ['(네)? (저는)? (영화(를)?)? (자주|많이|정말 자주) 봐요']), L('seoyeon', '영화 자주 봐요?', 'Do you watch films often?'))],
+  },
+  {
+    id: 'free-q', scene: 'when', can: 'Ask if someone is free', form: '시간 있어요?', topics: ['people'],
+    get: [get('free-q.g1', L('doyun', '오늘 저녁에 시간 괜찮아요?', 'Does this evening work for you?'), 'When does he have in mind?', ['This evening', 'Tomorrow morning', 'Right now'])],
+    make: [make('free-q.m1', 'Ask Jiwoo whether she’s free on Friday. 금요일.', say([['금요일에 시간 있어요?', 'Are you free on Friday?']], ['(지우 씨)? (혹시)? (이번)? (주)? 금요일(에|은)? (시간(이)? (있어요|돼요|괜찮아요|되세요|있으세요)|괜찮아요|돼요)', '금요일 어때요']))],
+  },
+  {
+    id: 'free', scene: 'when', can: 'Say when you’re free', form: '…에 시간 있어요',
+    get: [get('free.g1', L('seoyeon', '수요일은 안 돼요. 목요일은 괜찮아요.', 'Wednesday’s no good. Thursday’s fine.'), 'Which day can she do?', ['Thursday', 'Wednesday', 'Neither'])],
+    make: [make('free.m1', 'You’re free on Sunday afternoon. 일요일 오후.', say([['일요일 오후에 시간 있어요.', 'I’m free on Sunday afternoon.'], ['일요일 오후 괜찮아요.', 'Sunday afternoon’s good.']], ['(저는|네)? 일요일(에)? (오후|오후에|오후는)? (시간(이)? (있어요|돼요|괜찮아요)|괜찮아요|돼요|좋아요|어때요)']), L('minho', '언제 시간 괜찮으세요?', 'When are you free?'))],
+  },
+  {
+    id: 'time-q', scene: 'when', can: 'Ask what time', form: '몇 시에…?',
+    get: [get('time-q.g1', L('seoyeon', '영화가 몇 시에 끝나요?', 'What time does the film finish?'), 'What does she want to know?', ['When the film ends', 'When the film starts', 'How the film ends'])],
+    make: [make('time-q.m1', 'Ask what time the shop closes. 문 닫다 is to close.', say([['몇 시에 문 닫아요?', 'What time do you close?']], ['(저기요|혹시)? (오늘)? (몇 시에|몇 시까지|언제) (문(을)? 닫아요|문 닫으세요|해요|닫아요|영업해요|하세요|열어요)', '(문)? 몇 시에 닫아요']))],
+  },
+  {
+    id: 'time', scene: 'when', can: 'Say and catch a time', form: '세 시 반',
+    get: [
+      get('time.g1', L('minho', '회의는 열 시예요.', 'The meeting is at ten.'), 'When’s the meeting?', ['Ten', 'Four', 'Eleven']),
+      get('time.g2', L('jiwoo', '일곱 시 반에 저녁 먹어요.', 'Let’s have dinner at half past seven.'), 'When’s dinner?', ['7:30', '8:30', '7:00']),
+      get('time.g3', L('staffA', '저희는 아홉 시에 문을 닫습니다.', 'We close at nine.'), 'When do they close?', ['Nine', 'Eight', 'Ten']),
+    ],
+    make: [
+      make('time.m1', 'It’s two o’clock. Tell her.', say([['두 시예요.', 'It’s two.']], ['(지금)? (오후)? 두 시 (예요|요|이에요|입니다|에요|됐어요)'], [trap('(지금)? 이 시.*', 'understandable', 'Hours use 하나, 둘, 셋: 두 시.', '두 시예요.')]), L('seoyeon', '지금 몇 시예요?', 'What time is it now?')),
+      make('time.m2', 'Suggest half past six.', say([['여섯 시 반 어때요?', 'How about half past six?'], ['여섯 시 반에 만나요.', 'Let’s meet at half past six.']], ['(저녁|오후)? 여섯 시 (반|삼십 분)(에|은|이|쯤)? (어때요|만나요|괜찮아요|좋아요|봐요|만날까요|어떠세요|요|이요)?'], [trap('육 시.*', 'understandable', 'Hours count 하나, 둘, 셋 …: 여섯 시.', '여섯 시 반 어때요?')]), L('doyun', '몇 시에 만날까요?', 'What time shall we meet?')),
+    ],
+  },
+  {
+    id: 'agree-plan', scene: 'when', can: 'Confirm a plan', form: '좋아요. 그때 봐요.',
+    get: [get('agree-plan.g1', L('minho', '네, 알겠습니다. 그럼 내일 뵙겠습니다.', 'Understood. I’ll see you tomorrow, then.'), 'What’s settled?', ['You’re meeting tomorrow', 'He’ll call tomorrow', 'It’s cancelled'])],
+    make: [make('agree-plan.m1', 'Agree, and say see you then.', say([['네, 좋아요. 그때 봐요.', 'Yes, great. See you then.']], ['(네)? (좋아요|알겠어요|괜찮아요|그래요|좋습니다)? (그럼)? (그때|내일|두 시에|내일 두 시에|거기서|카페에서|내일 카페에서)? (봐요|만나요)?']), L('seoyeon', '그럼 내일 두 시, 카페에서 만나요!', 'Tomorrow at two at the café, then!'))],
+  },
+  {
+    id: 'shall', scene: 'shall', can: 'Suggest doing something', form: '-(으)ㄹ까요?', topics: ['people', 'interests'],
+    get: [
+      get('shall.g1', L('doyun', '좀 쉴까요?', 'Shall we take a break?'), 'You’re halfway up a hill. What does he suggest?', ['A rest', 'Going faster', 'Turning back']),
+      get('shall.g2', L('seoyeon', '창문 열까요?', 'Shall I open the window?'), 'What is she offering?', ['To open the window', 'To close the door', 'To turn on the light']),
+    ],
+    make: [
+      make('shall.m1', 'Suggest a coffee.', say([['커피 마실까요?', 'Shall we have a coffee?'], ['커피 한잔할까요?', 'Shall we grab a coffee?']], ['(우리|그럼|혹시)? (같이)? 커피(를)? (한 잔)? (같이)? (마실까요|할까요|마셔요|어때요|마시러 갈까요|하실래요|마실래요)', '커피 한잔(할까요|해요|어때요)'], [trap('.*커피 마실게요', 'offtopic', 'That’s “I’ll have coffee”, just you. For both of you: 마실까요?', '커피 마실까요?')])),
+      make('shall.m2', 'It’s a lovely evening. Suggest walking. 걷다 turns into 걸.', say([['우리 걸을까요?', 'Shall we walk?'], ['산책할까요?', 'Shall we go for a walk?']], ['(우리|그럼)? (같이|좀)? (걸을까요|걸어갈까요|산책할까요|걸어요|산책해요|산책 갈까요|걸어가요)'], [trap('.*걷을까요', 'understandable', 'He’ll follow. 걷다 swaps its ㄷ for ㄹ before a vowel: 걸을까요?', '걸을까요?')]), L('doyun', '집에 버스로 가요?', 'Are you going home by bus?')),
+    ],
+  },
+  {
+    id: 'accept', scene: 'shall', can: 'Say yes to an idea', form: '좋아요 / 그래요', topics: ['people'],
+    get: [get('accept.g1', L('minho', '좋은 생각이에요. 그렇게 합시다.', 'Good idea. Let’s do that.'), 'What does he think of your plan?', ['He’s in favour', 'He’d rather not', 'He needs to think'])],
+    make: [make('accept.m1', 'You’d love to.', say([['네, 좋아요!', 'Yes, I’d love to!'], ['그래요, 같이 가요.', 'Sure, let’s go.']], ['(네|와)? (너무|정말)? (좋아요|그래요|좋죠|물론이죠|좋은 생각이에요|가고 싶어요) (같이 가요|가요|갈게요)?', '(네)? 같이 가요']), L('jiwoo', '전주에 같이 여행 갈까요?', 'Shall we take a trip to Jeonju together?'))],
+  },
+  {
+    id: 'propose', scene: 'shall', can: 'Offer another idea', form: '… 어때요?', topics: ['people'],
+    get: [get('propose.g1', L('seoyeon', '영화는 좀 그래요. 전시회는 어때요?', 'I’m not sure about a film. How about an exhibition?'), 'What would she rather do?', ['See an exhibition', 'See a film', 'Stay in'])],
+    make: [make('propose.m1', 'You’d rather not have fried chicken again. Suggest something else.', say([['치킨은 좀… 파스타는 어때요?', 'Chicken’s a bit… How about pasta?'], ['다른 거 먹을까요?', 'Shall we have something else?']], ['(음|치킨은 좀|치킨은 별로예요)* .+(은|는)? (어때요|먹을까요|먹어요|어떠세요)', '.+까요'], [trap('(저는)? (치킨)? (싫어요|안 먹어요|안 먹을래요)', 'understandable', 'Clear, and a bit blunt. 치킨은 좀…, then another idea, goes down better.', '치킨은 좀… 파스타는 어때요?')]), L('doyun', '오늘도 치킨 먹을까요?', 'Shall we have chicken again today?'))],
+  },
+  {
+    id: 'cant', scene: 'change', can: 'Say you can’t', form: '못 …', topics: ['people'],
+    get: [
+      get('cant.g1', L('jiwoo', '감기에 걸려서 오늘 못 나가요.', 'I’ve caught a cold, so I can’t go out today.'), 'Why isn’t Jiwoo coming?', ['She has a cold', 'She has to work', 'She forgot'], 'message'),
+      get('cant.g2', L('minho', '어제 잠을 못 잤어요.', 'I couldn’t sleep last night.'), 'Why does Minho look tired?', ['He couldn’t sleep', 'He worked late', 'He got up early']),
+    ],
+    make: [
+      make('cant.m1', 'You can’t swim. 수영하다.', say([['저는 수영 못 해요.', 'I can’t swim.']], ['(미안해요|죄송해요|저는)? 수영(을|은)? (잘)? 못 (해요|합니다)', '(저는)? 수영할 줄 몰라요'], [trap('(저는)? 못 수영해요', 'understandable', 'With 하다 verbs, 못 goes just before 해요: 수영 못 해요.', '수영 못 해요.'), trap('(저는)? 수영 안 해요', 'understandable', 'That’s “I don’t swim”. Can’t is 못.', '수영 못 해요.')]), L('doyun', '같이 수영할까요?', 'Shall we go swimming?')),
+      make('cant.m2', 'You can’t go tonight. Say sorry and tell her.', say([['미안해요. 오늘 못 가요.', 'Sorry, I can’t go today.']], ['(정말)? (미안해요|죄송해요|미안하지만|죄송하지만)? (저)? (오늘|오늘은|오늘 저녁은)? (못 가요|못 갈 것 같아요|안 될 것 같아요|안 돼요|갈 수 없어요|어려울 것 같아요)', '(오늘)? 못 가요 (미안해요|죄송해요)']), L('seoyeon', '오늘 저녁에 와요?', 'Are you coming this evening?')),
+    ],
+  },
+  {
+    id: 'ask-why', scene: 'change', can: 'Check that someone’s all right', form: '무슨 일 있어요?', topics: ['people'],
+    get: [get('ask-why.g1', L('seoyeon', '얼굴이 안 좋아요. 괜찮아요?', 'You don’t look well. Are you okay?'), 'What is she worried about?', ['How you’re feeling', 'What you’re wearing', 'Being late'])],
+    make: [make('ask-why.m1', 'Jiwoo sounds upset on the phone. Ask what’s happened.', say([['무슨 일 있어요?', 'Is something wrong?'], ['괜찮아요?', 'Are you okay?']], ['(지우 씨)? (무슨 일 있어요|무슨 일이에요|괜찮아요|무슨 일 있으세요|왜 그래요|괜찮으세요)+'], [trap('무슨 일 (하세요|해요)', 'offtopic', 'That asks about her job. For “what’s happened?”: 무슨 일 있어요?', '무슨 일 있어요?')]))],
+  },
+  {
+    id: 'have-to', scene: 'change', can: 'Say what you have to do', form: '-아/어야 돼요', topics: ['work', 'home'],
+    get: [get('have-to.g1', L('doyun', '내일 일찍 일어나야 돼요.', 'I have to get up early tomorrow.'), 'Why is Doyun leaving the party?', ['He has an early start', 'He’s bored', 'He missed his bus'])],
+    make: [make('have-to.m1', 'Say you have to go now.', say([['저 이제 가야 돼요.', 'I have to go now.'], ['지금 가야 해요.', 'I have to go now.']], ['(미안해요|죄송해요)? (저|저는)? (이제|지금)? (집에)? 가야 (돼요|해요|될 것 같아요|할 것 같아요|됩니다)', '(저)? 이제 (가 볼게요|갈게요)']))],
+  },
+  {
+    id: 'reschedule', scene: 'change', can: 'Find another time', form: '다음 주는 어때요?', topics: ['people', 'work'],
+    get: [get('reschedule.g1', L('minho', '회의를 두 시로 바꿀 수 있을까요?', 'Could we move the meeting to two?'), 'What does he need?', ['To move the meeting to two', 'To cancel the meeting', 'Two more people'])],
+    make: [make('reschedule.m1', 'Tuesday doesn’t work. Suggest Thursday. 목요일.', say([['화요일은 안 돼요. 목요일은 어때요?', 'Tuesday’s no good. How about Thursday?'], ['목요일은 어때요?', 'How about Thursday?']], ['(미안해요|죄송해요|음)? (화요일은|화요일에는)? (좀)? (안 돼요|어려워요|바빠요|못 가요|힘들어요)? (혹시)? 목요일(은|에|에는)? (어때요|괜찮아요|돼요|어떠세요|만날까요|시간 있어요|가능해요)', '목요일(에)? 만나요']), L('seoyeon', '화요일에 만날까요?', 'Shall we meet on Tuesday?'))],
+  },
+  {
+    id: 'promise', scene: 'change', can: 'Offer to do something', form: '제가 …(으)ㄹ게요', topics: ['people', 'home'],
+    get: [
+      get('promise.g1', L('minho', '설거지는 제가 할게요.', 'I’ll do the washing-up.'), 'What does he offer?', ['To wash up', 'To cook', 'To go shopping']),
+      get('promise.g2', L('jiwoo', '도착하면 전화할게요.', 'I’ll call when I arrive.'), 'What will Jiwoo do?', ['Call when she gets there', 'Call before she leaves', 'Wait for your call']),
+    ],
+    make: [
+      make('promise.m1', 'Seoyeon is carrying two heavy bags. Offer to help. 도와주다.', say([['제가 도와줄게요.', 'I’ll help you.'], ['도와드릴게요.', 'Let me help.']], ['(제가|서연 씨)? (도와줄게요|도와드릴게요|들어 줄게요|들어 드릴게요|들게요|하나 들게요)', '(제가)? (도와드릴까요|도와줄까요|들어 드릴까요)'])),
+      make('promise.m2', 'It’s raining hard tomorrow. Tell her what you think will happen. 비가 오다.', say([['내일 비가 올 거예요.', 'It’s going to rain tomorrow.']], ['(네|아마)? (내일)? 비(가)? (올 거예요|올 것 같아요|와요|온대요|많이 올 거예요)'], [trap('(내일)? 비(가)? 올게요', 'wrong', '-ㄹ게요 is a promise, and the rain can’t make one. For a prediction: 올 거예요.', '내일 비가 올 거예요.')]), L('jiwoo', '내일 날씨 어때요?', 'What’s the weather like tomorrow?')),
+    ],
+  },
+];

@@ -1,0 +1,50 @@
+/** One readable record of one learner on one course. Lives in the browser, with an optional copy on this computer. */
+import type { Learner, Prefs } from './types.ts';
+
+export const DEFAULT_PREFS: Prefs = { reads: 'no', roman: true, sounds: false, typing: 'app', speak: 'recognize', timing: true, theme: 'auto', outside: true, voice: 'high', earsFirst: false };
+
+export function fresh(course: string, now = Date.now()): Learner {
+  return { schema: 1, course, created: now, updated: now, evidence: {}, scenes: {}, drafts: {}, phrases: [], interests: [], pace: {}, shownOutside: {}, prefs: { ...DEFAULT_PREFS } };
+}
+
+export const storageKey = (course: string) => `yourself-in:${course}:v1`;
+
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+
+/** Accepts only a record for this course. Knowledge must never move between languages by accident. */
+export function parseLearner(raw: unknown, course: string): { ok: true; learner: Learner } | { ok: false; why: string } {
+  let x = raw;
+  if (typeof raw === 'string') { try { x = JSON.parse(raw); } catch { return { ok: false, why: 'That file isn’t readable JSON.' }; } }
+  if (!isObj(x) || x.schema !== 1 || typeof x.course !== 'string') return { ok: false, why: 'That doesn’t look like a backup from this app.' };
+  if (x.course !== course) return { ok: false, why: `That backup belongs to a different course (${x.course}). This one is ${course}, so nothing was changed.` };
+  const base = fresh(course);
+  const obj = <T,>(v: unknown, d: T): T => (isObj(v) ? (v as T) : d);
+  const learner: Learner = {
+    ...base,
+    created: typeof x.created === 'number' ? x.created : base.created,
+    updated: typeof x.updated === 'number' ? x.updated : base.updated,
+    evidence: {}, scenes: obj(x.scenes, {}), drafts: obj(x.drafts, {}), pace: obj(x.pace, {}), shownOutside: obj(x.shownOutside, {}),
+    phrases: Array.isArray(x.phrases) ? x.phrases.filter((p) => isObj(p) && typeof p.ko === 'string' && typeof p.id === 'string') : [],
+    interests: Array.isArray(x.interests) ? x.interests.filter((i) => typeof i === 'string') : [],
+    prefs: { ...DEFAULT_PREFS, ...obj(x.prefs, {}) },
+    ...(typeof x.current === 'string' ? { current: x.current } : {}),
+    ...(isObj(x.today) ? { today: x.today as unknown as Learner['today'] } : {}),
+    ...(isObj(x.assistant) ? { assistant: x.assistant as unknown as Learner['assistant'] } : {}),
+  };
+  for (const [item, row] of Object.entries(obj<Record<string, unknown>>(x.evidence, {}))) {
+    if (!isObj(row)) continue;
+    const kept: Record<string, unknown> = {};
+    for (const [skill, e] of Object.entries(row)) if (['hear', 'read', 'type', 'say'].includes(skill) && isObj(e) && typeof e.hold === 'number' && typeof e.at === 'number') kept[skill] = { solo: 0, helped: 0, missed: 0, last: 'helped', ...e, cues: Array.isArray(e.cues) ? e.cues : [] };
+    if (Object.keys(kept).length) learner.evidence[item] = kept as Learner['evidence'][string];
+  }
+  return { ok: true, learner };
+}
+
+export const isBlank = (l: Learner) => !Object.keys(l.evidence).length && !Object.keys(l.scenes).length && !l.phrases.length && !l.interests.length;
+
+/** Two copies of the same record: the newer one wins, but an empty one never replaces a real one. */
+export function newer(a: Learner | null, b: Learner | null): Learner | null {
+  if (!a || !b) return a ?? b;
+  if (isBlank(a) !== isBlank(b)) return isBlank(a) ? b : a;
+  return b.updated > a.updated ? b : a;
+}

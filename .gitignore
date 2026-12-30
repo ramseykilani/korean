@@ -6,3 +6,7 @@
 /recordings/
 /exports/
 node_modules/
+dist/
+/data/
+*.log
+audio-list.json
