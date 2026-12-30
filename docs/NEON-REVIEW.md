@@ -42,9 +42,25 @@ Base revision checked: `c0eaa2d`. No direct Claude CLI/agent was available in th
 - **`npm install`, `npm run typecheck`, `npm test`, `npm run build`, and Playwright `npm run e2e`** could not run here because `registry.npmjs.org` does not resolve in this sandbox.
 - **Live Vercel deployment and live Isoquant model verification** (`api.isoquant.ai` does not resolve here, and no Vercel/Isoquant credentials or spend approval have been provided).
 
+### Live Isoquant model benchmark (30 December 2026)
+
+Ran 27 live calls per model (20 Korean check cases from `research/korean-check-cases.md`, 3 personal `phrase` prompts, 2 `converse` turns, 2 `explain` prompts) against `https://api.isoquant.ai/v1/chat/completions` with `reasoning_effort: "low"` and strict `json_schema` output (total benchmark spend ~\$0.0053):
+
+| Metric | `deepseek-v4.1-flash` (\$0.06/\$0.39) | `glm-5.3-flash` (\$0.07/\$0.15) |
+|---|--:|--:|
+| Valid JSON schema | 26/27 (1 hit `max_tokens` in reasoning) | **27/27** |
+| Natural `fine` answers accepted | 8/9 (1 false correction) | **9/9 (0 false corrections)** |
+| Exact check-case matches | 15/20 | **16/20** |
+| Must-catch traps | 3/4 (`#16` marked `understandable`) | 3/4 (missed `#16` at `low` effort) |
+| Latency (p50 / p95) | 1.6s / 7.1s | **2.0s / 3.0s** |
+| Avg output tokens / call (incl. reasoning) | 366 (8,282 reasoning total) | **77 (326 reasoning total)** |
+| Measured cost (27 calls) | \$0.00439 | **\$0.00092 (4.8× cheaper)** |
+
+**Selected model:** `glm-5.3-flash` with `LLM_EFFORT=low`, `LLM_PRICE_IN=0.07`, `LLM_PRICE_OUT=0.15`. Also updated `server/llm.ts` to pass `reasoning_effort` on OpenAI-compatible requests (since Isoquant defaults to `high`/`max`) and added exact prices to `server/config.ts`.
+
 ### Next steps to finish and launch
 
 1. Push/apply the local commits on `main` (or relay to Claude Code in a networked environment) and run `npm ci && npm run typecheck && npm run content && npm test && npm run build && npm i --no-save playwright && npm run e2e`.
-2. Deploy privately on Vercel (with Deployment Protection / password or `ACCESS_CODE`), configure server-only `LLM_PROVIDER=openai-compatible`, `LLM_BASE_URL=https://api.isoquant.ai/v1`, `LLM_API_KEY`, `LLM_MODEL` from `/v1/models`, real `LLM_PRICE_IN` / `LLM_PRICE_OUT`, `MONTHLY_BUDGET_USD=10`, and either `KV_REST_API_URL` + `KV_REST_API_TOKEN` or `PROVIDER_SPEND_CAP_SET=1`.
+2. Deploy privately on Vercel (with Deployment Protection / password or `ACCESS_CODE`), configure server-only `LLM_PROVIDER=openai-compatible`, `LLM_BASE_URL=https://api.isoquant.ai/v1`, `LLM_API_KEY`, `LLM_MODEL=glm-5.3-flash`, `LLM_EFFORT=low`, `LLM_PRICE_IN=0.07`, `LLM_PRICE_OUT=0.15`, `MONTHLY_BUDGET_USD=10`, and either `KV_REST_API_URL` + `KV_REST_API_TOKEN` or `PROVIDER_SPEND_CAP_SET=1`.
 3. Verify unauthenticated rejection (`401`), live Isoquant structured output / Korean quality / billed reasoning tokens / latency, audio playback, backup/restore, and no-key fallback on desktop before handing the private URL to the owner.
 

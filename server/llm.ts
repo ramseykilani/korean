@@ -106,16 +106,21 @@ export class Model {
 
   private async viaCompatible(task: Task, input: string) {
     const schema = z.toJSONSchema(Schemas[task]);
-    const send = (response_format: unknown, extra = '') => fetch(`${this.cfg.baseUrl}/chat/completions`, {
+    const send = (response_format: unknown, extra = '', withEffort = true) => fetch(`${this.cfg.baseUrl}/chat/completions`, {
       method: 'POST', signal: AbortSignal.timeout(45_000),
       headers: { 'content-type': 'application/json', ...(this.cfg.key ? { authorization: `Bearer ${this.cfg.key}` } : {}) },
-      body: JSON.stringify({ model: this.cfg.model, max_tokens: 2000, response_format, messages: [{ role: 'system', content: PROMPTS[task] + extra }, { role: 'user', content: input }] }),
+      body: JSON.stringify({
+        model: this.cfg.model, max_tokens: 2000, response_format,
+        ...(withEffort && this.cfg.effort ? { reasoning_effort: this.cfg.effort } : {}),
+        messages: [{ role: 'system', content: PROMPTS[task] + extra }, { role: 'user', content: input }],
+      }),
     });
     let res: Response;
     try {
       res = await send({ type: 'json_schema', json_schema: { name: task, strict: true, schema } });
-      // Smaller servers often support plain JSON mode only.
-      if (res.status === 400 || res.status === 422) res = await send({ type: 'json_object' }, `\n\nReply with one JSON object matching this schema:\n${JSON.stringify(schema)}`);
+      // Smaller servers often support plain JSON mode only, or reject reasoning_effort.
+      if (res.status === 400 || res.status === 422) res = await send({ type: 'json_schema', json_schema: { name: task, strict: true, schema } }, '', false);
+      if (res.status === 400 || res.status === 422) res = await send({ type: 'json_object' }, `\n\nReply with one JSON object matching this schema:\n${JSON.stringify(schema)}`, false);
     } catch { throw new ModelError('busy', 'The model couldn’t be reached just now.'); }
     if (res.status === 401 || res.status === 403) throw new ModelError('off', 'The model provider didn’t accept the key.');
     if (res.status === 429) throw new ModelError('busy', 'The model is busy. Try again in a moment.');

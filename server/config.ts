@@ -8,7 +8,13 @@ const num = (v: string | undefined, d: number) => (v !== undefined && v !== '' &
 const localUrl = (u?: string) => !!u && /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|host\.docker\.internal)(:|\/|$)/.test(u);
 
 /** USD per million tokens, list prices checked December 2026. Override with LLM_PRICE_IN / LLM_PRICE_OUT. */
-const PRICES: Record<string, [number, number]> = { 'claude-sonnet-5-6': [2, 10], 'claude-haiku-5-5': [0.1, 0.5], 'claude-opus-5-6': [4, 20] };
+const PRICES: Record<string, [number, number]> = {
+  'claude-sonnet-5-6': [2, 10],
+  'claude-haiku-5-5': [0.1, 0.5],
+  'claude-opus-5-6': [4, 20],
+  'deepseek-v4.1-flash': [0.06, 0.39],
+  'glm-5.3-flash': [0.07, 0.15],
+};
 
 export type Provider = 'anthropic' | 'openai-compatible' | 'fixture' | 'off';
 
