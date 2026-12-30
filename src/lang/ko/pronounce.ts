@@ -91,13 +91,13 @@ function word(w: string, tense: boolean): string {
 export function pronounce(text: string, { tense = true }: Opts = {}): string {
   let t = text.normalize('NFC');
   // A few things that run together across a space in normal speech.
-  t = t.replace(/(^|[^가-힣])못 (?=[가-힣])/g, '$1못').replace(/몇 (시|월|분|명|개)/g, '몇$1').replace(/무슨 일/g, '무슨일');
+  t = t.replace(/(^|[^가-힣])못 (?=[가-힣])/g, '$1못').replace(/몇 (시|월|분|명|개)/g, '몇$1').replace(/무슨 일/g, '무슨일').replace(/([것거]) 같/g, (_, g) => (g === '것' ? '것같' : '거 같'));
   const parts = t.split(/([^가-힣]+)/);
   for (let i = 0; i < parts.length; i++) {
     const p = parts[i];
     if (!p || !isSyllable(p[0])) continue;
     let next = word(p, tense);
-    if (tense && parts[i - 1] === ' ' && parts[i - 2] && split([...parts[i - 2]].at(-1)!).co === 'ㄹ' && /^(거예요|거야|거|수)$/.test(p)) {
+    if (tense && parts[i - 1] === ' ' && parts[i - 2] && split([...parts[i - 2]].at(-1)!).co === 'ㄹ' && /^(거예요|거야|거|수|것|것같.*)$/.test(p)) {
       const f = split(next[0]); f.on = TENSE[f.on] ?? f.on; next = join(f) + next.slice(1);
     }
     parts[i] = next;

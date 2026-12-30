@@ -150,7 +150,7 @@ export const letterItems: Item[] = [
     sound('lt-strong.2', 'minho', 'Which one did you hear?', ['딸', 'daughter'], ['달', 'moon'], ['탈', 'mask']),
     sound('lt-strong.3', 'seoyeon', 'Which one did you hear?', ['풀', 'grass'], ['불', 'fire'], ['뿔', 'horn']),
     sound('lt-strong.4', 'jiwoo', 'Which one did you hear?', ['방', 'room'], ['빵', 'bread']),
-    sound('lt-strong.5', 'minho', 'Which one did you hear?', ['빵', 'bread'], ['방', 'room']),
+    sound('lt-strong.5', 'seoyeon', 'Which one did you hear?', ['빵', 'bread'], ['방', 'room']),
     sound('lt-strong.6', 'jiwoo', 'Which one did you hear?', ['짜요', 'it’s salty'], ['자요', 'I’m sleeping'], ['차요', 'it’s cold to the touch']),
     word('lt-strong.7', '택시', 'taxi', 'text', 'deck'),
   ]),

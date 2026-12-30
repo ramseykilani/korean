@@ -55,7 +55,12 @@ The last one drives a real desktop Chromium. If Playwright has no browser yet, r
 
 ## Voices
 
-AUDIO_RESULT
+All 2,316 clips were played to a speech recogniser (Whisper large-v3-turbo), first in batches, then one by one where anything differed.
+
+- **Whole words and sentences.** Every one came back as the right words, apart from a handful. Most mismatches were the recogniser writing 여섯 시 as “6시”. The clips it truly misheard were recorded again.
+- **Single syllables.** About 40 were heard differently, mostly unusual blocks from the letter builder, like 뭅 or 놉, that aren't words. Out of context, a recogniser guesses. These need a human ear.
+
+This shows the clips are intelligible. It says nothing about intonation or warmth.
 
 ## What needs a Korean speaker
 
