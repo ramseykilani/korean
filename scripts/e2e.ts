@@ -316,7 +316,7 @@ test('outside learning return path, calibrated invitations, and mid-session curi
 });
 
 test('keyboard only, and every control has a name', async ({ p, url, ok, seed }) => {
-  await p.goto(url); await p.keyboard.press('Tab'); await p.keyboard.press('Tab');
+  await p.goto(url); await p.waitForSelector('.start .btn'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab');
   for (let i = 0; i < 12 && (await p.evaluate(() => document.activeElement?.textContent)) !== 'Start learning Korean'; i++) await p.keyboard.press('Tab');
   await p.keyboard.press('Enter'); await p.waitForSelector('.choice');
   const n = await p.locator('.choice').evaluateAll((l: Element[]) => l.findIndex((x) => x.textContent!.includes('She said hello')) + 1);
