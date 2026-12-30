@@ -90,6 +90,12 @@ const CUPS = /커피|라떼|차$|아메리카노|주스|물|맥주|와인/;
 
 const clean = (s: string) => s.trim().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').replace(/[.?!]+$/, '');
 const strip = (s: string) => s.replace(/^(?:some|any|a|an|the|my|to|about|really|playing|watching|eating|drinking|listening to|doing|going) /i, '').replace(/ (?:a lot|very much|so much|too|either|now|these days|right now|here|nearby|around here|in korea)$/i, '');
+/** True when an unmatched slot looks like a short missing noun phrase rather than a multi-part clause. */
+const CLAUSE_WORD = /\b(because|since|when|while|although|though|unless|until|before|after|that|which|who|whom|whose|where|but|and|or|if|so|with|without|from|about|for|into|reminds?|makes?|helps?|feels?|think|know|want|need|like|love)\b/i;
+const looksLikeNounSlot = (s: string) => {
+  const words = s.trim().split(/\s+/).filter(Boolean);
+  return words.length >= 1 && words.length <= 3 && !CLAUSE_WORD.test(s) && !/[,;:]/.test(s);
+};
 
 /** "learn taekwondo", "went to busan", "read a book" → verb plus what it's done to. */
 function verbPhrase(text: string): { verb: Verb; noun?: Word; nounEn?: string; to?: boolean; missing?: string } | null {
@@ -103,6 +109,7 @@ function verbPhrase(text: string): { verb: Verb; noun?: Word; nounEn?: string; t
     rest = strip(rest.replace(/^(?:to|in|at|with|for) /, ''));
     if (!rest) return { verb };
     const noun = nounFor(rest);
+    if (!noun && !looksLikeNounSlot(rest)) return null;
     return { verb, noun: noun ?? undefined, nounEn: rest, to, missing: noun ? undefined : rest };
   }
   return null;
@@ -164,6 +171,7 @@ export function fromIdea(idea: string): Built | null {
     if (noun) return { ko: f.build(noun.ko), en: f.say(raw), frame: f.id, slot: noun.ko, slotEn: raw, note: f.note };
     const vf = VERB_FRAMES.find((v) => v.id !== 'did' && fit(q, v.en));
     if (vf && verbPhrase(fit(q, vf.en)![1])) break;
+    if (!looksLikeNounSlot(raw)) return null;
     return { ko: f.build('___'), en: f.say(raw), frame: f.id, slotEn: raw, missing: raw, note: f.note };
   }
   for (const f of VERB_FRAMES) {

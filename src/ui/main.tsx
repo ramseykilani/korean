@@ -22,12 +22,12 @@ import { Letters } from './pages/letters.tsx';
 
 const NAV: [string, string][] = [['scenes', 'Scenes'], ['talk', 'Talk'], ['own', 'Your own words'], ['elsewhere', 'Elsewhere'], ['you', 'You']];
 
-function Page({ route: [a, b] }: { route: string[] }) {
+function Page({ route: [a, b, c, d] }: { route: string[] }) {
   switch (a) {
     case 'scenes': return <Scenes />;
     case 'scene': return <ScenePage id={b} />;
     case 'letters': return <Letters part={b} />;
-    case 'practice': return <Practice />;
+    case 'practice': return <Practice from={b === 'from' && (c === 'media' || c === 'outside') && d ? { kind: c, id: d } : undefined} />;
     case 'talk': return b ? <Talk key={b} id={b} /> : <TalkList />;
     case 'own': return <Own />;
     case 'elsewhere': return <Elsewhere />;

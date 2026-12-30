@@ -3,28 +3,34 @@ import type { AssistantOptions } from '../../core/types.ts';
 import { assistantText, defaultOptions, DEPTHS, shareable } from '../../course/en-ko/assistant.ts';
 import { MEDIA } from '../../course/en-ko/media.ts';
 import { ITEMS, SCENES, sceneById } from '../../course/en-ko/index.ts';
-import { readyOutside } from '../../core/select.ts';
-import { change, useLearner } from '../state.ts';
+import { outsideReadiness } from '../../core/select.ts';
+import { change, noteSuggested, useLearner } from '../state.ts';
 import { Ko, Play } from '../parts.tsx';
 import { Mixed } from '../margin.tsx';
 
 const LEVEL = { gentle: 'Gentle', some: 'You’ll catch pieces', stretch: 'A stretch, and worth it' };
 export function Elsewhere() {
   const l = useLearner();
-  const ready = SCENES.filter((s) => s.outside && readyOutside(l, s, ITEMS));
+  const ready = SCENES.filter((s) => s.outside).map((s) => ({ scene: s, how: outsideReadiness(l, s, ITEMS) })).filter((x) => x.how !== 'none');
+  const hasSpoken = ready.some((x) => x.how === 'spoken'), hasTypedOnly = ready.some((x) => x.how === 'typed');
+  const readyNote = hasSpoken && !hasTypedOnly
+    ? 'From what you’ve heard and said aloud here, you have enough for these. That isn’t a promise about nerves or noisy rooms, only about the words.'
+    : !hasSpoken && hasTypedOnly
+      ? 'You’ve followed these by ear and typed them out here. Saying them aloud is its own step—still plenty to try with someone if you feel like it, or run a spoken round here first.'
+      : 'From what you’ve done here, these are within reach. Where you’ve only typed so far, saying it aloud is its own step—still fine to try whenever you feel like it.';
   const media = [...MEDIA].sort((a, b) => Number(b.after.some((x) => l.scenes[x]?.finished)) - Number(a.after.some((x) => l.scenes[x]?.finished)));
   return (
     <main class="page elsewhere">
       <header class="page-head"><h1>Korean elsewhere</h1><p>Most of the language is out there. Nothing on this page needs reporting back.</p></header>
       <section class="split"><header><h2>With people</h2></header><div>
-        {ready.length ? <><p>From what you’ve done here, you have enough for these. That isn’t a promise about nerves or noisy rooms, only about the words.</p><ul class="invites">{ready.map((s) => <li key={s.id}><b>{s.can}</b><p>{s.outside}</p></li>)}</ul></>
+        {ready.length ? <><p>{readyNote}</p><ul class="invites">{ready.map(({ scene: s, how }) => <li key={s.id}><b>{s.can}</b><p>{s.outside}</p>{how === 'typed' && <p class="hint">Heard and typed here so far, not yet tried aloud.</p>}<p><a class="link" href={`#/practice/from/outside/${s.id}`}>Try an unfamiliar exchange around this</a></p></li>)}</ul></>
           : <p>You don’t need permission to start. 안녕하세요 when you walk in and 감사합니다 when you leave will be noticed anywhere Korean is spoken.</p>}
         <h3>If it goes too fast</h3>
         <ul class="models">{[['네?', 'Sorry?'], ['다시 한번 말씀해 주세요.', 'Please say that again.'], ['천천히 말씀해 주세요.', 'Please speak slowly.'], ['아직 한국어를 잘 못해요.', 'My Korean isn’t good yet.']].map(([ko, en]) => <li key={ko}><Play text={ko} who="you" /><div><Ko line={{ who: 'you', ko, en }} /><span class="en">{en}</span></div></li>)}</ul>
         <p class="hint">To find people: search for “Korean language exchange” and your city, or ask at a Korean cultural center, a university Korean society or a Korean church café. People there expect beginners.</p>
       </div></section>
       <section class="split"><header><h2>Things to watch</h2><p>Chosen for what they’re about. Nobody has checked every line. A few words you recognize is a good evening.</p></header>
-        <div class="media">{media.map((m) => <article key={m.id}><p class="over">{LEVEL[m.level]}</p><h3><a href={m.search} target="_blank" rel="noreferrer">{m.title}</a></h3><p class="ko" lang="ko">{m.own}</p><p>{m.what} {m.why}</p><p class="listen"><Play text={m.listen[0]} who="jiwoo" /><span><span class="ko">{m.listen[0]}</span> <span class="en">{m.listen[1]}</span></span></p>{m.after.some((x) => l.scenes[x]?.finished) && <p class="hint">Goes with “{sceneById(m.after.find((x) => l.scenes[x]?.finished)!)!.title}”.</p>}</article>)}</div>
+        <div class="media">{media.map((m) => <article key={m.id}><p class="over">{LEVEL[m.level]}</p><h3><a href={m.search} target="_blank" rel="noreferrer" onClick={() => noteSuggested('media', m.id)}>{m.title}</a></h3><p class="ko" lang="ko">{m.own}</p><p>{m.what} {m.why}</p><p class="listen"><Play text={m.listen[0]} who="jiwoo" /><span><span class="ko">{m.listen[0]}</span> <span class="en">{m.listen[1]}</span></span></p>{m.after.some((x) => l.scenes[x]?.finished) && <p class="hint">Goes with “{sceneById(m.after.find((x) => l.scenes[x]?.finished)!)!.title}”.</p>}<p><a class="link" href={`#/practice/from/media/${m.id}`}>Try an unfamiliar exchange</a></p></article>)}</div>
       </section>
       <section class="split"><header><h2>In an assistant you already use</h2><p>A short note for Gemini, ChatGPT, Claude or another assistant, so a little Korean turns up while you’re asking about dinner.</p></header><Note /></section>
     </main>

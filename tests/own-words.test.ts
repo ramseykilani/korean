@@ -16,6 +16,8 @@ describe('bringing an idea, with no model', () => {
     expect(fromIdea('Do you have oat milk?')).toMatchObject({ missing: 'oat milk' });
     expect(fromIdea('I want to disagree politely')).toBeNull();
     expect(fromIdea('Colourless green ideas sleep furiously')).toBeNull();
+    expect(fromIdea('I like cooking with garlic because it reminds me of home')).toBeNull();
+    expect(fromIdea('I want to cook with garlic because it reminds me of home')).toBeNull();
   });
   it('one gap can carry someone from cooking to philosophy', () => {
     const b = fromIdea('I’m interested in cooking')!;

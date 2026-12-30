@@ -90,6 +90,10 @@ export function keepPhrase(p: Omit<SavedPhrase, 'id' | 'at'>): SavedPhrase {
 }
 export const dropPhrase = (id: string) => change((l) => { const evidence = { ...l.evidence }; delete evidence[`mine:${id}`]; return { ...l, evidence, phrases: l.phrases.filter((p) => p.id !== id) }; });
 
+/** Remember only what the app suggested outside, never whether the learner followed up. */
+export const noteSuggested = (kind: 'media' | 'outside', id: string) => change((l) => ({ ...l, suggested: { kind, id, at: Date.now() } }));
+export const dismissSuggested = () => change((l) => (l.suggested ? { ...l, suggested: { ...l.suggested, dismissed: true } } : l));
+
 /** One line about the learner for a model: what they can do, never what they said or who they are. */
 export function levelLine(l: Learner = state): string {
   const done = Object.values(l.scenes).filter((s) => s.finished).length;

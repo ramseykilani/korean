@@ -75,6 +75,7 @@ function FromCourse({ r }: { r: Result }) {
     <section class="result">
       {r.trouble && <p class="trouble">{r.trouble}</p>}
       <p>I can’t build that one from the course, and I won’t guess. {near.length ? 'These come close:' : 'Try saying it more simply, or start from a pattern:'}</p>
+      {!r.trouble && <p class="hint">Longer or multi-part ideas work once a language model is connected; without one, shorter single patterns below work offline.</p>}
       {near.map((x) => <LineRow key={x.ko} line={x} />)}
       <Starters onPick={(t) => { const n = fromIdea(t); if (n) setB(n); }} />
     </section>

@@ -142,6 +142,13 @@ export interface Prefs {
   earsFirst: boolean;
 }
 
+export interface OutsideSuggestion {
+  kind: 'media' | 'outside';
+  id: string;
+  at: number;
+  dismissed?: boolean;
+}
+
 export interface Learner {
   schema: 1;
   course: string;
@@ -156,6 +163,7 @@ export interface Learner {
   today?: { topic: string; at: number };
   pace: Record<string, number[]>;
   shownOutside: Record<string, number>;
+  suggested?: OutsideSuggestion;
   assistant?: { text: string; edited: boolean; options: AssistantOptions };
   prefs: Prefs;
 }

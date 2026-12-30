@@ -223,6 +223,47 @@ for (const half of [0, 1, 2]) test(`every scene plays through to the end, typed 
   }
 });
 
+test('outside learning return path, calibrated invitations, and mid-session curiosity switch', async ({ p, url, ok, seed, saved }) => {
+  // 1. Heard + typed (no speaking) calibrates wording honestly without gating on a mic.
+  const coffeeItems = ITEMS.filter((i) => i.scene === 'coffee');
+  const typedEvidence = Object.fromEntries(coffeeItems.map((i) => [i.id, { ...(i.get.length ? { hear: solo(5, 0) } : {}), ...(i.make.length ? { type: solo(5, 0) } : {}) }]));
+  await seed(reader({ current: 'here', scenes: { hello: { at: 19, log: [], finished: 1, touched: 1 }, coffee: { at: 19, log: [], finished: 2, touched: 2 }, here: { at: 2, log: [], touched: 3 } }, evidence: typedEvidence }));
+  await p.goto(`${url}#/elsewhere`);
+  const elseText = await p.locator('.elsewhere').innerText();
+  ok(/not yet tried aloud/i.test(elseText), 'typed-only readiness wording is calibrated honestly');
+
+  // 2. Clicking a media suggestion remembers only what was suggested, never alters evidence, and offers a dismissible fresh exchange on return.
+  const beforeEv = JSON.stringify((await saved()).evidence);
+  await p.locator('.media article h3 a').first().evaluate((a: HTMLAnchorElement) => { a.addEventListener('click', (e) => e.preventDefault(), { once: true }); });
+  await p.locator('.media article h3 a').first().click();
+  ok(JSON.stringify((await saved()).evidence) === beforeEv, 'clicking a media suggestion never changes skill evidence');
+  await p.goto(url);
+  await p.waitForSelector('.return-card');
+  await p.click('.return-card .btn');
+  await p.waitForSelector('.page.practice .step');
+  ok(/Around /.test(await p.locator('h1').innerText()), 'optional unfamiliar exchange opens around the suggested media');
+
+  // 3. Dismissing a return suggestion works cleanly without penalty; mid-session topic curiosity reaches across the course without erasing paused scene progress.
+  await p.goto(`${url}#/elsewhere`);
+  await p.locator('.media article h3 a').first().evaluate((a: HTMLAnchorElement) => { a.addEventListener('click', (e) => e.preventDefault(), { once: true }); });
+  await p.locator('.media article h3 a').first().click();
+  await p.goto(url);
+  await p.waitForSelector('.return-card');
+  await p.click('.return-card button:has-text("Not now")');
+  ok((await p.locator('.return-card').count()) === 0, 'return suggestion can be dismissed cleanly');
+  ok(JSON.stringify((await saved()).evidence) === beforeEv, 'dismissing a return suggestion never alters skill evidence');
+  await p.click('.today .chip:has-text("ideas")');
+  await p.waitForSelector('.lead-card h2:has-text("I see it a little differently")');
+  const after = await saved();
+  ok(after.scenes.here?.at === 2, 'switching curiosity mid-session preserves paused scene progress');
+
+  // 4. Multi-clause personal idea offline says it won't guess instead of suggesting a broken template.
+  await p.goto(`${url}#/own`);
+  await p.fill('#own-idea', 'I like cooking with garlic because it reminds me of home');
+  await p.click('.idea .btn');
+  ok(/won’t guess/.test(await p.locator('.result').innerText()), 'multi-clause offline idea does not fabricate a single-word template');
+});
+
 test('keyboard only, and every control has a name', async ({ p, url, ok, seed }) => {
   await p.goto(url); await p.keyboard.press('Tab'); await p.keyboard.press('Tab');
   for (let i = 0; i < 12 && (await p.evaluate(() => document.activeElement?.textContent)) !== 'Start learning Korean'; i++) await p.keyboard.press('Tab');
@@ -230,7 +271,7 @@ test('keyboard only, and every control has a name', async ({ p, url, ok, seed })
   const n = await p.locator('.choice').evaluateAll((l: Element[]) => l.findIndex((x) => x.textContent!.includes('She said hello')) + 1);
   await p.keyboard.press(String(n)); await p.waitForSelector('.reply'); ok(true, 'a scene can be started and answered from the keyboard');
   await seed(reader());
-  for (const r of ['', 'scenes', 'talk', 'own', 'elsewhere', 'you', 'letters/lt-cons', 'practice']) {
+  for (const r of ['', 'scenes', 'talk', 'own', 'elsewhere', 'you', 'letters/lt-cons', 'practice', 'practice/from/media/kitchen']) {
     await p.goto(`${url}#/${r}`); await p.waitForTimeout(150);
     const bad = await p.evaluate(() => [...document.querySelectorAll('button, a, input, textarea')].filter((e) => !(e.textContent?.trim() || e.getAttribute('aria-label') || (e as HTMLInputElement).labels?.length)).map((e) => e.outerHTML.slice(0, 90)));
     ok(bad.length === 0, `/${r}: ${bad[0] ?? 'all named'}`); ok((await p.locator('h1').count()) === 1, `/${r}: one main heading`);

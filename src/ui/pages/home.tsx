@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'preact/hooks';
 import { ITEMS, SCENES, sceneById } from '../../course/en-ko/index.ts';
+import { mediaById } from '../../course/en-ko/media.ts';
 import { REHEARSALS } from '../../course/en-ko/rehearsals.ts';
-import { nextScene, practiceMood, readyOutside } from '../../core/select.ts';
+import { nextScene, outsideReadiness, practiceMood } from '../../core/select.ts';
 import { DAY } from '../../core/evidence.ts';
-import { change, openScene, setPrefs, useLearner } from '../state.ts';
+import { change, dismissSuggested, openScene, setPrefs, useLearner } from '../state.ts';
 import { go } from '../route.ts';
 import { Cloth } from '../cloth.tsx';
 import { Play } from '../parts.tsx';
@@ -15,9 +16,22 @@ export function Home() {
   const cur = l.current ? sceneById(l.current) : undefined, next = useMemo(() => nextScene(l, SCENES, ITEMS), [l]);
   const lead = cur ?? next?.scene, mood = practiceMood(l, ITEMS), topic = l.today && now - l.today.at < DAY ? l.today.topic : undefined;
   const talk = REHEARSALS.find((r) => topic && r.topics.includes(topic)) ?? [...REHEARSALS].reverse().find((r) => l.scenes[r.scene]?.finished) ?? REHEARSALS[0];
-  const out = l.prefs.outside ? SCENES.find((s) => s.outside && !l.shownOutside[s.id] && l.scenes[s.id]?.finished && readyOutside(l, s, ITEMS)) : undefined;
+  const out = l.prefs.outside ? SCENES.find((s) => s.outside && !l.shownOutside[s.id] && l.scenes[s.id]?.finished && outsideReadiness(l, s, ITEMS) !== 'none') : undefined;
+  const outHow = out ? outsideReadiness(l, out, ITEMS) : 'none';
+  const sug = l.prefs.outside && l.suggested && !l.suggested.dismissed ? l.suggested : undefined;
+  const sugMedia = sug?.kind === 'media' ? mediaById(sug.id) : undefined;
+  const sugScene = sug?.kind === 'outside' ? sceneById(sug.id) : undefined;
+  const showSug = !out && (sugMedia || sugScene);
+  const sugLabel = sugMedia ? sugMedia.title : sugScene ? sugScene.title : '';
   const young = Object.keys(l.scenes).length < 2 && l.prefs.reads === 'no';
   const log = lead ? l.scenes[lead.id] : undefined;
+  const pickTopic = (id: string) => {
+    const off = topic === id;
+    change((x) => {
+      const keepCur = !off && x.current && sceneById(x.current)?.topics.includes(id);
+      return { ...x, today: off ? undefined : { topic: id, at: Date.now() }, ...(!off && x.current && !keepCur ? { current: undefined } : {}) };
+    });
+  };
   return (
     <main class="page home">
       <h1 class="sr">Home</h1>
@@ -29,7 +43,7 @@ export function Home() {
             <p class="face"><Play text={lead.face} who="jiwoo" /><span class="ko" lang="ko">{lead.face}</span></p>
             <h2>{lead.title}</h2>
             <p>{lead.can}.</p>
-            <div class="ways"><button class="btn" onClick={() => { openScene(lead.id); go(`scene/${lead.id}`); }}>{cur && log?.at ? 'Carry on' : 'Begin'}</button>
+            <div class="ways"><button class="btn" onClick={() => { openScene(lead.id); go(`scene/${lead.id}`); }}>{log?.at && !log.finished ? 'Carry on' : 'Begin'}</button>
               {cur && next && next.scene.id !== cur.id && <button class="link" onClick={() => { change((x) => ({ ...x, current: undefined })); }}>Something else</button>}
               <a class="link" href="#/scenes">All scenes</a></div>
           </div>
@@ -51,13 +65,28 @@ export function Home() {
       )}
       {out && (
         <section class="outside-card">
-          <p class="over">You might not need this page for that any more</p><p>{out.outside}</p>
-          <button class="link" onClick={() => change((x) => ({ ...x, shownOutside: { ...x.shownOutside, [out.id]: Date.now() } }))}>Good to know</button>
+          <p class="over">{outHow === 'spoken' ? 'You’ve heard and spoken this — ready for real people' : 'You’ve heard and typed this — ready to try aloud'}</p>
+          <p>{out.outside}</p>
+          {outHow === 'typed' && <p class="hint">You haven’t tried saying this aloud here yet, which is its own step—still fine to try out in the world, or speak a round here first.</p>}
+          <div class="ways">
+            <a class="link" href={`#/practice/from/outside/${out.id}`} onClick={() => change((x) => ({ ...x, shownOutside: { ...x.shownOutside, [out.id]: Date.now() } }))}>Try an unfamiliar exchange</a>
+            <button class="link" onClick={() => change((x) => ({ ...x, shownOutside: { ...x.shownOutside, [out.id]: Date.now() } }))}>Good to know</button>
+          </div>
+        </section>
+      )}
+      {showSug && sug && (
+        <section class="outside-card return-card">
+          <p class="over">{sugMedia ? `Suggested earlier: ${sugLabel}` : `Outside idea: ${sugLabel}`}</p>
+          <p>Want to try an unfamiliar exchange around the same ground? Nothing is assumed if you skipped it or did something else.</p>
+          <div class="ways">
+            <a class="btn small" href={`#/practice/from/${sug.kind}/${sug.id}`} onClick={() => dismissSuggested()}>Try an unfamiliar exchange</a>
+            <button class="link" onClick={() => dismissSuggested()}>Not now</button>
+          </div>
         </section>
       )}
       {!young && (
         <section class="today"><p id="today">In the mood for</p>
-          <div role="group" aria-labelledby="today">{TOPICS.map(([id, label]) => <button key={id} class="chip" aria-pressed={topic === id} onClick={() => change((x) => ({ ...x, today: topic === id ? undefined : { topic: id, at: Date.now() } }))}>{label}</button>)}</div>
+          <div role="group" aria-labelledby="today">{TOPICS.map(([id, label]) => <button key={id} class="chip" aria-pressed={topic === id} onClick={() => pickTopic(id)}>{label}</button>)}</div>
           <p class="hint">Only for today. It steers what’s suggested, nothing else.</p></section>
       )}
     </main>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { DAY, declare, evidenceFor, observe, reach, record, standing } from '../src/core/evidence.ts';
+import { DAY, declare, evidenceFor, observe, reach, record, skillsOf, standing } from '../src/core/evidence.ts';
 import { judgePace, keepPace, Stopwatch } from '../src/core/pace.ts';
-import { nextScene, pickTask, practiceMood } from '../src/core/select.ts';
+import { nextScene, outsideReadiness, pickOutsideTask, pickTask, practiceMood, readyOutside, sceneState } from '../src/core/select.ts';
 import { fresh, newer, parseLearner } from '../src/core/store.ts';
 import type { Learner, Observation } from '../src/core/types.ts';
 import { ITEMS, SCENES } from '../src/course/en-ko/index.ts';
@@ -114,6 +114,59 @@ describe('choosing', () => {
     expect(nextScene(l, SCENES, ITEMS)?.scene.id).toBe('coffee');
     expect(l.evidence).toEqual({});
   });
+  it('explicit curiosity today can reach across the whole course without erasing progress', () => {
+    let l = reader();
+    l.scenes = { hello: { at: 1, log: [], finished: T, touched: T } };
+    l.today = { topic: 'ideas', at: T };
+    expect(nextScene(l, SCENES, ITEMS, T)?.scene.id).toBe('think');
+    l.today = { topic: 'shopping', at: T };
+    expect(nextScene(l, SCENES, ITEMS, T)?.scene.id).toBe('pay');
+    l.today = undefined;
+    expect(nextScene(l, SCENES, ITEMS, T)?.scene.id).toBe('from');
+  });
+  it('reading alone never skips an unvisited scene, while preserving explicit skips and leaving known reading alone', () => {
+    for (const s of SCENES) {
+      let l = reader();
+      const own = ITEMS.filter((i) => i.scene === s.id);
+      for (const i of own) if (i.get.length) l = record(l, { item: i.id, skill: 'read', cue: 'test', ok: true, help: 'none', open: true }, T);
+      expect(sceneState(l, s, ITEMS, T)).toBe('new');
+      expect(pickTask(l, ITEMS, { now: T + 1000, focus: 'read' })).toBeNull();
+      expect(pickTask(l, ITEMS, { now: T + 1000, focus: 'hear' })).not.toBeNull();
+      expect(pickTask(l, ITEMS, { now: T + 1000, focus: 'say' })).not.toBeNull();
+    }
+    let onlyRead = reader();
+    for (const i of ITEMS.filter((x) => x.scene === 'hello')) onlyRead = declare(onlyRead, i.id, ['read'], 'know', T);
+    expect(sceneState(onlyRead, SCENES[0], ITEMS, T)).toBe('new');
+    expect(nextScene(onlyRead, SCENES, ITEMS, T)?.scene.id).toBe('hello');
+    let skipped = reader();
+    for (const i of ITEMS.filter((x) => x.scene === 'hello')) skipped = declare(skipped, i.id, skillsOf(i), 'know', T);
+    expect(sceneState(skipped, SCENES[0], ITEMS, T)).toBe('known');
+    expect(nextScene(skipped, SCENES, ITEMS, T)?.scene.id).toBe('from');
+  });
+  it('distinguishes heard+typed from heard+spoken for outside invitations without gating on a microphone', () => {
+    for (const s of SCENES.filter((x) => x.outside)) {
+      let typed = reader(), spoken = reader();
+      for (const i of ITEMS.filter((x) => x.scene === s.id)) {
+        if (i.get.length) {
+          typed = record(typed, { item: i.id, skill: 'hear', cue: 'c', ok: true, help: 'none', open: true }, T);
+          spoken = record(spoken, { item: i.id, skill: 'hear', cue: 'c', ok: true, help: 'none', open: true }, T);
+        }
+        if (i.make.length) {
+          typed = record(typed, { item: i.id, skill: 'type', cue: 'c', ok: true, help: 'none', open: true }, T);
+          spoken = record(spoken, { item: i.id, skill: 'say', cue: 'c', ok: true, help: 'none', open: true }, T);
+        }
+      }
+      expect(outsideReadiness(typed, s, ITEMS, T)).toBe('typed');
+      expect(readyOutside(typed, s, ITEMS, T)).toBe(true);
+      expect(outsideReadiness(spoken, s, ITEMS, T)).toBe('spoken');
+    }
+  });
+  it('offers an optional unfamiliar exchange related to an outside suggestion without altering evidence', () => {
+    const l = { ...reader(), suggested: { kind: 'media' as const, id: 'kitchen', at: T } };
+    const t = pickOutsideTask(l, ['coffee', 'here', 'hello'], ['food', 'travel'], ITEMS, { now: T, random: () => 0 });
+    expect(t).not.toBeNull();
+    expect(l.evidence).toEqual({});
+  });
   it('carries on from wherever someone last finished, then comes round to what they passed over', () => {
     const l = reader();
     l.scenes = { here: { at: 1, log: [], finished: T, touched: T } };
@@ -129,7 +182,7 @@ describe('choosing', () => {
 
 describe('the saved record', () => {
   it('survives a round trip', () => {
-    const l = record(reader(), obs(), T);
+    const l = { ...record(reader(), obs(), T), suggested: { kind: 'media' as const, id: 'kitchen', at: T } };
     const r = parseLearner(JSON.stringify(l), 'en-ko');
     expect(r.ok && r.learner).toEqual(l);
   });

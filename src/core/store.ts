@@ -29,6 +29,9 @@ export function parseLearner(raw: unknown, course: string): { ok: true; learner:
     prefs: { ...DEFAULT_PREFS, ...obj(x.prefs, {}) },
     ...(typeof x.current === 'string' ? { current: x.current } : {}),
     ...(isObj(x.today) ? { today: x.today as unknown as Learner['today'] } : {}),
+    ...(isObj(x.suggested) && (x.suggested.kind === 'media' || x.suggested.kind === 'outside') && typeof x.suggested.id === 'string' && typeof x.suggested.at === 'number'
+      ? { suggested: { kind: x.suggested.kind, id: x.suggested.id, at: x.suggested.at, ...(typeof x.suggested.dismissed === 'boolean' ? { dismissed: x.suggested.dismissed } : {}) } }
+      : {}),
     ...(isObj(x.assistant) ? { assistant: x.assistant as unknown as Learner['assistant'] } : {}),
   };
   for (const [item, row] of Object.entries(obj<Record<string, unknown>>(x.evidence, {}))) {

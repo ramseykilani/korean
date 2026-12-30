@@ -77,7 +77,9 @@ function Active({ step, next, after, fresh }: { step: Step; next: (log?: Omit<Tu
 function Finish({ s }: { s: S }) {
   const l = useLearner(), next = nextScene(l, SCENES, ITEMS), talk = REHEARSALS.find((r) => r.scene === s.id) ?? REHEARSALS.find((r) => r.topics.some((t) => s.topics.includes(t)));
   const outside = useRef(l.prefs.outside && s.outside && !l.shownOutside[s.id] ? s.outside : null), m = s.media?.map(mediaById).find(Boolean);
-  useEffect(() => { if (outside.current) change((x) => ({ ...x, shownOutside: { ...x.shownOutside, [s.id]: Date.now() } })); }, []);
+  useEffect(() => {
+    if (outside.current) change((x) => ({ ...x, shownOutside: { ...x.shownOutside, [s.id]: Date.now() }, suggested: { kind: 'outside', id: s.id, at: Date.now() } }));
+  }, []);
   return (
     <section class="finish">
       <h2>That’s the end of this one.</h2>
@@ -88,7 +90,7 @@ function Finish({ s }: { s: S }) {
         {talk && <a class="link" href={`#/talk/${talk.id}`}>Try it unscripted: {talk.title.toLowerCase()}</a>}
         <button class="link" onClick={() => { restartScene(s.id); go(`scene/${s.id}`); }}>Play it again</button>
       </div>
-      {m && <p class="media-hint">If you feel like watching something, <a href={m.search} target="_blank" rel="noreferrer">{m.title}</a> <span class="ko">{m.own}</span> suits this. {m.why}</p>}
+      {m && <p class="media-hint">If you feel like watching something, <a href={m.search} target="_blank" rel="noreferrer" onClick={() => change((x) => ({ ...x, suggested: { kind: 'media', id: m.id, at: Date.now() } }))}>{m.title}</a> <span class="ko">{m.own}</span> suits this. {m.why}</p>}
     </section>
   );
 }

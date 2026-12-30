@@ -120,36 +120,110 @@ export function practiceMood(l: Learner, items: Item[], now = Date.now()): 'none
   return n === 0 ? 'none' : n < 4 ? 'little' : 'some';
 }
 
-/** What a scene looks like from here. */
+/** What a scene looks like from here. Reading alone never marks an unvisited scene as known. */
 export function sceneState(l: Learner, s: Scene, items: Item[], now = Date.now()): 'new' | 'open' | 'visited' | 'known' {
   const own = items.filter((i) => i.scene === s.id);
-  if (own.length && own.every((i) => skillsOf(i).some((k) => evidenceFor(l, i.id, k)?.said === 'know'))) return 'known';
+  if (own.length && own.every((i) => skillsOf(i).every((k) => evidenceFor(l, i.id, k)?.said === 'know'))) return 'known';
   const p = l.scenes[s.id];
   if (!p) {
-    const shown = own.filter((i) => skillsOf(i).filter((k) => standing(evidenceFor(l, i.id, k), now) === 'shown').length >= 1).length;
+    const shown = own.filter((i) => {
+      const ear = !i.get.length || standing(evidenceFor(l, i.id, 'hear'), now) === 'shown';
+      const voice = !i.make.length || standing(evidenceFor(l, i.id, 'say'), now) === 'shown';
+      return ear && voice;
+    }).length;
     return own.length && shown / own.length > 0.7 ? 'known' : 'new';
   }
   return p.finished ? 'visited' : 'open';
 }
 
-/** The next scene in the course that isn't already familiar. Interests break ties between neighbours. */
+/** The next scene in the course that isn't already familiar. Today's mood reaches across the course; background interests break ties nearby. */
 export function nextScene(l: Learner, scenes: Scene[], items: Item[], now = Date.now()): { scene: Scene; why: string } | null {
   // Carry on from the last scene finished, wherever in the course that was, then come round to what was passed over.
   const last = scenes.reduce((b, s, i) => ((l.scenes[s.id]?.finished ?? 0) > (b < 0 ? 0 : l.scenes[scenes[b].id]!.finished!) ? i : b), -1);
   const open = [...scenes.slice(last + 1), ...scenes.slice(0, last + 1)].filter((s) => ['new', 'open'].includes(sceneState(l, s, items, now)) && !(l.scenes[s.id]?.finished));
   if (!open.length) return null;
-  const topics = [...(l.today && now - l.today.at < DAY ? [l.today.topic] : []), ...l.interests];
+  const today = l.today && now - l.today.at < DAY ? l.today.topic : undefined;
+  if (today) {
+    const wanted = open.find((s) => s.topics.includes(today));
+    if (wanted) return { scene: wanted, why: 'For what you’re in the mood for today.' };
+  }
   const near = open.slice(0, 3);
-  const liked = near.find((s) => s.topics.some((t) => topics.includes(t)));
+  const liked = near.find((s) => s.topics.some((t) => l.interests.includes(t)));
   if (liked && liked !== near[0]) return { scene: liked, why: 'Close to something you said interests you.' };
   const done = scenes.some((s) => l.scenes[s.id]?.finished);
   return { scene: near[0], why: done ? 'It follows on from where you’ve been.' : 'A good place to begin.' };
 }
 
-/** Enough to try this with someone: heard it unaided and said or typed it unaided. */
-export function readyOutside(l: Learner, scene: Scene, items: Item[], now = Date.now()): boolean {
+export type OutsideReadiness = 'none' | 'typed' | 'spoken';
+
+/** How ready a scene looks for real people: heard + spoken aloud, or heard + typed (not yet tried aloud). */
+export function outsideReadiness(l: Learner, scene: Scene, items: Item[], now = Date.now()): OutsideReadiness {
   const own = items.filter((i) => i.scene === scene.id);
+  if (!own.length) return 'none';
   const ear = own.filter((i) => i.get.length), mouth = own.filter((i) => i.make.length);
   const ok = (list: Item[], skills: Skill[]) => list.filter((i) => skills.some((s) => standing(evidenceFor(l, i.id, s), now) === 'shown')).length >= Math.ceil(list.length * 0.5);
-  return own.length > 0 && ok(ear, ['hear']) && ok(mouth, ['say', 'type']);
+  if (!ok(ear, ['hear'])) return 'none';
+  if (ok(mouth, ['say'])) return 'spoken';
+  if (ok(mouth, ['say', 'type'])) return 'typed';
+  return 'none';
 }
+
+/** Enough to try this with someone: heard it unaided and said or typed it unaided. */
+export function readyOutside(l: Learner, scene: Scene, items: Item[], now = Date.now()): boolean {
+  return outsideReadiness(l, scene, items, now) !== 'none';
+}
+
+/**
+ * Pick an optional unfamiliar exchange related to an outside suggestion (media or real-world prompt).
+ * May draw from related unvisited scenes so skills learned outside can be shown through performance alone.
+ */
+export function pickOutsideTask(
+  l: Learner,
+  relatedScenes: string[],
+  relatedTopics: string[],
+  items: Item[],
+  o: PickOptions = {},
+): Task | null {
+  const now = o.now ?? Date.now(), rnd = o.random ?? Math.random, recent = o.recent ?? [], focus = o.focus ?? 'mix';
+  const reads = l.prefs.reads !== 'no';
+  const sceneSet = new Set(relatedScenes), topicSet = new Set(relatedTopics);
+  const pool = items.filter((i) => i.scene !== 'letters' && (sceneSet.has(i.scene) || i.topics?.some((t) => topicSet.has(t))));
+  const candidates: { item: Item; skill: Skill; score: number }[] = [];
+
+  for (const item of pool) {
+    const back = recent.findIndex((r) => r.item === item.id);
+    if (back >= 0 && back < 3) continue;
+    const direct = sceneSet.has(item.scene);
+    const seenCues = new Set(Object.values(l.evidence[item.id] ?? {}).flatMap((e) => e!.cues));
+    for (const skill of skillsOf(item)) {
+      if (focus !== 'mix' && skill !== focus) continue;
+      if ((skill === 'read' || skill === 'type') && !reads) continue;
+      if (skill === 'say' && o.noVoice) continue;
+      const e = evidenceFor(l, item.id, skill);
+      if (e?.said === 'know') continue;
+      if (!o.extra && e && reach(e, now) > REACHABLE) continue;
+      const cues = skill === 'hear' || skill === 'read' ? item.get : item.make;
+      const hasFreshCue = cues.some((c) => !seenCues.has(c.id));
+      let score = (direct ? 0.55 : 0.45) + (hasFreshCue ? 0.25 : 0);
+      // Prefer items and skills not yet proven, ears and voice first, especially from unvisited scenes.
+      if (!e) score += 0.22;
+      if (!met(l, item.id)) score += 0.14;
+      if (skill === 'hear') score += 0.12;
+      if (skill === 'say') score += 0.1;
+      if (skill === 'read') score -= 0.18;
+      if (skill === o.prefer) score += 0.06;
+      if (focus === 'mix' && recent[0]?.skill === skill) score -= 0.16;
+      candidates.push({ item, skill, score: score + rnd() * 0.12 });
+    }
+  }
+  candidates.sort((a, b) => b.score - a.score);
+  const top = candidates[0];
+  if (!top) return null;
+  const { item, skill } = top;
+  const why = met(l, item.id)
+    ? 'A fresh take around the same ground, from a different angle.'
+    : 'An unfamiliar exchange around the same ground. Try it if you feel like it, or skip it.';
+  if (skill === 'hear' || skill === 'read') return { kind: 'get', item, skill, why, cue: freshCue(item.get, l, item.id, recent, rnd, skill === 'read') };
+  return { kind: 'make', item, skill, why, cue: freshCue(item.make, l, item.id, recent, rnd) };
+}
+
