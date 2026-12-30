@@ -6,6 +6,16 @@ The goal is simple: **make learning Korean faster, calmer and more effective tha
 
 ## Core principles (from the owner's words)
 
+### Landing page and first use
+
+Use the [brand direction](PHILOSOPHY.md) on the public landing page. Start with “Be yourself in Korean.” Rotate only the language name through a few examples, then settle on Korean. Keep the action “Start learning Korean” visible and still throughout. Other languages illustrate the idea and must not appear to be available courses. Avoid layout shifts, honor reduced motion with a static Korean headline, and let visitors pause the rotation.
+
+The primary action should open a useful authored interaction immediately, such as hearing a short exchange and trying a reply. No chatbot introduction, free-text prompt, placement test, microphone permission or model credentials required. Conversation is available by choice. Returning learners can go directly to their work.
+
+Verify in a fresh desktop browser with model access disabled and microphone permission denied. Start during the rotation, complete a first activity without typing a prompt, then reopen and resume. Verify the headline stays static with reduced motion enabled.
+
+### Learning experience
+
 1. **Intentional, zero-manipulation UX.** No streaks, streak freezes, XP, leaderboards, countdowns, guilt reminders or front-loaded fake progress bars. Whether the learner shows up for 2 minutes or 40 minutes, stops mid-session, or skips days, the app meets them calmly without punishment or a punishing due-card wall.
 2. **Person-agnostic entry, personalized reactivity.** Design a structured English-to-Korean curriculum upfront. Support complete beginners (Hangul & sounds), while letting someone who already reads Hangul and knows a few words—or returns knowing much more after time away—move quickly past mastered basics. Let the learner self-report or jump ahead anytime, and let ordinary performance confirm or adjust.
 3. **Useful, calibrated repetition across real skills.** Repetition matters; *mindless* repetition of things already mastered is the enemy. Track reading, listening and active production (typing and speaking) separately so recognizing a line in print doesn't skip needed ear or speaking practice. Quietly factor in accuracy, help used and natural response fluency/hesitation (never display a timer or penalize normal pauses/distractions). Space strong items out and revisit shaky ones in fresh contexts.

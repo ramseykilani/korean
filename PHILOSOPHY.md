@@ -10,7 +10,15 @@ The enduring intention is to follow their curiosity. The subject of that curiosi
 
 Our ambition is to help people participate in another linguistic world. Ordering lunch matters. So does telling a joke in your own voice, explaining the work you love, or offering a thoughtful objection without flattening your personality into the handful of sentences a textbook happens to teach.
 
-**Possible public language** · Be yourself in Korean. Start with something you actually want to say.
+**The idea behind the brand** · “Helping you become more yourself through another language.”
+
+**Short form** · More yourself in another language.
+
+**Landing page** · Be yourself in Korean.
+
+Keep “Be yourself in” still and rotate the language name. The line imagines what someone could do in any language. The first course is Korean. A fixed action, “Start learning Korean”, makes that clear.
+
+Curiosity can start with hearing a voice or recognizing a word. Someone should be able to follow it without first articulating a goal to an AI. Offer something worth trying immediately. Give people who already have a question an equally easy way to pursue it.
 
 ## A tool for a full life
 
