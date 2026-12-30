@@ -46,10 +46,10 @@ function mirror(now = false) {
   const send = () => { timer = undefined; waitingSince = 0; if (status.disk) toDisk(now); else void push(now); };
   if (now) send(); else timer = setTimeout(send, status.disk ? 800 : Math.max(0, Math.min(8000, waitingSince + 30_000 - Date.now())));
 }
-function toDisk(last: boolean) { fetch('/api/learner', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(state), keepalive: last }).catch(() => {}); }
+function toDisk(last: boolean) { fetch('api/learner', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(state), keepalive: last }).catch(() => {}); }
 
 const account = (id: string, init: RequestInit = {}, rev?: string) =>
-  fetch('/api/learner', { ...init, headers: { 'x-user': id, ...(init.body ? { 'content-type': 'application/json', 'x-rev': rev ?? '' } : {}) }, signal: AbortSignal.timeout(15_000) });
+  fetch('api/learner', { ...init, headers: { 'x-user': id, ...(init.body ? { 'content-type': 'application/json', 'x-rev': rev ?? '' } : {}) }, signal: AbortSignal.timeout(15_000) });
 /** One write at a time. If another device wrote first, combine the two and try again. */
 async function push(last = false): Promise<void> {
   if (sending) { await sending; if (!mark().dirty) return; }
@@ -111,7 +111,7 @@ export const accessCode = () => get(CODE) ?? '';
 export async function setAccessCode(code: string) { put(CODE, code); await loadStatus(); }
 export async function loadStatus() {
   try {
-    const r = await fetch('/api/status', { headers: accessCode() ? { 'x-access-code': accessCode() } : {}, signal: AbortSignal.timeout(6000) });
+    const r = await fetch('api/status', { headers: accessCode() ? { 'x-access-code': accessCode() } : {}, signal: AbortSignal.timeout(6000) });
     if (r.ok && r.headers.get('content-type')?.includes('json')) {
       status = { ...status, ...await r.json() };
       // Someone else signed in: open their copy, and leave the last person's alone.
@@ -132,21 +132,21 @@ export function claim(yes: boolean) {
 /** Leaves nothing of theirs in this browser, unless some of it hasn't reached their account yet. */
 export async function signOut() {
   await push();
-  const r = await fetch('/api/auth/signout', { method: 'POST' }).catch(() => null);
+  const r = await fetch('api/auth/signout', { method: 'POST' }).catch(() => null);
   if (!r?.ok) return false;
   if (!mark().dirty) { put(`${keyOf(me)}:sync`, null); put(keyOf(me), null); }
-  put(WHO, null); location.replace('/');
+  put(WHO, null); location.replace(location.pathname);
   return true;
 }
 
 /** Before first paint: if this browser is empty, look for a copy on this computer or in their account. */
 export async function boot() {
   const arriving = new URLSearchParams(location.search).has('in');
-  if (arriving) history.replaceState(null, '', `/${location.hash}`);
+  if (arriving) history.replaceState(null, '', location.pathname + location.hash);
   const ready = loadStatus().then(async () => {
     if (synced()) return pull();
     if (!status.disk) return;
-    const r = await fetch('/api/learner', { signal: AbortSignal.timeout(1500) }).then((x) => x.json()).catch(() => null);
+    const r = await fetch('api/learner', { signal: AbortSignal.timeout(1500) }).then((x) => x.json()).catch(() => null);
     const p = r?.learner ? parseLearner(r.learner, COURSE.id) : null;
     const best = newer(state, p?.ok ? p.learner : null)!;
     if (best !== state) hold(best); else if (!isBlank(state)) mirror();

@@ -4,7 +4,7 @@ import { clipName } from '../core/clip.ts';
 import { accessCode, learner, live } from './state.ts';
 import { COURSE } from '../course/en-ko/index.ts';
 
-const DIR = `/audio/${COURSE.id}`;
+const DIR = `audio/${COURSE.id}`;
 const VOICES = ['jiwoo', 'doyun', 'seoyeon', 'minho', 'staffA', 'staffB', 'staffC', 'passerA', 'passerB', 'letters', 'you-high', 'you-low'];
 let clips: Set<string> = new Set();
 export const clipsReady = fetch(`${DIR}/index.json`).then((r) => r.json()).then((l: string[]) => { clips = new Set(l); }).catch(() => {});
@@ -55,7 +55,7 @@ export async function play(text: string, who?: string, rate = 1): Promise<Played
   if (clip) return playUrl(clip, key, rate);
   if (live().tts) {
     try {
-      const r = await fetch('/api/speak', { method: 'POST', headers: { 'content-type': 'application/json', 'x-access-code': accessCode() }, body: JSON.stringify({ text }) });
+      const r = await fetch('api/speak', { method: 'POST', headers: { 'content-type': 'application/json', 'x-access-code': accessCode() }, body: JSON.stringify({ text }) });
       if (r.ok) { const url = URL.createObjectURL(await r.blob()); const p = await playUrl(url, key, rate); URL.revokeObjectURL(url); return p; }
     } catch { /* fall through to the browser */ }
   }

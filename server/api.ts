@@ -53,7 +53,7 @@ export function createApi({ cfg, budget, clips, records, auth }: Parts) {
   const model = new Model(cfg.llm, budget), speech = new Speech(cfg.speech, budget, clips);
   /** Stops other websites, and DNS tricks, from using a server that listens on this computer. */
   const sameSite = (req: Request) => {
-    const host = new URL(req.url).host, origin = req.headers.get('origin');
+    const host = new URL(cfg.home || req.url).host, origin = req.headers.get('origin');
     if (cfg.local && !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host)) return false;
     if (origin) { try { if (new URL(origin).host !== host) return false; } catch { return false; } }
     return req.headers.get('sec-fetch-site') !== 'cross-site';

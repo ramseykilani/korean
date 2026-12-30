@@ -72,6 +72,7 @@ npm run dev
 | [src/ui/](src/ui/) | The interface |
 | [server/](server/) | The API: one model, speech, the monthly limit, sign-in. Shared by the Node server and Cloudflare |
 | [functions/](functions/) | The Cloudflare entry point |
+| [router/](router/) | Puts the app at a path on a site you already have |
 
 [For reviewers: what was checked, how, and what wasn't](docs/REVIEW.md) · [Voices](docs/AUDIO.md) · [Costs](docs/COSTS.md) · [Hosting](docs/DEPLOY.md) · [Adapt it to another language](FORKING.md)
 

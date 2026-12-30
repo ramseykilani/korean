@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { createHosted, type Env } from '../functions/api/[[route]].ts';
+import router from '../router/index.ts';
 import { Auth, SESSION } from '../server/auth.ts';
 import { fresh, merge } from '../src/core/store.ts';
 import { assistantText, defaultOptions } from '../src/course/en-ko/assistant.ts';
@@ -50,7 +51,7 @@ describe('strangers', () => {
   });
   it('can’t get in with an uninvited account, a forged or altered cookie, or an old access code', async () => {
     const api = host(undefined, model({ ACCESS_CODE: 'code' })), eve = await signIn(api, 'eve');
-    expect(eve).toMatchObject({ to: '/#/you/not-invited', cookie: '' });
+    expect(eve).toMatchObject({ to: `${AT}/#/you/not-invited`, cookie: '' });
     const { cookie } = await signIn(api, 'ana'), [name, value] = [cookie.slice(0, cookie.indexOf('=')), cookie.slice(cookie.indexOf('=') + 1)];
     const swapped = Buffer.from(JSON.stringify({ sub: PEOPLE.ben.sub, email: PEOPLE.ben.email, exp: 9e9 })).toString('base64url');
     const other = await signIn(host(undefined, { SESSION_SECRET: 'another-secret-that-is-also-long-enough' }), 'ana');
@@ -65,7 +66,7 @@ describe('strangers', () => {
       expect(await (await call(api, '/api/status')).json()).toMatchObject({ llm: null, signIn: false, user: null });
       expect((await ask(api)).status).toBe(401); expect((await call(api, '/api/learner')).status).toBe(404);
     }
-    expect((await signIn(host(undefined, { ALLOWED_EMAILS: undefined }), 'ana')).to).toBe('/#/you/not-invited');
+    expect((await signIn(host(undefined, { ALLOWED_EMAILS: undefined }), 'ana')).to).toBe(`${AT}/#/you/not-invited`);
   });
   it('can’t act through another website', async () => {
     const api = host(undefined, model()), { cookie } = await signIn(api, 'ana');
@@ -78,10 +79,10 @@ describe('signing in with Google', () => {
     const api = host(), go = await call(api, '/api/auth/google'), q = new URL(go.headers.get('location')!).searchParams;
     expect(Object.fromEntries(q)).toMatchObject({ scope: 'openid email', code_challenge_method: 'S256', response_type: 'code', redirect_uri: `${AT}/api/auth/callback` });
     const { to, full } = await signIn(api, 'ana');
-    expect(to).toBe('/?in=1'); for (const part of ['HttpOnly', 'Secure', 'SameSite=Lax', 'Path=/']) expect(full).toContain(part);
+    expect(to).toBe(`${AT}/?in=1`); for (const part of ['HttpOnly', 'Secure', 'SameSite=Lax', 'Path=/']) expect(full).toContain(part);
   });
   it('refuses a reply that was tampered with, replayed or meant for someone else', async () => {
-    const api = host(), refused = '/#/you/sign-in-trouble';
+    const api = host(), refused = `${AT}/#/you/sign-in-trouble`;
     for (const twist of [{ aud: 'other-app' }, { iss: 'https://evil.example' }, { nonce: 'old' }, { exp: 1 }, { email_verified: false }, { sub: 'a:b' }]) { google.twist = twist; expect(await signIn(api, 'ana')).toMatchObject({ to: refused, cookie: '' }); }
     google.twist = {}; google.forge = true; expect((await signIn(api, 'ana')).to).toBe(refused); google.forge = false;
     const go = await call(api, '/api/auth/google'), page = await fetch(`${go.headers.get('location')}&pick=ana`, { redirect: 'manual' }), path = page.headers.get('location')!.slice(AT.length);
@@ -102,6 +103,26 @@ describe('signing in with Google', () => {
     t += 20 * 86_400_000; const again = (await a.renewed(req(cookie)))!.split(';')[0];
     t += 15 * 86_400_000; expect(await a.who(req(cookie))).toBeNull(); expect((await a.who(req(again)))?.sub).toBe(PEOPLE.ana.sub);
     expect((await call(host(kv), '/api/auth/signout', { method: 'POST', cookie })).headers.get('set-cookie')).toMatch(new RegExp(`^${SESSION}=; .*Max-Age=0`));
+  });
+});
+
+describe('at a path on another site', () => {
+  const home = 'https://site.test/korean/', env = { TARGET: AT, PREFIX: '/korean' };
+  it('one address, whatever the spelling, and nothing else on the site is touched', async () => {
+    const at = async (p: string) => (await router.fetch(new Request(`https://site.test${p}`), env)).headers.get('location');
+    for (const p of ['/korean', '/Korean', '/Korean/']) expect(await at(p)).toBe(home);
+    expect(await at('/KOREAN?in=1')).toBe(`${home}?in=1`);
+    const real = globalThis.fetch, asked: string[] = []; globalThis.fetch = (async (r: Request) => { asked.push(r.url); return new Response('ok'); }) as typeof fetch;
+    try { for (const p of ['/koreans', '/', '/korean/api/status?x=1']) await router.fetch(new Request(`https://site.test${p}`), env); } finally { globalThis.fetch = real; }
+    expect(asked).toEqual(['https://site.test/koreans', 'https://site.test/', `${AT}/api/status?x=1`]);
+  });
+  it('sign-in starts and ends at the public address, and only that site may act', async () => {
+    const api = host(undefined, model({ APP_URL: home.slice(0, -1) })), via = { 'x-forwarded-host': 'site.test' };
+    const go = await call(api, '/api/auth/google', { headers: via }); expect(new URL(go.headers.get('location')!).searchParams.get('redirect_uri')).toBe(`${home}api/auth/callback`);
+    expect((await call(api, '/api/auth/google')).headers.get('location')).toBe(`${home}#/you`);
+    expect((await call(api, '/api/auth/callback?code=x&state=y')).headers.get('location')).toBe(`${home}#/you/sign-in-trouble`);
+    const act = (origin: string) => call(api, '/api/check', { method: 'POST', body: check, headers: { origin } });
+    expect((await act('https://site.test')).status).toBe(401); expect((await act(AT)).status).toBe(403);
   });
 });
 

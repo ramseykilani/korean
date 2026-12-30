@@ -52,8 +52,8 @@ function App() {
       <a class="skip" href="#main" onClick={(e) => { e.preventDefault(); const m = document.querySelector('main'); m?.setAttribute('tabindex', '-1'); m?.focus(); }}>Skip to the page</a>
       {!landing && (
         <header class="top">
-          <a class="mark" href="#/" aria-label="Korean, home"><img src="/mark.svg" alt="" width="26" height="26" /><span>Korean</span></a>
-          <nav aria-label="Main">{NAV.map(([k, t]) => <a key={k} href={`#/${k}`} aria-current={a === k || (k === 'scenes' && (a === 'scene' || a === 'letters')) ? 'page' : undefined}>{t}</a>)}{s.signIn && !s.user && <a href="/api/auth/google">Sign in</a>}</nav>
+          <a class="mark" href="#/" aria-label="Korean, home"><img src="mark.svg" alt="" width="26" height="26" /><span>Korean</span></a>
+          <nav aria-label="Main">{NAV.map(([k, t]) => <a key={k} href={`#/${k}`} aria-current={a === k || (k === 'scenes' && (a === 'scene' || a === 'letters')) ? 'page' : undefined}>{t}</a>)}{s.signIn && !s.user && <a href="api/auth/google">Sign in</a>}</nav>
           <LookupField />
         </header>
       )}

@@ -10,7 +10,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { readConfig } from '../server/config.ts';
-import { createApp } from '../server/app.ts';
+import { createServer } from 'node:http';
+import { createApp, send, toRequest } from '../server/app.ts';
+import router from '../router/index.ts';
 import { createHosted } from '../functions/api/[[route]].ts';
 import { fakeGoogle, hostedEnv, MemoryKV } from '../tests/standins.ts';
 import { DAY } from '../src/core/evidence.ts';
@@ -28,8 +30,11 @@ const serve = async (env: Record<string, string> = {}, api?: ReturnType<typeof c
 };
 const remote = process.env.E2E_URL?.replace(/\/?$/, '/');
 const plain = remote ? { url: remote, close: () => {} } : await serve(), canned = await serve({ LLM_PROVIDER: 'fixture' }), disk = await serve({ SAVE_TO_DISK: '1' });
-// The Cloudflare function itself, with stand-ins for Google and KV.
-const kv = new MemoryKV(), google = await fakeGoogle(), hosted = await serve({}, createHosted({ ...hostedEnv(kv), LLM_PROVIDER: 'fixture' }, google.urls));
+// The Cloudflare function itself, with stand-ins for Google and KV, at a path on another site as it is when deployed.
+const front = createServer((q, r) => void router.fetch(toRequest(q), { TARGET: hosted.at, PREFIX: '/korean' }).then((x) => send(r, x)));
+await new Promise<void>((r) => front.listen(0, '127.0.0.1', () => r()));
+const home = `http://localhost:${(front.address() as AddressInfo).port}/korean/`;
+const kv = new MemoryKV(), google = await fakeGoogle(), inner = await serve({}, createHosted({ ...hostedEnv(kv), APP_URL: home, LLM_PROVIDER: 'fixture' }, google.urls)), hosted = { at: inner.url, url: home, close: () => { inner.close(); front.close(); } };
 const quiet = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 const talking = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 

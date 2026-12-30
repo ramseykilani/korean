@@ -25,6 +25,8 @@ export function readConfig(e: NodeJS.ProcessEnv, hosted = false) {
   const speechLocal = localUrl(e.SPEECH_BASE_URL);
   return {
     host, port: num(e.PORT, 5180), local, ephemeral,
+    /** The address people use, when a router such as router/index.ts stands in front. Ends in a slash. */
+    home: e.APP_URL ? new URL(e.APP_URL.replace(/\/?$/, '/')).href : '',
     accessCode: e.ACCESS_CODE || '',
     /** Only this computer's own browser may use the disk copy. */
     disk: local && e.SAVE_TO_DISK !== '0',

@@ -11,14 +11,14 @@ import { FileClips, FileLedger, FileRecord } from './disk.ts';
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8' };
 class Missing extends Error { readonly status: number; constructor(status: number, message: string) { super(message); this.status = status; } }
 
-function toRequest(req: IncomingMessage): Request {
+export function toRequest(req: IncomingMessage): Request {
   const host = String(req.headers['x-forwarded-host'] ?? req.headers.host ?? '').split(',')[0].trim();
   const headers = new Headers();
   for (const [k, v] of Object.entries(req.headers)) if (v !== undefined && !k.startsWith(':')) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
   const sends = req.method !== 'GET' && req.method !== 'HEAD';
   return new Request(new URL(req.url ?? '/', `http://${host}`), { method: req.method, headers, ...(sends ? { body: Readable.toWeb(req) as unknown as BodyInit, duplex: 'half' } : {}) } as RequestInit);
 }
-async function send(res: ServerResponse, r: Response) {
+export async function send(res: ServerResponse, r: Response) {
   const { 'set-cookie': _, ...head } = Object.fromEntries(r.headers), set = r.headers.getSetCookie();
   res.writeHead(r.status, { ...head, ...(set.length ? { 'set-cookie': set } : {}) });
   res.end(new Uint8Array(await r.arrayBuffer()));

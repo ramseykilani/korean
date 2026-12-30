@@ -6,6 +6,8 @@ export interface User { sub: string; email: string; /** Stable and meaningless o
 export interface AuthOptions {
   clientId: string; clientSecret: string; secret: string;
   allowed: () => Promise<Set<string>>;
+  /** The public address, when it isn't the one requests arrive at. */
+  home?: string;
   google?: { authorize: string; token: string; keys: string };
   now?: () => number;
 }
@@ -59,33 +61,37 @@ export class Auth {
     return s && s.exp - this.now() < LASTS - DAYS ? this.seat(s.sub, s.email) : null;
   }
 
+  private home = (req: Request) => this.o.home || `${new URL(req.url).origin}/`;
   async start(req: Request): Promise<Response> {
+    const { home } = this;
+    // The cookie has to be set at the address Google returns to, so anyone arriving at another one starts again there.
+    if (this.o.home && req.headers.get('x-forwarded-host') !== new URL(this.o.home).host) return go(`${this.o.home}#/you`, []);
     const trip = { state: random(), nonce: random(), verifier: random(), exp: this.now() + 600 };
     const to = new URL(this.google.authorize);
     to.search = new URLSearchParams({
-      client_id: this.o.clientId, redirect_uri: back(req), response_type: 'code', scope: 'openid email',
+      client_id: this.o.clientId, redirect_uri: `${home(req)}api/auth/callback`, response_type: 'code', scope: 'openid email',
       state: trip.state, nonce: trip.nonce, code_challenge: b64(await sha(trip.verifier)), code_challenge_method: 'S256', prompt: 'select_account',
     }).toString();
     return go(to.href, [cookie(TRIP, await this.seal('signin', trip), 600)]);
   }
 
   async callback(req: Request): Promise<Response> {
-    const q = new URL(req.url).searchParams, done = cookie(TRIP, '', 0);
+    const { home } = this, q = new URL(req.url).searchParams, done = cookie(TRIP, '', 0);
     const trip = await this.unseal<{ state: string; nonce: string; verifier: string; exp: number }>('signin', cookies(req, TRIP));
-    if (q.get('error')) return go('/#/you', [done]);
-    if (!trip || !q.get('code') || q.get('state') !== trip.state) return go('/#/you/sign-in-trouble', [done]);
+    if (q.get('error')) return go(`${home(req)}#/you`, [done]);
+    if (!trip || !q.get('code') || q.get('state') !== trip.state) return go(`${home(req)}#/you/sign-in-trouble`, [done]);
     try {
       const r = await fetch(this.google.token, {
         method: 'POST', signal: AbortSignal.timeout(10_000), headers: { 'content-type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ code: q.get('code')!, client_id: this.o.clientId, client_secret: this.o.clientSecret, redirect_uri: back(req), grant_type: 'authorization_code', code_verifier: trip.verifier }).toString(),
+        body: new URLSearchParams({ code: q.get('code')!, client_id: this.o.clientId, client_secret: this.o.clientSecret, redirect_uri: `${home(req)}api/auth/callback`, grant_type: 'authorization_code', code_verifier: trip.verifier }).toString(),
       });
       if (!r.ok) throw new Error(`Google refused the code (${r.status}).`);
       const who = await this.verify((await r.json() as { id_token: string }).id_token, trip.nonce);
-      if (!(await this.o.allowed()).has(who.email)) return go('/#/you/not-invited', [done, cookie(SESSION, '', 0)]);
-      return go('/?in=1', [done, await this.seat(who.sub, who.email)]);
+      if (!(await this.o.allowed()).has(who.email)) return go(`${home(req)}#/you/not-invited`, [done, cookie(SESSION, '', 0)]);
+      return go(`${home(req)}?in=1`, [done, await this.seat(who.sub, who.email)]);
     } catch (e) {
       console.error('Sign-in failed:', (e as Error).message);
-      return go('/#/you/sign-in-trouble', [done]);
+      return go(`${home(req)}#/you/sign-in-trouble`, [done]);
     }
   }
   signOut = () => new Response(null, { status: 204, headers: { 'set-cookie': cookie(SESSION, '', 0), 'cache-control': 'no-store' } });
@@ -106,5 +112,4 @@ export class Auth {
     return { sub: c.sub, email: c.email.toLowerCase() };
   }
 }
-const back = (req: Request) => `${new URL(req.url).origin}/api/auth/callback`;
 const go = (to: string, set: string[]) => { const h = new Headers({ location: to, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' }); for (const c of set) h.append('set-cookie', c); return new Response(null, { status: 302, headers: h }); };

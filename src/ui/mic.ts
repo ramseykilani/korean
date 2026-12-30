@@ -59,7 +59,7 @@ export class Mic {
     if (this.srDone) await Promise.race([this.srDone, new Promise((r) => setTimeout(r, 2500))]);
     if (live().stt && blob?.size) {
       try {
-        const r = await fetch('/api/listen', { method: 'POST', headers: { 'content-type': blob.type.split(';')[0] || 'audio/webm', 'x-seconds': seconds.toFixed(1), 'x-access-code': accessCode() }, body: blob });
+        const r = await fetch('api/listen', { method: 'POST', headers: { 'content-type': blob.type.split(';')[0] || 'audio/webm', 'x-seconds': seconds.toFixed(1), 'x-access-code': accessCode() }, body: blob });
         if (r.ok) this.text = (await r.json()).text || null;
       } catch { /* keep the recording for listening back */ }
     }

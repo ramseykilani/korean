@@ -12,7 +12,7 @@ type Google = NonNullable<ConstructorParameters<typeof Auth>[0]['google']>;
 export function createHosted(env: Env, google?: Google) {
   const { KOREAN: kv, ...rest } = env, vars = rest as NodeJS.ProcessEnv, cfg = readConfig(vars, true);
   const { GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret, SESSION_SECRET: secret } = vars;
-  const auth = kv && clientId && clientSecret && secret ? new Auth({ clientId, clientSecret, secret, allowed: guestList(vars.ALLOWED_EMAILS, kv), google }) : undefined;
+  const auth = kv && clientId && clientSecret && secret ? new Auth({ clientId, clientSecret, secret, allowed: guestList(vars.ALLOWED_EMAILS, kv), home: cfg.home, google }) : undefined;
   return createApi({ cfg: { ...cfg, accessCode: '' }, budget: new Budget(kv && new KvLedger(kv), cfg.budget), records: auth && new KvRecords(kv!), auth });
 }
 

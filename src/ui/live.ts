@@ -6,7 +6,7 @@ export let lastTrouble = '';
 async function post<T>(path: string, body: unknown): Promise<T | null> {
   if (!live().llm) return null;
   try {
-    const r = await fetch(`/api/${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-access-code': accessCode() }, body: JSON.stringify(body), signal: AbortSignal.timeout(50_000) });
+    const r = await fetch(`api/${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-access-code': accessCode() }, body: JSON.stringify(body), signal: AbortSignal.timeout(50_000) });
     if (r.ok) { lastTrouble = ''; return await r.json() as T; }
     lastTrouble = (await r.json().catch(() => ({})) as { error?: string }).error ?? 'The live service didn’t answer.';
     if (r.status === 401 || r.status === 402 || r.status === 501) void loadStatus();

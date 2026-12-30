@@ -83,8 +83,12 @@ Typecheck, content, 205 unit tests and build passed as committed. One of 17 brow
 | **Live site:** 17 account-free browser scenarios, including backup and restore, offline judging and every scene | Pass |
 | **Live site:** a recorded voice, start to finish | Pass, in Chromium |
 | **Live site:** no-key fallback | Pass. This is how it's running now |
-| **Live site:** Google sign-in, two real accounts, sync through real KV | **Not yet.** Needs the owner's Google client, and KV access for the deployment token |
+| **Live site:** Google sign-in, two real accounts, sync through real KV | **Not yet.** Needs the owner's Google client |
 | **Live site:** `glm-5.3-flash` replies | **Not yet.** Needs the owner's key in the project. The endpoint was reached from the function and refused a dummy key cleanly |
+
+### Moving to a path on the owner's site
+
+The app can now live at any path. A small router Worker maps the path to the Pages project and leaves the existing site alone, and sign-in uses the public address (`APP_URL`). All 21 browser scenarios pass locally, with the signed-in ones running through the router at `/korean/`. KV is created and bound. **The router isn't deployed yet**: the token can't edit Workers.
 
 ### Decisions worth a second look
 
@@ -95,6 +99,6 @@ Typecheck, content, 205 unit tests and build passed as committed. One of 17 brow
 
 ### Remaining
 
-1. Bind KV, add the Google client, guest list and model key, and deploy again.
+1. Deploy the router. Add the Google client, guest list and model key, and deploy again.
 2. Sign in with two real accounts. Check isolation, sync, backup and restore, and erase.
 3. Try live conversation, checking and phrases. Confirm the monthly figure moves under You.

@@ -34,6 +34,15 @@ New settings take effect with the next deployment. Then, to run the scenarios th
 E2E_URL=https://YOUR-ADDRESS npm run e2e
 ```
 
+## At a path on a site you already have
+
+[router/index.ts](../router/index.ts) is a small Worker that puts the app at an address like `https://example.com/korean/` and leaves the rest of the site alone.
+
+1. Set `APP_URL` on the Pages project to that address, with its closing slash, and deploy. Sign-in then starts and ends there, and Google's redirect URI becomes `https://example.com/korean/api/auth/callback`.
+2. Deploy the router with a small `wrangler.jsonc` kept outside the repo. `vars` holds `TARGET` (the Pages address) and `PREFIX` (`/korean`, lower case). `routes` holds the host with `/korean`, `/korean/*`, and the same two spelled `/Korean`. This needs a token with *Workers Scripts: Edit* and *Workers Routes: Edit*.
+
+Progress saved without an account belongs to one address. To carry it to another, download a backup under You and restore it there.
+
 ## Invite someone
 
 Add their Google address to the KV key `allowed-emails`: one per line, or separated by commas. It works within about a minute, with no deployment. Removing it ends their access just as quickly. `ALLOWED_EMAILS` does the same job but needs a deployment.

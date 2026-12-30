@@ -57,7 +57,7 @@ export function Landing() {
           ? <button key={k} class={`scrap ${tone} voice`} style={style} onClick={() => { setTold(k); void play(ko, who); }} aria-label={`Hear ${en} in Korean`}><span class="ko" lang="ko">{ko}</span><span class={`gloss ${told === k ? 'on' : ''}`}>{told === k ? en : 'hear it'}</span></button>
           : <div key={k} class={`scrap ${tone}`} style={style} aria-hidden="true" />;
       })}
-      <p class="landing-foot"><a href="#/scenes">See the whole course</a><a href="#/own">Bring something you want to say</a><a href="#/you">I’ve been here before</a>{signIn && !user && <a href="/api/auth/google">Sign in</a>}</p>
+      <p class="landing-foot"><a href="#/scenes">See the whole course</a><a href="#/own">Bring something you want to say</a><a href="#/you">I’ve been here before</a>{signIn && !user && <a href="api/auth/google">Sign in</a>}</p>
     </main>
   );
 }
