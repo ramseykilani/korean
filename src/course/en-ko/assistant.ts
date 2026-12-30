@@ -27,7 +27,7 @@ export function assistantText(l: Learner, o: AssistantOptions): string {
     out.push('When I need real information, answer in English as usual, and use Korean only for a line or two.');
   } else {
     out.push('Answer my actual question in English as usual.');
-    out.push(o.depth === 'words' ? 'Occasionally, when it fits naturally, pair one useful Korean word with its English meaning, like “Mince the garlic (마늘' + (hints ? ', ma-neul' : '') + ').”' : 'Now and then, when it fits naturally, include one short Korean phrase with its English meaning beside it, like “천천히 하세요' + (hints ? ' (cheon-cheon-hi ha-se-yo)' : '') + ' — take your time.”');
+    out.push(o.depth === 'words' ? 'Occasionally, when it fits naturally, pair one useful Korean word with its English meaning, like “Mince the garlic (마늘' + (hints ? ', ma-neul' : '') + ').”' : 'Now and then, when it fits naturally, include one short Korean phrase with its English meaning beside it, like “천천히 하세요' + (hints ? ' (cheon-cheon-hi ha-se-yo)' : '') + ', take your time.”');
     out.push('Many answers should stay entirely in English.');
   }
   out.push(hints ? 'Keep the Hangul and put a simple pronunciation guide in Latin letters right beside each Korean word or phrase. Separate syllables with hyphens and reflect how it sounds in context.' : 'Use Hangul without romanization.');

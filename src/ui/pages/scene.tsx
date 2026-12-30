@@ -33,7 +33,7 @@ function Player({ s }: { s: S }) {
         <header><h1>{s.title}</h1>
           {l.prefs.reads === 'no'
             ? <p class="aid"><button class="link" onClick={() => setPrefs({ reads: 'yes', roman: false })}>I can read Hangul</button><button class="link" onClick={() => setPrefs({ roman: !l.prefs.roman })}>{l.prefs.roman ? 'Hide' : 'Show'} romanization</button></p>
-            : <p class="aid"><button class="link" aria-pressed={l.prefs.sounds} onClick={() => setPrefs({ sounds: !l.prefs.sounds })}>{l.prefs.sounds ? 'Hide' : 'Show'} how it sounds</button></p>}
+            : <p class="aid"><button class="link" aria-pressed={l.prefs.sounds} onClick={() => setPrefs({ sounds: !l.prefs.sounds })}>{l.prefs.sounds ? 'Hide' : 'Show'} how it sounds</button><button class="link" aria-pressed={l.prefs.roman} onClick={() => setPrefs({ roman: !l.prefs.roman })}>{l.prefs.roman ? 'Hide' : 'Show'} romanization</button></p>}
         </header>
         <div class="so-far">{s.steps.slice(0, at).map((x, i) => <Past key={i} step={x} log={place.log.find((g) => g.step === i)} />)}</div>
         <div class="now" key={at}>{step ? <Active step={step} next={next} after={lastSaid(at)} fresh={at === came.current && !moved.current} /> : <Finish s={s} />}</div>
