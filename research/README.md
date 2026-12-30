@@ -1,5 +1,7 @@
 # Research index
 
+> **Researched and written by Claude**, Anthropic's AI model, using Claude Code, at the owner's request. This covers every file in this folder. No person has independently reviewed it yet.
+
 Updated 30 December 2026 · **First pass complete. Waiting for the owner's decision. No application code.**
 
 **Start with [recommendation.md](recommendation.md).** In one line: reuse existing teaching, and pilot a small companion for what's missing.

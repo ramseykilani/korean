@@ -17,4 +17,4 @@ The messages are transcriptions of visible user text, including the backslashes.
 
 [Research and recommendation](research/README.md) · [Design brief and scenarios](DESIGN.md) · [Research plan](RESEARCH.md) · [Project conventions](AGENTS.md)
 
-The brief interprets the source material. It can change independently. The research plan lists the original questions. Findings and what remains unverified are in research/.
+The brief interprets the source material. It can change independently. The research plan lists the original questions. Findings and what remains unverified are in research/, which was researched and written by Claude.

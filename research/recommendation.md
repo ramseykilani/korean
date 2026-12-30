@@ -1,5 +1,7 @@
 # Recommendation
 
+> **Written by Claude**, Anthropic's AI model. "I" and "my" on this page mean Claude, not the project owner.
+
 30 December 2026 · For the owner's decision. Nothing has been built.
 
 ## Don't build a Korean course. Pilot a small companion.
