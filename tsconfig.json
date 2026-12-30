@@ -9,5 +9,5 @@
     "resolveJsonModule": true, "isolatedModules": true,
     "noUnusedLocals": true, "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "server", "scripts", "tests", "vite.config.ts"]
+  "include": ["src", "server", "api", "scripts", "tests", "vite.config.ts"]
 }

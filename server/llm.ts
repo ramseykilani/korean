@@ -63,10 +63,22 @@ export class Model {
 
   async ask<T extends Task>(task: T, input: string): Promise<Reply<T>> {
     if (!this.on) throw new ModelError('off', 'No language model is set up.');
-    if (this.budget.spent) throw new ModelError('budget', 'This month’s limit for live services has been reached.');
+    if (this.cfg.provider !== 'fixture') {
+      if (!this.budget.canTrack) throw new ModelError('budget', 'Configure a persistent budget store (KV_REST_API_URL) or provider spend cap (PROVIDER_SPEND_CAP_SET=1) for hosted live calls.');
+      try {
+        if (await this.budget.isSpent()) throw new ModelError('budget', 'This month’s limit for live services has been reached.');
+      } catch (e) {
+        if (e instanceof ModelError) throw e;
+        throw new ModelError('busy', 'Could not verify the monthly spend ledger just now.');
+      }
+    }
     const schema = Schemas[task] as unknown as z.ZodType<Reply<T>>;
     const { data, tokensIn, tokensOut } = await (this.cfg.provider === 'anthropic' ? this.viaAnthropic(task, input) : this.cfg.provider === 'fixture' ? fixture(task, input) : this.viaCompatible(task, input));
-    this.budget.add({ calls: 1, tokensIn, tokensOut, usd: (tokensIn * this.cfg.priceIn + tokensOut * this.cfg.priceOut) / 1e6 });
+    if (this.cfg.provider !== 'fixture') {
+      try {
+        await this.budget.record({ calls: 1, tokensIn, tokensOut, usd: (tokensIn * this.cfg.priceIn + tokensOut * this.cfg.priceOut) / 1e6 });
+      } catch (e) { console.error('Could not record usage totals:', (e as Error).message); }
+    }
     const checked = schema.safeParse(data);
     if (!checked.success) throw new ModelError('unusable', 'The model’s reply didn’t have the expected shape.');
     return checked.data;
@@ -108,8 +120,16 @@ export class Model {
     if (res.status === 401 || res.status === 403) throw new ModelError('off', 'The model provider didn’t accept the key.');
     if (res.status === 429) throw new ModelError('busy', 'The model is busy. Try again in a moment.');
     if (!res.ok) throw new ModelError('unusable', `The model provider returned an error (${res.status}).`);
-    const j = await res.json() as { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } };
-    return { data: safeJson(j.choices?.[0]?.message?.content ?? ''), tokensIn: j.usage?.prompt_tokens ?? 0, tokensOut: j.usage?.completion_tokens ?? 0 };
+    const j = await res.json() as {
+      choices?: { message?: { content?: string } }[];
+      usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number; completion_tokens_details?: { reasoning_tokens?: number } };
+    };
+    const tokensIn = j.usage?.prompt_tokens ?? 0;
+    const rawOut = j.usage?.completion_tokens ?? 0;
+    const reasoning = j.usage?.completion_tokens_details?.reasoning_tokens ?? 0;
+    const totalOut = j.usage?.total_tokens ? Math.max(0, j.usage.total_tokens - tokensIn) : 0;
+    const tokensOut = Math.max(rawOut, totalOut, reasoning);
+    return { data: safeJson(j.choices?.[0]?.message?.content ?? ''), tokensIn, tokensOut };
   }
 }
 

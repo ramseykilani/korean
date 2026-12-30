@@ -22,3 +22,29 @@ Adapt the local server to [Vercel Functions](https://vercel.com/docs/functions/r
 Use Claude for implementation where available. If subscription access requires a relay, give the owner a single short reference to this file, keeping details here. Never imply a delegation happened if it didn't. Commit to main normally without force. Verify fixes independently with regression tests and desktop walkthroughs. Avoid broad curriculum expansion until the owner tries it.
 
 Prefer a private, readily accessible desktop web instance that does not need an agent running on the owner's PC. Check access isolation, durable progress across restarts, backup/restore, audio, no-key fallback and live provider behavior. Keep secrets server-side and out of Git. Target roughly US$10/month total. Obtain approval before spending or exposing a deployment publicly. Do not assume subscription access supplies API credit. Distinguish live verification from fixtures. Record the tested revision, remaining limitations and launch instructions in the repo without secrets or private URLs.
+
+## Neon update (30 December 2026)
+
+Base revision checked: `c0eaa2d`. No direct Claude CLI/agent was available in this sandbox, so Neon independently reproduced all four findings and implemented the fixes and hosted Vercel/Isoquant server adaptations directly on local `main`.
+
+### Verified directly in Node 22.23.5 (without `node_modules`)
+
+1. **Cross-skill skipping (`src/core/select.ts`):** Reproduced `15/15` scenes marked `known` on `'read'` alone (both `open: true` and 2 spaced UI-reachable `open: false` taps). Fixed `sceneState` so inferred skipping requires both `'hear'` and `'say'` standing `'shown'`, and explicit skip requires all `skillsOf(i)` declared `'know'`. Verified all 15 scenes remain `'new'` on reading alone, explicit scene skips still route past skipped scenes, and `pickTask` leaves known reading alone while offering untested hearing and speaking.
+2. **Calibrated invitations (`src/core/select.ts`, `src/ui/pages/elsewhere.tsx`, `src/ui/pages/home.tsx`):** Reproduced `10/10` scenes with `outside` returning `readyOutside === true` on hearing + typing without speaking. Added `outsideReadiness` (`'none' | 'typed' | 'spoken'`) and updated copy to distinguish heard+typed from heard+spoken with optional encouragement and no microphone gate.
+3. **Outside learning return path (`src/core/types.ts`, `src/core/store.ts`, `src/core/select.ts`, `src/ui/state.ts`, `src/ui/pages/home.tsx`, `src/ui/pages/elsewhere.tsx`, `src/ui/pages/scene.tsx`, `src/ui/pages/practice.tsx`):** Added optional `Learner.suggested` remembering only what the app suggested (never follow-through), optional dismissible return card on Home, direct links on Elsewhere, and `pickOutsideTask` drawing unfamiliar exchanges around the suggested ground (including unvisited related scenes) with skills updated from performance alone.
+4. **Personal expression and curiosity (`src/course/en-ko/frames.ts`, `src/core/select.ts`, `src/ui/pages/home.tsx`, `src/ui/pages/own.tsx`):** Reproduced the multi-clause garlic sentence producing a broken single-noun template and `today` curiosity being capped to the next 3 scenes. Guarded single-noun missing slots against multi-clause inputs, allowed `today` mood to reach across the full course, and updated Home topic switching to preserve paused scene progress untouched.
+5. **Vercel Functions & Isoquant readiness (`server/config.ts`, `server/budget.ts`, `server/app.ts`, `server/llm.ts`, `server/speech.ts`, `api/[...route].ts`, `vercel.json`, `.env.example`):** Hardened hosted detection (`VERCEL`, etc.) so hosted endpoints never inherit `local: true` or enable `/api/learner`, enforced `ACCESS_CODE` on paid routes, added atomic REST KV budget ledger support (`KV_REST_API_URL` / `KV_REST_API_TOKEN`) across cold starts/instances with fail-closed behavior unless `PROVIDER_SPEND_CAP_SET=1`, and ensured OpenAI-compatible usage accounts for reasoning tokens.
+6. **Content consistency:** `scripts/check-content.ts` passed (`15 scenes, 159 steps, 78 abilities, 245 practice cues, 5 conversations, 937 distinct Korean lines`).
+
+### Not verified in this sandbox (environment blockers)
+
+- **`git push origin main`** failed with `HTTP 403` from this sandbox's GitHub proxy; changes are committed cleanly on local `main`.
+- **`npm install`, `npm run typecheck`, `npm test`, `npm run build`, and Playwright `npm run e2e`** could not run here because `registry.npmjs.org` does not resolve in this sandbox.
+- **Live Vercel deployment and live Isoquant model verification** (`api.isoquant.ai` does not resolve here, and no Vercel/Isoquant credentials or spend approval have been provided).
+
+### Next steps to finish and launch
+
+1. Push/apply the local commits on `main` (or relay to Claude Code in a networked environment) and run `npm ci && npm run typecheck && npm run content && npm test && npm run build && npm i --no-save playwright && npm run e2e`.
+2. Deploy privately on Vercel (with Deployment Protection / password or `ACCESS_CODE`), configure server-only `LLM_PROVIDER=openai-compatible`, `LLM_BASE_URL=https://api.isoquant.ai/v1`, `LLM_API_KEY`, `LLM_MODEL` from `/v1/models`, real `LLM_PRICE_IN` / `LLM_PRICE_OUT`, `MONTHLY_BUDGET_USD=10`, and either `KV_REST_API_URL` + `KV_REST_API_TOKEN` or `PROVIDER_SPEND_CAP_SET=1`.
+3. Verify unauthenticated rejection (`401`), live Isoquant structured output / Korean quality / billed reasoning tokens / latency, audio playback, backup/restore, and no-key fallback on desktop before handing the private URL to the owner.
+

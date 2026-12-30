@@ -31,10 +31,11 @@ async function body(req: IncomingMessage, max: number): Promise<Buffer> {
 }
 const json = (res: ServerResponse, status: number, data: unknown) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(data)); };
 
-export function createApp(cfg: Config, dist = resolve('dist')) {
-  const budget = new Budget(cfg.dataDir, cfg.budget), model = new Model(cfg.llm, budget), speech = new Speech(cfg.speech, budget, cfg.dataDir);
+export function createHandler(cfg: Config, dist = resolve('dist')) {
+  const budget = new Budget(cfg.dataDir, cfg.budget, { hosted: cfg.hosted, store: cfg.budgetStore, providerSpendCapSet: cfg.providerSpendCapSet });
+  const model = new Model(cfg.llm, budget), speech = new Speech(cfg.speech, budget, cfg.dataDir);
   const learnerFile = join(cfg.dataDir, 'learner.json');
-  // A public address with a paid key behind it must have a code, or live features stay off.
+  // A public or hosted address with a paid key behind it must have a code, or live features stay off.
   const liveAllowed = cfg.local || !!cfg.accessCode;
   const codeOk = (req: IncomingMessage) => {
     if (cfg.local && !cfg.accessCode) return true;
@@ -43,7 +44,7 @@ export function createApp(cfg: Config, dist = resolve('dist')) {
   };
   /** Stops other websites, and DNS tricks, from using a server that listens on this computer. */
   const sameSite = (req: IncomingMessage) => {
-    const host = req.headers.host ?? '';
+    const host = String(req.headers['x-forwarded-host'] ?? req.headers.host ?? '').split(',')[0].trim();
     if (cfg.local && !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host)) return false;
     const origin = req.headers.origin;
     if (origin) { try { if (new URL(origin).host !== host) return false; } catch { return false; } }
@@ -54,10 +55,15 @@ export function createApp(cfg: Config, dist = resolve('dist')) {
     if (!sameSite(req)) throw new Refused(403, 'Not from here.');
     if (path === '/api/status' && req.method === 'GET') {
       const open = liveAllowed && codeOk(req);
+      const canSpend = cfg.llm.provider === 'fixture' || budget.canTrack;
+      const month = open && canSpend ? await budget.readMonth().catch(() => budget.month) : null;
       return json(res, 200, {
-        llm: open && model.on ? (cfg.llm.provider === 'fixture' ? 'test fixture' : cfg.llm.model) : null, tts: open && speech.tts, stt: open && speech.stt,
-        disk: cfg.disk, needsCode: liveAllowed && !open && (model.on || speech.tts || speech.stt),
-        month: open ? { usd: Math.round(budget.month.usd * 100) / 100, limit: budget.limit } : null,
+        llm: open && canSpend && model.on ? (cfg.llm.provider === 'fixture' ? 'test fixture' : cfg.llm.model) : null,
+        tts: open && canSpend && speech.tts,
+        stt: open && canSpend && speech.stt,
+        disk: cfg.disk,
+        needsCode: liveAllowed && !open && (model.on || speech.tts || speech.stt),
+        month: month ? { usd: Math.round(month.usd * 100) / 100, limit: budget.limit } : null,
       });
     }
     if (path === '/api/learner' && cfg.disk) {
@@ -136,7 +142,7 @@ export function createApp(cfg: Config, dist = resolve('dist')) {
     createReadStream(f).pipe(res);
   }
 
-  return createServer(async (req, res) => {
+  return async (req: IncomingMessage, res: ServerResponse) => {
     try {
       const path = new URL(req.url ?? '/', 'http://x').pathname;
       if (path.startsWith('/api/')) await api(req, res, path);
@@ -150,5 +156,9 @@ export function createApp(cfg: Config, dist = resolve('dist')) {
       console.error((e as Error).message);
       json(res, 500, { error: 'Something went wrong here.' });
     }
-  });
+  };
+}
+
+export function createApp(cfg: Config, dist = resolve('dist')) {
+  return createServer(createHandler(cfg, dist));
 }
