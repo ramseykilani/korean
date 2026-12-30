@@ -88,7 +88,7 @@ Typecheck, content, 205 unit tests and build passed as committed. One of 17 brow
 
 ### Moving to a path on the owner's site
 
-The app can now live at any path. A small router Worker maps the path to the Pages project and leaves the existing site alone, and sign-in uses the public address (`APP_URL`). All 21 browser scenarios pass locally, with the signed-in ones running through the router at `/korean/`. KV is created and bound. **The router isn't deployed yet**: the token can't edit Workers.
+The app can now live at any path. A small router Worker maps the path to the Pages project and leaves the existing site alone, and sign-in uses the public address (`APP_URL`). All 21 browser scenarios pass locally, with the signed-in ones running through the router at `/korean/`. KV is created and bound, and the router is deployed. The rest of the site still answers as before. Cloudflare's analytics script, which the owner's zone adds to pages, is kept out of the app by `no-transform` in `public/_headers`.
 
 ### Decisions worth a second look
 
@@ -99,6 +99,6 @@ The app can now live at any path. A small router Worker maps the path to the Pag
 
 ### Remaining
 
-1. Deploy the router. Add the Google client, guest list and model key, and deploy again.
+1. Add the Google client, guest list and model key, and deploy again.
 2. Sign in with two real accounts. Check isolation, sync, backup and restore, and erase.
 3. Try live conversation, checking and phrases. Confirm the monthly figure moves under You.
