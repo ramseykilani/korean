@@ -1,0 +1,8 @@
+.env*
+!.env.example
+*.db*
+*.sqlite*
+/private/
+/recordings/
+/exports/
+node_modules/

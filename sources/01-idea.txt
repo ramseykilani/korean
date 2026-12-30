@@ -1,0 +1,13 @@
+I like Duolingo and I think they do a pretty good job of actually teaching you the language. However I actually don't like the gamification elements. I feel like they're trying way way way too hard to keep you addicted and so it's much more about trying to attach itself to your addictive dopamine-starved brain rather than actually trying to teach you the language, even if they're overall pretty good at teaching you the language.\
+\
+And so what I'm wondering is can we make our own Duolingo-style app? I'm imagining totally in the web because I don't really like mobile devices anyway.\
+\
+Specifically I want to learn Korean so let's build it for Korean. Learning Korean from English. And hopefully we can design an even better course than what they have because we're designing it from one language to another language. And hopefully you can also do some research online on the latest methodologies in language learning, right? Maybe you can generate a full proper real real real course here, right?\
+\
+Way better than just Duolingo. But what is the combination of all the different things I'm supposed to do? And make that into an app.\
+\
+Is there anything like that that exists? Does it make sense for us to build our own one? Maybe with LLM model usage included. We could probably just use a cheap open-source one for the actual conversations, right?\
+\
+And that way instead of everything being scripted it's live updating itself as you go along learning the language. So I think before we start building anything we need to put together a plan and do some research. And so even I think before we do the research I want to hear your thoughts on should we build this thing? What is this thing? Does this make any sense?\
+\
+I'd be very fine with just a web app where you just go in every day and spend some time learning the language. I don't know what other elements we can include. I was imagining if there's TV shows that could be recommended to you at different levels as suggested by the LM based on your history. Of course we need to make sure that it's not just one conversation session that there's a proper way to store history let me know your thoughts here. 

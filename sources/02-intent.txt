@@ -1,0 +1,43 @@
+Also some specific things that I don't like about Duolingo is just how much of it is them trying to trick with you and fuck with your brain right? All the casino style addictive app tactics.\
+\
+So one thing I noticed is that there's a progress bar of how much the lesson is done at the top and after you finish the first thing in the lesson it skips to 50% and then it slowly and slowly and slowly gets closer right? So that way you think oh my God I'm almost done I'm almost done even though you're not almost done right? Gives you that illusion of progress.\
+\
+Second I don't like how you have to finish one thing every day. I don't like the streak system. I don't want that pressure right? Because the assumption is basically they're assuming if you don't want to learn the language how do we force you to learn the language right?\
+\
+And I don't like that. I don't like that I can't stop in the middle of the lesson okay? And then there's the monetization thing. If I want to learn if I want to spend 20, 30 minutes learning today I can't do that. I have to pay. But I can do one free lesson every day. And actually I have to do one free lesson every day. And then sometimes you get stuck in the middle of a lesson and you can't get out of it.\
+\
+Actually I've written a lot about app development and I'm gonna bring that in here about how I think about applications in the modern age or even in the coming age. I feel like the modern age is very much about addictive behavior and I'm trying to think about intentional apps. 
+
+Yeah exactly. Another thing that I've noticed that you made is that the point you brought up right is that often it asks me to repeat the same thing over and over but things that I already know.\
+\
+And there is a way to do this of course where you spread out how much of the stuff people know and how much of the stuff people don't know. But I feel like Duolingo because they're giving the same thing to everyone it's not done in that good of a way right? And we could have one that's much more reactive to the person. 
+
+Also I'm reading this and yes yes yes you really get it. 
+
+Also I noticed that in the little mockup you gave me right there's a session that's been pre-decided ahead of time. But some days I might want to do 40 minutes some days I might want to do 2 minutes.\
+\
+The application should be adaptive to exactly however long I'm ready to do today. It shouldn't be decided ahead of time. 
+
+I've already been doing some Korean through Duolingo, right? I learned Hangul I think to a decent degree and a few words. And I wonder if we could design this to be person-agnostic almost, even though it's reactive, such that when I open it through the first couple lessons it will figure out how much I already learned, and maybe I can tell it how much I already know somehow.\
+\
+But rather than me telling you "Oh I already learned Hangul, let's design it around that," let's just design it independently and then have the application respond to that. Maybe I go to Korea for two months and I learn a bunch of Korean and I come back, right?\
+\
+The application should be able to just respond to that and figure out what I know and what I learned from my time away from the app. 
+
+But yes I think the overall curriculum should be extensively thought about by you as the LLM, right? In lots and lots and lots of high high high detail, and we only pull an LLM in as we're using the application in little pieces to make decisions.\
+\
+Because or else it's gonna be a shit ton of tokens every single time if the LLM has to comb through everything that's already been done and decide what should be the next piece of the curriculum that is being taught to this person. The LLM is used to figure out where are we where do we go next and to make on-the-spot decisions not to design the overarching thing. 
+
+I don't think we need to use different models for different jobs other than obviously a different model for listening than a different model for talking to and a different model for writing text if necessary right? Obviously an audio processing one will need to be different.\
+\
+But I don't want too many different models here. I don't think that's necessary especially as models get better and better. So my thesis is that LLMs and AI models are slowly just getting commodified and better and better. And so we don't need to worry too much about this model versus that model versus that model. I think we just pick the best model in the category without going into detail about oh my God is this one amazing at Korean because then in two months a new one will come out and we'll just swap to that one. 
+
+On the conversations piece yeah I think we can have good conversations relatively easily with AI. One thing I've been thinking about though is there's two pieces to having a conversation with someone in a new language. One is learning enough words to be able to do it and the other one is getting the courage to be able to do it.\
+\
+And if AI gets better and better theoretically you could get super super good at a language without ever needing to actually speak with a person. And I think that the system should also encourage you be like hey I think you're good enough now you should go speak to some people at a language meetup or something like that.\
+\
+And that encouraging you to go out in person to speak to people should be part of the app. That hey go to a Korean cafe and go order a coffee or I don't know something like that right? That should be built in such that the system is not just helping you get good at the language because theoretically you could become almost fluent in the language by never speaking to another human right? But I think we do want the person to go speak to other people. That we make it easier to learn the language without speaking to other people but we also make it easier to know that you're good enough to go speak to other people because the system is letting you know that. That as you get better and better in some sense the system tells you more often and more often that hey you don't need to be here you're good enough right? That the system helps you wean yourself off of it. 
+
+Attached is my philosophy about application design. 
+
+Is this something we should start a repo for? Should I start a project on my machine or in Git for us to start working on this and saving everything? I think it's important we save my exact words as we're working on the project as well so we can reference them later. 

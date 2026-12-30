@@ -1,0 +1,34 @@
+Core Thesis: Technology should reduce the friction of living, not compete with life itself. The ambition is not to build a world people never want to leave, but to make the world they already live in a little better.
+- Designing for Full Lives ("Play" / Lila vs. FOMO): Most apps are built on a scarcity mindset and sympathetic nervous system activation—they assume you won't come back unless they manufacture urgency, dependency, and fear of missing out. Traditional social media acts like an anxious-attachment partner begging for outcomes and attention. Instead, design for people in a parasympathetic, secure-attachment, abundance state who already have friends, interests, and full lives—people who open an app purely out of internal motivation ("I want to") rather than fear ("If I don't do this, I'll lose something").
+- Declaration Without Attachment to Outcome: Rooted in abundance, using the app is about stating what you are doing ("I am attending X") without negotiating or seeking validation from an audience. Apply a strict "fuck yes or no" rule (no "maybe" RSVPs)—if you bought a ticket, you're going; otherwise, you're not.
+- No Grasping to Fix Scarcity: Inspired by Tai Chi ("using no power") and the principle of relaxation, trying to fix people who are in a scarcity mindset is itself a form of grasping and scarcity. Build for people already in an abundant, relaxed state and let usefulness cascade naturally.
+- Usefulness as the Only Retention Strategy: Optimizing for engagement or retention is an implicit admission that a product isn't providing real value and must harvest user attention instead. If a user doesn't open the app for a month, nothing happens—no guilt, no streaks, no re-engagement campaigns.
+- Presence and Intentional Lookup: The app does nothing unless you jump in with intention. Rather than an open-ended, infinite algorithmic feed or ambient awareness, use closed-loop, intentional lookup (like checking a specific friend's calendar). Once your two-minute need is met, you leave.
+- Human vs. App Notifications: An app itself should never want your attention or withhold information to force you to open it. A notification is only legitimate when another human being wants your attention.
+- Zero Validation Metrics:
+  - No numbers, scores, popularity indicators, trending lists, or yearly throwbacks.
+  - No read receipts (certainty about whether someone saw a message feeds anxiety; they will respond when they feel like it).
+  - No in-app chat or ego-driven bios—just a name and photo, leaving actual conversation to direct human texting.
+- The Flashlight & Keyboard Reference Point: An app should operate as low arousal infrastructure—like the flashlight on your phone, a keyboard, or a spellbook. You open it when you need light, and you close it when you're done. It doesn't ask you to come back. It abstracts away from ego and identity, dampens emotional volatility, and solves one specific problem exceptionally well without expanding into an ecosystem trying to own every adjacent activity.
+- Success at Human Scale: An app doesn't need to climb an app store hierarchy to matter; serving 15 friends—or even 1 friend—by removing real-world friction is already a complete success.
+- Facilitating, Not Mediating: The real-world social network exists independently of the software; the software simply makes the network easier to coordinate.
+- Bounded, Node-Based Circles: Built around people you actually know rather than audiences or influencers, using person-to-person sharing with a hard cap of 50 connections (the maximum number of relationships you can realistically maintain).
+- Natural Decay: If you don't interact with someone for a long period (such as a year), they quietly disappear from your list without announcement, and you can simply add them back whenever you want.
+- No Forced Network Effects & "Little Data": Participation works without requiring everyone to download the app. Users retain individual ownership of immutable data, and the app practices "little data" (storing only what is functionally necessary rather than profiling identity for ads).
+- Warmth Over Sterility or Overstimulation: While the branding remains ego-free and functional—never prescribing what kind of person you need to be to use it—the aesthetic follows ceremonial restraint.
+- Tactile, Deliberate References: Inspired by paper, ink, candlelight, a beautiful journal, and an intimate evening out, the app should feel warm, considered, and human.
+- Color as a Treat, Never a Hook: Typography, color, and motion are used deliberately at moments that deserve them—purely for the user's enjoyment, never to condition behavior or manufacture dopamine loops.
+- Present-Moment Building (Action Over Ego): Build for yourself first in the present moment rather than obsessing over conversion funnels or premature scale. Put energy into the material world (building the tool first) rather than feeding the ego by over-theorizing or adding unnecessary co-founders.
+- Profitable Without Being Extractive: Keep hosting costs low enough (e.g., ~$5/month) to subsidize for friends initially, while remaining open to sustainable revenue. A simple, honest model (like a $1/month fee once the tool proves itself) that covers costs and generates a healthy surplus is a legitimate destination.
+- Rejecting Growth-Machine Incentives: A finished, profitable, relatively small piece of software doesn't need perpetual growth, advertising, or venture-scale extraction. If outside capital is ever involved, it must come from aligned investors who share this exact philosophical mission so no one can force it to become an attention casino.
+- The "Anti-Meta" Ecosystem: Held lightly as playful long-term speculation rather than rigid planning, the broader vision is a decentralized, node-based family of small, intentional, human-centered utilities—spanning events, close-circle dating, and other real-world connection tools.
+- Shared Ethos, Distinct Purpose: Each tool has its own personality and specific job while sharing the same ethical foundation. Success is measured not by how much time people spend inside the software, but by how much better their lives are outside of it.
+We should build software for people who already have lives worth living.
+
+Software should bring people closer together, remove unnecessary friction, and then get out of the way.
+
+It should be beautiful without being addictive, useful without creating dependency, and profitable without being extractive.
+
+It should respect our attention, our autonomy, and our relationships.
+
+The ambition is not to build a world people never want to leave. It is to make the world they already live in a little better.
