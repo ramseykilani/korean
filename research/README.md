@@ -2,7 +2,7 @@
 
 > **Researched and written by Claude**, Anthropic's AI model, using Claude Code, at the owner's request. This covers every file in this folder. No person has independently reviewed it yet.
 
-Updated 30 December 2026 · **First pass complete. Waiting for the owner's decision. No application code.**
+**Historical research** · See [current direction](../NEON.md) and [implementation plan](../BUILD.md). The recommendation was declined.
 
 **Start with [recommendation.md](recommendation.md).** In one line: reuse existing teaching, and pilot a small companion for what's missing.
 
@@ -40,4 +40,4 @@ Updated 30 December 2026 · **First pass complete. Waiting for the owner's decis
 
 ## Next step
 
-The owner chooses a route in [recommendation.md](recommendation.md#decisions-for-you). If it's the pilot, the first task is an educator's review of the [worked unit](04-worked-unit.md), before any code.
+Check one integrated alternative, then follow the current direction above.

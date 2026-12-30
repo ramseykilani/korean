@@ -2,7 +2,7 @@
 
 A desktop web tool for English speakers learning Korean. Its purpose is to make it easier to use Korean with people and in everyday life.
 
-**Status** · First research pass complete, 30 December 2026. Waiting for the owner to decide on the [recommendation](research/recommendation.md). No application code yet. No local computer dependency is expected.
+**Next** · [Neon checks whether one app is enough](NEON.md). If so, adopt it. Otherwise [Claude builds the complete app with starter content](BUILD.md). Research is on file. No application code yet.
 
 ## Original words · 30 December 2026
 
@@ -10,6 +10,7 @@ A desktop web tool for English speakers learning Korean. Its purpose is to make 
 - [Design feedback and project request](sources/02-intent.txt)
 - [Application design philosophy](sources/03-philosophy.txt)
 - [Outside learning, visual direction and cloud preference](sources/04-cloud.txt)
+- [Clarifying the intention and division of work](sources/05-intention.txt)
 
 The messages are transcriptions of visible user text, including the backslashes. Chat interface labels and attachment metadata are excluded. The essay is a direct copy of the supplied file.
 

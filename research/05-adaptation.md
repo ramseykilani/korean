@@ -66,6 +66,8 @@ No message in between. On return, the same three choices. Lost words [come back 
 
 ## Simulation
 
+> **Review caveat** · When no exercise qualifies, the script picks the final objective. In the beginner no-re-ask case this happened about 24 of 80 times on average. Allowing reachable review at that point changed the too-hard rate from about 68% to 11% while permitting repeats. This changes the policy. The comparison cannot isolate the effect of repetition. The missed column divides by all skill-objective pairs, not just known ones. Use [the current plan](../BUILD.md) for design.
+
 [simulate_adaptation.py](simulate_adaptation.py) compares five rules on three of these cases: 40 objectives, three skills, 80 activities, 400 runs each. **Every parameter is my assumption. This tests the logic of the rules, not people.**
 
 *Repeat* = already known **and** already answered correctly. *Too hard* = a prerequisite was missing. *False known* = the app wrongly believes you know it.

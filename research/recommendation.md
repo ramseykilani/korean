@@ -1,4 +1,6 @@
-# Recommendation
+# Recommendation (historical)
+
+> Superseded by [owner feedback](../sources/05-intention.txt). Retained for context. See [current plan](../NEON.md).
 
 > **Written by Claude**, Anthropic's AI model. "I" and "my" on this page mean Claude, not the project owner.
 
