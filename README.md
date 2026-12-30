@@ -2,7 +2,7 @@
 
 A desktop web tool for English speakers learning Korean. Its purpose is to make it easier to use Korean with people and in everyday life.
 
-**Next** · [Neon checks whether one app is enough](NEON.md). If so, adopt it. Otherwise [Claude builds the complete app with starter content](BUILD.md). Research is on file. No application code yet.
+**Next** · [The one-app review](research/one-app.md) favors building. [Claude implements the complete app with starter content](BUILD.md), then [Neon reviews it](NEON.md). No application code yet.
 
 ## Original words · 30 December 2026
 
@@ -18,4 +18,4 @@ The messages are transcriptions of visible user text, including the backslashes.
 
 [Research and recommendation](research/README.md) · [Design brief and scenarios](DESIGN.md) · [Research plan](RESEARCH.md) · [Project conventions](AGENTS.md)
 
-The brief interprets the source material. It can change independently. The research plan lists the original questions. Findings and what remains unverified are in research/, which was researched and written by Claude.
+The brief interprets the source material. It can change independently. The research plan lists the original questions. Initial findings in research/ were researched and written by Claude; [research/one-app.md](research/one-app.md) was evaluated and written by Neon.

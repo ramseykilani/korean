@@ -1,10 +1,10 @@
 # Research index
 
-> **Researched and written by Claude**, Anthropic's AI model, using Claude Code, at the owner's request. This covers every file in this folder. No person has independently reviewed it yet.
+> **Attribution** · Files 1–6, [recommendation.md](recommendation.md), [korean-check-cases.md](korean-check-cases.md) and [simulate_adaptation.py](simulate_adaptation.py) were researched and written by Claude, Anthropic's AI model, using Claude Code, at the owner's request. [one-app.md](one-app.md) was independently evaluated and written by Neon. No person has independently reviewed this folder yet.
 
-**Historical research** · See [current direction](../NEON.md) and [implementation plan](../BUILD.md). The recommendation was declined.
+**Historical research** · See [current direction](../NEON.md), [single-app decision](one-app.md) and [implementation plan](../BUILD.md). The earlier companion-only recommendation was declined.
 
-**Start with [recommendation.md](recommendation.md).** In one line: reuse existing teaching, and pilot a small companion for what's missing.
+**Start with [one-app.md](one-app.md) for the current build decision** (and [recommendation.md](recommendation.md) for the historical research summary).
 
 | # | File | Answers | Main result |
 |--:|---|---|---|
@@ -14,6 +14,7 @@
 | 4 | [Worked unit](04-worked-unit.md) | What does one objective look like in full? | "Having it here?", with variants, errors and transfer |
 | 5 | [Adaptation](05-adaptation.md) | How should it respond to each learner? | No automatic rule won. Let the learner overrule it |
 | 6 | [Feasibility and cost](06-feasibility-and-costs.md) | Can it be done, for how much? | About $0–15 a month. Reviewed content is the real cost |
+| 7 | [One-app evaluation](one-app.md) | Is Kimchi Reader or one ~$10/mo web app enough? | No; proceed with [BUILD.md](../BUILD.md) |
 | | [Check cases](korean-check-cases.md) | Can we trust AI feedback? | 22 cases, ready to run |
 | | [simulate_adaptation.py](simulate_adaptation.py) | Supports file 5 | A toy model, not learner evidence |
 
@@ -40,4 +41,4 @@
 
 ## Next step
 
-Check one integrated alternative, then follow the current direction above.
+Single-app evaluation complete ([one-app.md](one-app.md)): no existing single app satisfies the brief. Claude implements [BUILD.md](../BUILD.md); Neon reviews the finished build against the acceptance journeys.
