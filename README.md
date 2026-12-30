@@ -2,7 +2,7 @@
 
 A desktop web tool for English speakers learning Korean. Its purpose is to make it easier to use Korean with people and in everyday life.
 
-**Status** · Planning only. Continue in Codex Cloud on main. Read AGENTS.md, the original messages and DESIGN.md, then work through RESEARCH.md. Produce a sourced build-or-reuse recommendation and course plan before writing application code. No local computer dependency is expected for research.
+**Status** · First research pass complete, 30 December 2026. Waiting for the owner to decide on the [recommendation](research/recommendation.md). No application code yet. No local computer dependency is expected.
 
 ## Original words · 30 December 2026
 
@@ -15,6 +15,6 @@ The messages are transcriptions of visible user text, including the backslashes.
 
 ## Working documents
 
-[Design brief and scenarios](DESIGN.md) · [Research plan](RESEARCH.md) · [Project conventions](AGENTS.md)
+[Research and recommendation](research/README.md) · [Design brief and scenarios](DESIGN.md) · [Research plan](RESEARCH.md) · [Project conventions](AGENTS.md)
 
-The brief interprets the source material. It can change independently. The research plan lists open questions. No research findings are implied.
+The brief interprets the source material. It can change independently. The research plan lists the original questions. Findings and what remains unverified are in research/.
