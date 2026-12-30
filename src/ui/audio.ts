@@ -5,7 +5,7 @@ import { accessCode, learner, live } from './state.ts';
 import { COURSE } from '../course/en-ko/index.ts';
 
 const DIR = `/audio/${COURSE.id}`;
-const VOICES = ['jiwoo', 'doyun', 'seoyeon', 'minho', 'staffA', 'staffB', 'letters', 'you-high', 'you-low'];
+const VOICES = ['jiwoo', 'doyun', 'seoyeon', 'minho', 'staffA', 'staffB', 'staffC', 'passerA', 'passerB', 'letters', 'you-high', 'you-low'];
 let clips: Set<string> = new Set();
 export const clipsReady = fetch(`${DIR}/index.json`).then((r) => r.json()).then((l: string[]) => { clips = new Set(l); }).catch(() => {});
 

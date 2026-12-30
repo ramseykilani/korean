@@ -2,7 +2,7 @@
 import type { Choice, Expect, GetCue, Line, MakeCue, Note, Step, Trap } from '../../core/types.ts';
 import { rx } from '../../lang/ko/check.ts';
 
-export type Who = 'jiwoo' | 'doyun' | 'seoyeon' | 'minho' | 'staffA' | 'staffB' | 'you';
+export type Who = 'jiwoo' | 'doyun' | 'seoyeon' | 'minho' | 'staffA' | 'staffB' | 'staffC' | 'passerA' | 'passerB' | 'you';
 export const L = (who: Who, ko: string, en: string): Line => ({ who, ko, en });
 const choices = (right: string, ...wrong: string[]): Choice[] => [{ en: right, right: true }, ...wrong.map((en) => ({ en }))];
 

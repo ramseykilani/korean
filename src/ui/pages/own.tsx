@@ -31,7 +31,7 @@ export function Own() {
         <button class="btn">In Korean</button>
       </form>
       {busy && <p class="wait">Finding a natural way to say it</p>}
-      {res && !busy && <div aria-live="polite">{res.model ? <FromModel idea={res.idea} p={res.model} /> : <FromCourse r={res} />}</div>}
+      {res && !busy && <div aria-live="polite">{res.model ? <FromModel key={res.idea} idea={res.idea} p={res.model} /> : <FromCourse key={res.idea} r={res} />}</div>}
       {!res && <Starters onPick={(t) => { setIdea(t); void work(t); }} />}
       <Kept />
     </main>

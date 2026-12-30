@@ -134,7 +134,9 @@ export function sceneState(l: Learner, s: Scene, items: Item[], now = Date.now()
 
 /** The next scene in the course that isn't already familiar. Interests break ties between neighbours. */
 export function nextScene(l: Learner, scenes: Scene[], items: Item[], now = Date.now()): { scene: Scene; why: string } | null {
-  const open = scenes.filter((s) => ['new', 'open'].includes(sceneState(l, s, items, now)) && !(l.scenes[s.id]?.finished));
+  // Carry on from the last scene finished, wherever in the course that was, then come round to what was passed over.
+  const last = scenes.reduce((b, s, i) => ((l.scenes[s.id]?.finished ?? 0) > (b < 0 ? 0 : l.scenes[scenes[b].id]!.finished!) ? i : b), -1);
+  const open = [...scenes.slice(last + 1), ...scenes.slice(0, last + 1)].filter((s) => ['new', 'open'].includes(sceneState(l, s, items, now)) && !(l.scenes[s.id]?.finished));
   if (!open.length) return null;
   const topics = [...(l.today && now - l.today.at < DAY ? [l.today.topic] : []), ...l.interests];
   const near = open.slice(0, 3);

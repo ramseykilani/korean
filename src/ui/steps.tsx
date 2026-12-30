@@ -30,14 +30,16 @@ function Veil({ line }: { line: Line }) {
   const bars = useMemo(() => [...line.ko].map((c, i) => (c === ' ' ? 0 : 30 + ((c.charCodeAt(0) * 7 + i * 13) % 65))), [line.ko]);
   return <span class={`veil ${on ? 'on' : ''}`} aria-label="Spoken line, text hidden">{bars.map((h, i) => <i key={i} style={{ height: `${h}%`, animationDelay: `${(i % 7) * 70}ms` }} />)}</span>;
 }
-export const NoteButton = ({ note }: { note?: Note }) => (note ? <button type="button" class="link why" onClick={() => showNote(note)}>About {/^[가-힣]/.test(note.title) ? <span class="ko">{note.title.split(/ [/…]| \/ /)[0]}</span> : note.title.toLowerCase()}</button> : null);
+export const NoteButton = ({ note }: { note?: Note }) => (note ? <button type="button" class="link why" onClick={() => showNote(note)}>{/^[가-힣]/.test(note.title) ? <>About <span class="ko">{note.title.split(/ [/…]| \/ /)[0]}</span></> : <Mixed text={note.title} />}</button> : null);
 
 interface CatchProps { id: string; item?: string; skill: 'hear' | 'read'; line: Line; ask: string; choices: Choice[]; look?: string; note?: Note; onDone: (log: Omit<TurnLog, 'step'>) => void; focus?: boolean }
 export function Catch({ id, item, skill, line, ask, choices, look, note, onDone }: CatchProps) {
   const opts = useMemo(() => mixed(choices, id), [id]);
-  const [help, setHelp] = useState<Help>('none'), [wrong, setWrong] = useState<number[]>([]), [done, setDone] = useState(false), [blocked, setBlocked] = useState(false), [silent, setSilent] = useState(false);
-  const watch = useRef(new Stopwatch()), told = useRef(false);
   const letters = item?.startsWith('lt-');
+  // Someone who can’t read yet still gets the sign, with a sound and Latin letters to lean on.
+  const [leaning] = useState(() => skill === 'read' && !letters && learner().prefs.reads === 'no');
+  const [help, setHelp] = useState<Help>(leaning ? 'text' : 'none'), [wrong, setWrong] = useState<number[]>([]), [done, setDone] = useState(false), [blocked, setBlocked] = useState(false), [silent, setSilent] = useState(false);
+  const watch = useRef(new Stopwatch()), told = useRef(false);
   useEffect(() => {
     let alive = true;
     if (skill === 'read') { watch.current.start(document); return () => { alive = false; }; }
@@ -68,7 +70,7 @@ export function Catch({ id, item, skill, line, ask, choices, look, note, onDone 
   const veiled = skill === 'hear' && help !== 'text' && !done;
   return (
     <section class="step catch" aria-label={ask}>
-      {skill === 'read' ? <div class={`look ${look ?? 'plain'}`}><Ko line={line} help={false} />{done && <span class="en">{line.en}</span>}</div> : <Said line={line} veil={veiled} plain={!done} mute={!done} />}
+      {skill === 'read' ? <div class={`look ${look ?? 'plain'}`}><Ko line={line} help={leaning} />{leaning && <Play text={line.ko} who={line.who} />}{done && <span class="en">{line.en}</span>}</div> : <Said line={line} veil={veiled} plain={!done} mute={!done} />}
       {skill === 'hear' && !done && (
         <div class="ways">
           <button type="button" class={blocked ? 'btn' : 'play with-label'} onClick={() => replay()}><Icon name="play" fill /><span>{blocked ? 'Listen' : 'Again'}</span></button>

@@ -89,7 +89,7 @@ export function createApp(cfg: Config, dist = resolve('dist')) {
     if (path === '/api/speak') {
       const { text } = z.object({ text: z.string().min(1).max(300) }).parse(raw);
       const audio = await speech.speak(text);
-      res.writeHead(200, { 'content-type': 'audio/mpeg', 'cache-control': 'private, max-age=86400' });
+      res.writeHead(200, { 'content-type': audio.subarray(0, 4).toString('latin1') === 'RIFF' ? 'audio/wav' : 'audio/mpeg', 'cache-control': 'private, max-age=86400' });
       return void res.end(audio);
     }
     if (path === '/api/converse') {

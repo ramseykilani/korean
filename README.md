@@ -1,14 +1,82 @@
 # Korean
 
-A desktop web tool for English speakers learning Korean. Its purpose is to make it easier to use Korean with people and in everyday life.
+**Be yourself in Korean.** A calm desktop web app for English speakers learning Korean. Hear someone, answer them, then work out how to say the things only you would say.
 
-**Next** · [The one-app review](research/one-app.md) favors building. [Claude implements the complete app with starter content](BUILD.md), then [Neon reviews it](NEON.md). No application code yet.
+No streaks, points, quotas or due cards. Stop anywhere. Come back whenever.
 
-## Start with curiosity
+## Run it
 
-[Being yourself in another language](PHILOSOPHY.md) explains the design philosophy and its use in future projects. [Use Korean elsewhere](ELSEWHERE.md) includes an instruction you can paste into Gemini today. See [learning from small signals](ADAPTATION.md) and [adapting the project to another language](FORKING.md).
+You need [Node.js](https://nodejs.org) 22.18 or newer.
 
-## Original words · 30 December 2026
+```bash
+npm install
+```
+
+```bash
+npm run build
+```
+
+```bash
+npm start
+```
+
+Open <http://localhost:5180>. That's the whole setup: scenes, recorded voices, lookup, practice, letters and five branching conversations work with no keys and no internet.
+
+Your record is saved in the browser and copied to `data/learner.json`, which Git ignores. Under **You** you can see and correct what the app believes, download a backup, or erase it.
+
+### Add live features (optional)
+
+```bash
+cp .env.example .env
+```
+
+Fill in what you want, then restart.
+
+| You add | You get |
+|---|---|
+| One language model key | Conversation about anything, feedback on answers the course can't judge, and Korean for any idea you write in English |
+| A voice service, or free local voices | Speech for brand new sentences. Without it, your browser's Korean voice is used if it has one |
+| A speech-to-text service | Speaking in any browser. Chrome already has its own. Without either, you record and compare by ear |
+
+The model is one line in `.env`. Claude, any OpenAI-compatible service, or something running on your own computer all work. Costs are estimated as you go and stop at a monthly limit, $10 unless you change it. [What it costs](docs/COSTS.md).
+
+For the same voices as the course, free and on your own computer:
+
+```bash
+pip install 'supertonic[serve]' && supertonic serve
+```
+
+Then set `SPEECH_BASE_URL`, `TTS_MODEL` and `TTS_VOICE` as shown in `.env.example`.
+
+### Put it online
+
+Run the same three commands on any Node host behind HTTPS, with `HOST=0.0.0.0`. Browsers only allow the microphone on HTTPS or localhost. On a public address each visitor's record stays in their own browser, and live features stay off until you set `ACCESS_CODE`, so strangers can't spend your money. The built `dist/` folder also works on a static host, without live features.
+
+### Work on it
+
+```bash
+npm run dev
+```
+
+`npm test` checks the engine, Korean handling and server. `npm run content` checks the course itself. `npm run e2e` drives a real browser (needs `npm i --no-save playwright`). `npm run typecheck` does what it says.
+
+## Find your way around
+
+| Where | What |
+|---|---|
+| [src/course/en-ko/](src/course/en-ko/) | The course: scenes, practice, conversations, dictionary, letters, phrase patterns |
+| [src/lang/ko/](src/lang/ko/) | Korean itself: typing, sound, verb forms, answer checking, lookup |
+| [src/core/](src/core/) | What the app believes and what it suggests next. Knows no Korean |
+| [src/ui/](src/ui/) | The interface |
+| [server/](server/) | A small server: files, one model, speech, the monthly limit |
+
+[For reviewers: what was checked, how, and what wasn't](docs/REVIEW.md) · [Voices](docs/AUDIO.md) · [Costs](docs/COSTS.md) · [Adapt it to another language](FORKING.md)
+
+## Why it's like this
+
+[Being yourself in another language](PHILOSOPHY.md) explains the thinking. [Learning from small signals](ADAPTATION.md) covers how it adapts, and [Use Korean elsewhere](ELSEWHERE.md) the note you can give another assistant.
+
+### Original words · 30 December 2026
 
 - [Initial idea](sources/01-idea.txt)
 - [Design feedback and project request](sources/02-intent.txt)
@@ -18,8 +86,8 @@ A desktop web tool for English speakers learning Korean. Its purpose is to make 
 
 The messages are transcriptions of visible user text, including the backslashes. Chat interface labels and attachment metadata are excluded. The essay is a direct copy of the supplied file.
 
-## Working documents
+### Working documents
 
-[Research and recommendation](research/README.md) · [Design brief and scenarios](DESIGN.md) · [Research plan](RESEARCH.md) · [Project conventions](AGENTS.md)
+[Build plan](BUILD.md) · [Design brief](DESIGN.md) · [Research and recommendation](research/README.md) · [One-app review](research/one-app.md) · [Research plan](RESEARCH.md) · [Review role](NEON.md) · [Project conventions](AGENTS.md)
 
-The brief interprets the source material. It can change independently. The research plan lists the original questions. Initial findings in research/ were researched and written by Claude; [research/one-app.md](research/one-app.md) was evaluated and written by Neon.
+The brief interprets the source material and can change independently. Findings in research/ were researched and written by Claude; [research/one-app.md](research/one-app.md) was evaluated and written by Neon.

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'preact/hooks';
-const now = () => decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+import { Source, useSource } from './watch.ts';
+const moved = new Source();
+addEventListener('hashchange', () => { moved.tell(); scrollTo(0, 0); });
 export const go = (to: string) => { location.hash = `#/${to}`; };
 export function useRoute(): string[] {
-  const [r, set] = useState(now());
-  useEffect(() => { const f = () => { set(now()); scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
-  return r.split('/').filter(Boolean);
+  useSource(moved);
+  const path = location.hash.replace(/^#\/?/, '');
+  try { return decodeURIComponent(path).split('/').filter(Boolean); } catch { return []; }
 }

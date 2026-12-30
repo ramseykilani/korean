@@ -73,7 +73,7 @@ export class Model {
   }
 
   private async viaAnthropic(task: Task, input: string) {
-    this.anthropic ??= new Anthropic({ timeout: 30_000, maxRetries: 1 });
+    this.anthropic ??= new Anthropic({ ...(this.cfg.key ? { apiKey: this.cfg.key } : {}), timeout: 30_000, maxRetries: 1 });
     try {
       const r = await this.anthropic.messages.create({
         model: this.cfg.model, max_tokens: 4000, system: PROMPTS[task],

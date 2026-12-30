@@ -195,31 +195,31 @@ export const REHEARSALS: Rehearsal[] = [
     },
   },
   {
-    id: 'shop', title: 'Looking for something', own: '뭐 찾으세요?', who: 'minho', scene: 'is-there', topics: ['shopping', 'travel', 'home'],
+    id: 'shop', title: 'Looking for something', own: '뭐 찾으세요?', who: 'staffC', scene: 'is-there', topics: ['shopping', 'travel', 'home'],
     blurb: 'You need an umbrella, or whatever you like. Ask, compare, pay.', start: 'hello',
     moments: {
       hello: {
-        say: [L('minho', '어서 오세요. 뭐 찾으세요?', 'Welcome. What are you looking for?'), L('minho', '찾으시는 거 있으세요?', 'Are you looking for anything in particular?')], ask: 'Ask if they have an umbrella (우산), or anything else.',
+        say: [L('staffC', '어서 오세요. 뭐 찾으세요?', 'Welcome. What are you looking for?'), L('staffC', '찾으시는 거 있으세요?', 'Are you looking for anything in particular?')], ask: 'Ask if they have an umbrella (우산), or anything else.',
         on: [
           { expect: say([['그냥 구경할게요.', 'I’m just looking.']], ['.*(구경|보고 있어요|둘러볼게요|괜찮아요).*']), go: 'browse' },
           { item: 'have-q', expect: say([['혹시 우산 있어요?', 'Do you have an umbrella?']], ['.+(있어요|있나요|있습니까|팔아요|찾아요|찾고 있어요|주세요|필요해요|사고 싶어요)', '.+(이요|요)']), go: 'colour' },
         ],
       },
-      browse: { say: [L('minho', '네, 천천히 보세요.', 'Of course, take your time.')], ask: 'When you’re ready, ask for something.', on: [{ item: 'have-q', expect: say([['저기요, 우산 있어요?', 'Excuse me, do you have umbrellas?']], ['.+(있어요|있나요|있습니까|팔아요|주세요|얼마예요)']), go: 'colour' }] },
+      browse: { say: [L('staffC', '네, 천천히 보세요.', 'Of course, take your time.')], ask: 'When you’re ready, ask for something.', on: [{ item: 'have-q', expect: say([['저기요, 우산 있어요?', 'Excuse me, do you have umbrellas?']], ['.+(있어요|있나요|있습니까|팔아요|주세요|얼마예요)']), go: 'colour' }] },
       colour: {
-        say: [L('minho', '네, 있어요. 무슨 색으로 드릴까요?', 'Yes, we do. What colour would you like?'), L('minho', '네, 이쪽에 있어요. 큰 거랑 작은 거 있어요.', 'Yes, over here. There’s a large one and a small one.')], ask: 'Choose one. 검은색 black, 파란색 blue, 큰 거, 작은 거.',
+        say: [L('staffC', '네, 있어요. 무슨 색으로 드릴까요?', 'Yes, we do. What colour would you like?'), L('staffC', '네, 이쪽에 있어요. 큰 거랑 작은 거 있어요.', 'Yes, over here. There’s a large one and a small one.')], ask: 'Choose one. 검은색 black, 파란색 blue, 큰 거, 작은 거.',
         on: [
           { item: 'how-much', expect: say([['이거 얼마예요?', 'How much is this one?']], ['.*얼마.*']), go: 'price' },
           { item: 'choose', expect: say([['파란색으로 주세요.', 'The blue one, please.'], ['작은 걸로 주세요.', 'The small one, please.']], ['.*(색|거|걸로|걸|이거|저거|그거).*']), go: (_, c) => (c(0.4) ? 'none' : 'price') },
         ],
       },
-      none: { say: [L('minho', '아, 그건 지금 없네요. 이건 어떠세요?', 'Ah, we don’t have that at the moment. How about this one?')], ask: 'Take it, or ask the price.', on: [{ item: 'how-much', expect: say([['그건 얼마예요?', 'How much is that one?']], ['.*얼마.*']), go: 'price' }, { item: 'take-this', expect: say([['네, 그걸로 할게요.', 'Yes, I’ll take that one.']], ['(네|좋아요|괜찮아요)(.*)', '.*(할게요|주세요)']), go: 'price' }, { item: 'no-thanks', expect: say([['괜찮아요. 다음에 올게요.', 'No thanks. I’ll come back another time.']], ['.*(다음에|아니요).*']), go: 'bye' }] },
+      none: { say: [L('staffC', '아, 그건 지금 없네요. 이건 어떠세요?', 'Ah, we don’t have that at the moment. How about this one?')], ask: 'Take it, or ask the price.', on: [{ item: 'how-much', expect: say([['그건 얼마예요?', 'How much is that one?']], ['.*얼마.*']), go: 'price' }, { item: 'take-this', expect: say([['네, 그걸로 할게요.', 'Yes, I’ll take that one.']], ['(네|좋아요|괜찮아요)(.*)', '.*(할게요|주세요)']), go: 'price' }, { item: 'no-thanks', expect: say([['괜찮아요. 다음에 올게요.', 'No thanks. I’ll come back another time.']], ['.*(다음에|아니요).*']), go: 'bye' }] },
       price: {
-        say: [L('minho', '만 이천 원이에요.', 'It’s 12,000 won.'), L('minho', '팔천 원이에요. 오늘 세일이에요.', 'It’s 8,000 won. It’s on sale today.')], ask: 'Take it, or not.',
+        say: [L('staffC', '만 이천 원이에요.', 'It’s 12,000 won.'), L('staffC', '팔천 원이에요. 오늘 세일이에요.', 'It’s 8,000 won. It’s on sale today.')], ask: 'Take it, or not.',
         on: [{ item: 'take-this', expect: say([['이걸로 할게요.', 'I’ll take this one.'], ['네, 주세요.', 'Yes, please.']], ['.*(할게요|주세요|살게요)', '(네)? 좋아요']), go: 'pay' }, { item: 'no-thanks', expect: say([['좀 비싸네요. 다음에 올게요.', 'It’s a bit expensive. I’ll come back another time.']], ['.*(비싸|다음에|괜찮아요|아니요|생각해 볼게요).*']), go: 'bye' }],
       },
-      pay: { say: [L('minho', '현금이세요, 카드세요?', 'Cash, or card?'), L('minho', '봉투 필요하세요?', 'Do you need a bag?')], ask: 'Answer him.', on: [{ item: 'by-card', expect: say([['카드로 할게요.', 'By card, please.'], ['아니요, 괜찮아요.', 'No, thank you.']], ['.*(카드|현금|네|아니요|괜찮아요|주세요).*']), go: 'bye' }] },
-      bye: { say: [L('minho', '감사합니다. 안녕히 가세요!', 'Thank you. Goodbye!')], ask: '', on: [], end: true },
+      pay: { say: [L('staffC', '현금이세요, 카드세요?', 'Cash, or card?'), L('staffC', '봉투 필요하세요?', 'Do you need a bag?')], ask: 'Answer him.', on: [{ item: 'by-card', expect: say([['카드로 할게요.', 'By card, please.'], ['아니요, 괜찮아요.', 'No, thank you.']], ['.*(카드|현금|네|아니요|괜찮아요|주세요).*']), go: 'bye' }] },
+      bye: { say: [L('staffC', '감사합니다. 안녕히 가세요!', 'Thank you. Goodbye!')], ask: '', on: [], end: true },
     },
   },
   {

@@ -29,5 +29,8 @@ export const CAST: Record<string, { name: string; own: string; role: string }> =
   minho: { name: 'Minho', own: '민호', role: 'Jiwoo’s older brother' },
   staffA: { name: 'Staff', own: '직원', role: 'behind the counter' },
   staffB: { name: 'Staff', own: '직원', role: 'behind the counter' },
+  staffC: { name: 'Staff', own: '직원', role: 'behind the counter' },
+  passerA: { name: 'Someone', own: '행인', role: 'a stranger' },
+  passerB: { name: 'Someone', own: '행인', role: 'a stranger' },
   you: { name: 'You', own: '나', role: '' },
 };

@@ -22,13 +22,16 @@ export class Speech {
 
   async speak(text: string): Promise<Buffer> {
     if (!this.tts) this.guard(false);
-    const file = join(this.cache, `${clipName(`${this.cfg.ttsModel}/${this.cfg.ttsVoice}`, text)}.mp3`);
+    const file = join(this.cache, `${clipName(`${this.cfg.ttsModel}/${this.cfg.ttsVoice}`, text)}.audio`);
     try { return await readFile(file); } catch { /* not made yet */ }
     this.guard(true);
-    const res = await fetch(`${this.cfg.baseUrl}/audio/speech`, {
+    const ask = (response_format: string) => fetch(`${this.cfg.baseUrl}/audio/speech`, {
       method: 'POST', signal: AbortSignal.timeout(30_000), headers: { 'content-type': 'application/json', ...this.auth },
-      body: JSON.stringify({ model: this.cfg.ttsModel, voice: this.cfg.ttsVoice, input: text, response_format: 'mp3', language: 'ko', lang: 'ko' }),
+      body: JSON.stringify({ model: this.cfg.ttsModel, voice: this.cfg.ttsVoice, input: text, response_format, lang: 'ko' }),
     }).catch(() => { throw new ModelError('busy', 'The voice service couldn’t be reached.'); });
+    let res = await ask('mp3');
+    // Local servers often make WAV only.
+    if (res.status === 400) res = await ask('wav');
     if (!res.ok) throw new ModelError('unusable', `The voice service returned an error (${res.status}).`);
     const audio = Buffer.from(await res.arrayBuffer());
     this.budget.add({ speechChars: text.length, usd: (text.length * this.cfg.ttsPrice) / 1e6 });

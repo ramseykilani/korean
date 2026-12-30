@@ -68,12 +68,12 @@ export const scenes: Scene[] = [
       aside('Lunchtime in a bakery. The machine hisses just as he speaks, and all you catch is …세요?'),
       reply('here.6', 'pardon', 'Get another chance at it.', say([['네? 다시 한번 말씀해 주세요.', 'Sorry? Please say that again.'], ['네?', 'Sorry?'], ['죄송해요, 못 들었어요.', 'Sorry, I didn’t catch that.']],
         ['(네)? (죄송해요|죄송합니다|죄송하지만)? (다시|다시 한번|한번 더) (말씀해 주세요|말해 주세요|말씀해 주시겠어요)', '네', '(네)? (죄송해요|죄송합니다)? (잘)? 못 들었어요', '뭐라고 하셨어요'])),
-      hear('here.7', 'here-togo', L('minho', '매장에서 드시고 가시나요?', 'Are you having it in the shop?'), 'What did he ask?', ['Whether you’re eating in', 'Whether you want a bag', 'Whether you’d like it cut']),
+      hear('here.7', 'here-togo', L('staffC', '매장에서 드시고 가시나요?', 'Are you having it in the shop?'), 'What did he ask?', ['Whether you’re eating in', 'Whether you want a bag', 'Whether you’d like it cut']),
       reply('here.8', 'both', 'You bought two. One is for now, one is for later. Try to say so.', say([['하나는 먹고 가고, 하나는 포장해 주세요.', 'I’ll have one here, and please pack the other.'], ['이건 여기서 먹고, 이건 포장해 주세요.', 'I’ll have this one here, and this one to go, please.']],
         ['(하나는|이건|이거는|한 개는|이 빵은) (여기서)? (먹고 가고|먹고 갈게요|먹고|먹을게요|먹을 거고) (그리고)? (하나는|이건|이거는|저건|한 개는|다른 하나는|나머지는) (포장해 주세요|포장이요|가져갈게요|포장할게요|포장해 주시겠어요)', '(하나는|한 개는|이건|이거는) (포장해 주세요|포장이요|포장해 주시고) (그리고)? (하나는|한 개는|이건|이거는|다른 하나는|나머지는) (여기서)? (먹을게요|먹고 갈게요)', '하나만 포장해 주세요'],
         [trap('.*드시고.*', 'wrong', 'So close. About yourself, 먹고 rather than 드시고.', '하나는 먹고 가고, 하나는 포장해 주세요.')], { pieces: ['하나는', '먹고', '가고', '하나는', '포장해', '주세요'] }),
         note('하나는 … 하나는 …', '는 sets things side by side: “this one, …; that one, …”. It’s what makes the contrast clear.')),
-      line(L('minho', '네, 알겠습니다.', 'Certainly.')),
+      line(L('staffC', '네, 알겠습니다.', 'Certainly.')),
     ],
     outside: 'If you order in Korean somewhere this week and the question comes too fast, you have 네? and 다시 한번 말씀해 주세요. That’s all you need.',
     media: ['kitchen'],
@@ -142,14 +142,14 @@ export const items: Item[] = [
     get: [
       get('order-q.g1', L('staffB', '주문 도와드릴까요?', 'Can I take your order?'), 'He’s at the counter, looking at you. Your turn to…', ['Order', 'Pay', 'Find a seat']),
       get('order-q.g2', L('staffA', '주문하신 라떼 나왔습니다.', 'Your latte is ready.'), 'She calls out. What’s happened?', ['The latte is ready', 'They’re out of lattes', 'Someone is ordering a latte']),
-      get('order-q.g3', L('minho', '뭐 드릴까요?', 'What can I get you?'), 'You sit down at a food stall. What does he ask?', ['What you’d like', 'How many you are', 'Whether you’re finished']),
+      get('order-q.g3', L('staffC', '뭐 드릴까요?', 'What can I get you?'), 'You sit down at a food stall. What does he ask?', ['What you’d like', 'How many you are', 'Whether you’re finished']),
     ],
     make: [],
   },
   {
     id: 'juseyo', scene: 'coffee', can: 'Ask for something', form: '… 주세요', topics: ['food', 'travel'],
     get: [
-      get('juseyo.g1', L('minho', '저기요, 여기 물 좀 주세요.', 'Excuse me, could we have some water?'), 'What does the next table want?', ['Water', 'The menu', 'The bill']),
+      get('juseyo.g1', L('passerA', '저기요, 여기 물 좀 주세요.', 'Excuse me, could we have some water?'), 'What does the next table want?', ['Water', 'The menu', 'The bill']),
       get('juseyo.g2', L('seoyeon', '김밥 하나랑 라면 하나 주세요.', 'One gimbap and one ramyeon, please.'), 'What did she order?', ['Gimbap and ramyeon', 'Two gimbap', 'Ramyeon and dumplings']),
     ],
     make: [
@@ -162,7 +162,7 @@ export const items: Item[] = [
     id: 'count', scene: 'coffee', can: 'Say how many', form: '하나, 둘 · 한 잔, 두 개', topics: ['food', 'shopping'],
     get: [
       get('count.g1', L('staffA', '몇 분이세요?', 'How many of you?'), 'You walk into a restaurant. What does she ask?', ['How many people', 'What time it is', 'How long you’ll stay']),
-      get('count.g2', L('minho', '여기 맥주 세 병 주세요.', 'Three beers over here, please.'), 'How many beers?', ['Three', 'Two', 'Four']),
+      get('count.g2', L('passerA', '여기 맥주 세 병 주세요.', 'Three beers over here, please.'), 'How many beers?', ['Three', 'Two', 'Four']),
       get('count.g3', L('seoyeon', '사과 네 개 샀어요.', 'I bought four apples.'), 'How many apples?', ['Four', 'Three', 'Ten']),
     ],
     make: [
@@ -189,7 +189,7 @@ export const items: Item[] = [
   {
     id: 'anything-else', scene: 'coffee', can: 'Recognise “anything else?”', form: '더 필요한 거 있으세요?', topics: ['food'],
     get: [
-      get('anything-else.g1', L('minho', '더 주문하실 거 있으세요?', 'Would you like to order anything else?'), 'What’s he asking?', ['Whether you’d like to order more', 'Whether you’ve finished', 'Whether it tastes good']),
+      get('anything-else.g1', L('staffC', '더 주문하실 거 있으세요?', 'Would you like to order anything else?'), 'What’s he asking?', ['Whether you’d like to order more', 'Whether you’ve finished', 'Whether it tastes good']),
       get('anything-else.g2', L('staffA', '봉투 필요하세요?', 'Do you need a bag?'), '봉투 is bag. She’s asking whether you…', ['Need a bag', 'Have a bag', 'Dropped your bag']),
     ],
     make: [],
@@ -207,7 +207,7 @@ export const items: Item[] = [
   {
     id: 'here-togo', scene: 'here', can: 'Recognise “here or to go?”', form: '드시고 가세요? / 포장이세요?', topics: ['food'],
     get: [
-      get('here-togo.g1', L('minho', '포장이세요?', 'Is it to go?'), 'What did he ask?', ['Whether it’s to take away', 'Whether you’re in a queue', 'Whether you’d like a receipt']),
+      get('here-togo.g1', L('staffC', '포장이세요?', 'Is it to go?'), 'What did he ask?', ['Whether it’s to take away', 'Whether you’re in a queue', 'Whether you’d like a receipt']),
       get('here-togo.g2', L('staffA', '여기서 드시나요, 아니면 포장해 드릴까요?', 'Are you eating here, or shall I pack it for you?'), 'What are you choosing between?', ['Eating here, or taking it away', 'Sitting inside, or outside', 'One bag, or two']),
       get('here-togo.g3', L('staffB', '드시고 가실 거예요?', 'Will you be having it here?'), 'What does he want to know?', ['Whether you’re eating in', 'Whether you’re coming back', 'Whether you’re on your own']),
       get('here-togo.g4', L('staffA', '포장 주문은 이쪽으로 오세요.', 'Take-away orders this way, please.'), 'Who should go to that counter?', ['People taking food away', 'People eating in', 'People who’ve booked'], 'sign'),
@@ -226,7 +226,7 @@ export const items: Item[] = [
     id: 'takeout', scene: 'here', can: 'Ask for it to go', form: '포장해 주세요', topics: ['food'],
     get: [get('takeout.g1', L('jiwoo', '남은 거 포장해 주세요.', 'Please pack up what’s left.'), 'You’ve finished eating. What does Jiwoo ask for?', ['The leftovers packed', 'The bill', 'Another portion'])],
     make: [
-      make('takeout.m1', 'Phone a restaurant and order one bibimbap to collect. 비빔밥.', say([['비빔밥 하나 포장해 주세요.', 'One bibimbap to go, please.'], ['비빔밥 하나 포장할게요.', 'One bibimbap to go.']], ['(안녕하세요)? 비빔밥 (하나|한 개|한 그릇)? (포장해 주세요|포장할게요|포장이요|포장 부탁드려요|포장 부탁드립니다|포장으로 주세요|포장 돼요)'], [trap('.*포장 주세요', 'understandable', 'They’ll follow. 포장해 주세요 is how it’s said.', '비빔밥 하나 포장해 주세요.')]), L('minho', '네, 한강식당입니다.', 'Hello, Hangang Restaurant.')),
+      make('takeout.m1', 'Phone a restaurant and order one bibimbap to collect. 비빔밥.', say([['비빔밥 하나 포장해 주세요.', 'One bibimbap to go, please.'], ['비빔밥 하나 포장할게요.', 'One bibimbap to go.']], ['(안녕하세요)? 비빔밥 (하나|한 개|한 그릇)? (포장해 주세요|포장할게요|포장이요|포장 부탁드려요|포장 부탁드립니다|포장으로 주세요|포장 돼요)'], [trap('.*포장 주세요', 'understandable', 'They’ll follow. 포장해 주세요 is how it’s said.', '비빔밥 하나 포장해 주세요.')]), L('staffC', '네, 한강식당입니다.', 'Hello, Hangang Restaurant.')),
       make('takeout.m2', 'You’re catching a train. Answer him.', say([['포장이요.', 'To go.'], ['포장해 주세요.', 'To go, please.']], ['포장(으로)? (해 주세요|할게요|이에요|이요|부탁해요|부탁드려요)', '(가져갈게요|가지고 갈게요|들고 갈게요|테이크아웃이요)'], [trap('네', 'offtopic', 'Yes to which one? 포장이요.', '포장이요.'), trap('포장 주세요', 'understandable', '포장 is something people do, so 포장해 주세요.', '포장해 주세요.')]), L('staffB', '드시고 가세요, 포장이세요?', 'For here, or to go?')),
     ],
   },
@@ -237,7 +237,7 @@ export const items: Item[] = [
   },
   {
     id: 'how-much', scene: 'pay', can: 'Ask the price', form: '얼마예요?', topics: ['shopping', 'travel'],
-    get: [get('how-much.g1', L('minho', '저기요, 이 귤 한 봉지에 얼마예요?', 'Excuse me, how much is a bag of these tangerines?'), 'What does the other customer ask?', ['The price of a bag', 'Whether they’re sweet', 'Where they’re grown'])],
+    get: [get('how-much.g1', L('passerA', '저기요, 이 귤 한 봉지에 얼마예요?', 'Excuse me, how much is a bag of these tangerines?'), 'What does the other customer ask?', ['The price of a bag', 'Whether they’re sweet', 'Where they’re grown'])],
     make: [
       make('how-much.m1', 'You’re at a market. Point at the strawberries and ask. 딸기.', say([['이 딸기 얼마예요?', 'How much are these strawberries?'], ['딸기 얼마예요?', 'How much are the strawberries?']], ['(이거|이건|이 딸기|딸기|이 딸기는|딸기는|저기요)? (한 팩에)? (얼마예요|얼마입니까|얼마죠|얼마인가요|얼마에요)'], [trap('.*얼마(야)?', 'register', 'With 예요 for someone you don’t know.', '얼마예요?')])),
       make('how-much.m2', 'Three pairs of socks. Ask what it comes to altogether. 다 해서 is “all together”.', say([['다 해서 얼마예요?', 'How much is it altogether?']], ['(다 해서|전부|모두|다|세 개|이거 다|전부 다) (얼마예요|얼마입니까|얼마죠)', '얼마예요'])),
@@ -248,7 +248,7 @@ export const items: Item[] = [
     get: [
       get('won.g1', L('staffA', '사천오백 원입니다.', 'That’s 4,500 won.'), 'How much is the coffee?', ['4,500 won', '45,000 won', '5,400 won']),
       get('won.g2', L('staffB', '삼만 원이에요.', 'It’s 30,000 won.'), 'How much?', ['30,000 won', '3,000 won', '13,000 won']),
-      get('won.g3', L('minho', '만 이천 원인데, 만 원만 주세요.', 'It’s 12,000, but just give me 10,000.'), 'What do you actually pay?', ['10,000 won', '12,000 won', '2,000 won']),
+      get('won.g3', L('staffC', '만 이천 원인데, 만 원만 주세요.', 'It’s 12,000, but just give me 10,000.'), 'What do you actually pay?', ['10,000 won', '12,000 won', '2,000 won']),
       get('won.g4', L('seoyeon', '택시비가 팔천칠백 원 나왔어요.', 'The taxi came to 8,700 won.'), 'What did the taxi cost?', ['8,700 won', '7,800 won', '87,000 won']),
       get('won.g5', L('staffA', '모두 육천구백 원입니다.', 'That’s 6,900 won in all.'), 'What’s the total?', ['6,900 won', '9,600 won', '69,000 won']),
     ],
@@ -296,11 +296,11 @@ export const items: Item[] = [
       get('have.g1', L('staffB', '빨간색은 없고, 파란색은 있어요.', 'There’s no red, but there is blue.'), 'Which colour could you buy?', ['Blue', 'Red', 'Either']),
       get('have.g2', L('jiwoo', '냉장고에 아무것도 없어요.', 'There’s nothing in the fridge.'), 'What’s in Jiwoo’s fridge?', ['Nothing', 'Everything you need', 'Some leftovers']),
     ],
-    make: [make('have.m1', 'You do have one. Tell him.', say([['네, 있어요.', 'Yes, I do.']], ['(네)? (우산|하나)? (있어요|있습니다)', '네 (하나|두 개) 있어요', '네 여기(요| 있어요)?'], [trap('네 있으세요', 'wrong', '있으세요 is for someone else. You: 있어요.', '네, 있어요.')]), L('minho', '혹시 우산 있으세요?', 'Do you have an umbrella, by any chance?'))],
+    make: [make('have.m1', 'You do have one. Tell him.', say([['네, 있어요.', 'Yes, I do.']], ['(네)? (우산|하나)? (있어요|있습니다)', '네 (하나|두 개) 있어요', '네 여기(요| 있어요)?'], [trap('네 있으세요', 'wrong', '있으세요 is for someone else. You: 있어요.', '네, 있어요.')]), L('passerA', '혹시 우산 있으세요?', 'Do you have an umbrella, by any chance?'))],
   },
   {
     id: 'where-q', scene: 'is-there', can: 'Ask where something is', form: '… 어디예요?', topics: ['travel'],
-    get: [get('where-q.g1', L('seoyeon', '저기요, 여기 버스 정류장이 어디예요?', 'Excuse me, where’s the bus stop here?'), 'A stranger stops you. What is she looking for?', ['The bus stop', 'The subway', 'The bus driver'])],
+    get: [get('where-q.g1', L('passerB', '저기요, 여기 버스 정류장이 어디예요?', 'Excuse me, where’s the bus stop here?'), 'A stranger stops you. What is she looking for?', ['The bus stop', 'The subway', 'The bus driver'])],
     make: [
       make('where-q.m1', 'Ask a passer-by where the subway station is. 지하철역.', say([['지하철역이 어디예요?', 'Where’s the subway station?']], ['(저기요|죄송하지만|실례합니다|혹시)? 지하철역(이|은)? (어디예요|어디에 있어요|어디 있어요|어디죠|어디인가요|어디에요)'], [trap('.*어디(야|에 있어)', 'register', 'With 요 for a stranger.', '지하철역이 어디예요?')])),
       make('where-q.m2', 'You’re meeting Doyun and can’t see him. Ask where he is.', say([['도윤 씨, 지금 어디예요?', 'Doyun, where are you now?']], ['(도윤 씨)? (지금)? (어디예요|어디에 있어요|어디 있어요|어디세요|어디 계세요|어디에요)'])),
@@ -309,10 +309,10 @@ export const items: Item[] = [
   {
     id: 'directions', scene: 'is-there', can: 'Follow simple directions', form: '왼쪽 · 오른쪽 · 이 층', topics: ['travel'],
     get: [
-      get('directions.g1', L('minho', '쭉 가다가 오른쪽으로 가세요.', 'Go straight, then go right.'), 'Which way, at the end?', ['Right', 'Left', 'Straight on']),
+      get('directions.g1', L('passerA', '쭉 가다가 오른쪽으로 가세요.', 'Go straight, then go right.'), 'Which way, at the end?', ['Right', 'Left', 'Straight on']),
       get('directions.g2', L('staffA', '화장실은 계단 옆에 있어요.', 'The toilet is beside the stairs.'), 'Where’s the toilet?', ['Beside the stairs', 'Upstairs', 'Behind the counter']),
       get('directions.g3', L('staffB', '지하 일 층으로 내려가세요.', 'Go down to the first basement level.'), 'Where do you go?', ['Down one floor', 'Up one floor', 'Out of the front door']),
     ],
-    make: [make('directions.m1', 'Someone asks you for the lift. It’s on the left. 엘리베이터.', say([['왼쪽에 있어요.', 'It’s on the left.']], ['(엘리베이터는)? (저기)? 왼쪽(에 있어요|이에요|으로 가세요|에 있습니다|이요)']), L('seoyeon', '엘리베이터가 어디예요?', 'Where’s the lift?'))],
+    make: [make('directions.m1', 'Someone asks you for the lift. It’s on the left. 엘리베이터.', say([['왼쪽에 있어요.', 'It’s on the left.']], ['(엘리베이터는)? (저기)? 왼쪽(에 있어요|이에요|으로 가세요|에 있습니다|이요)']), L('passerB', '엘리베이터가 어디예요?', 'Where’s the lift?'))],
   },
 ];

@@ -1,5 +1,5 @@
 /** The margin: notes, words and lookup, always beside the page and never on top of what you were doing. */
-import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Line, Note } from '../core/types.ts';
 import { analyze, form, formsOf, pronounce, romanize, search, type Gloss, type Hit, type Verb } from '../lang/ko/index.ts';
 import { ITEMS, SCENES } from '../course/en-ko/index.ts';
@@ -8,17 +8,17 @@ import { Ko, Play, Icon } from './parts.tsx';
 import { change, keepPhrase, useLearner, useStatus } from './state.ts';
 import { explain } from './live.ts';
 import { go } from './route.ts';
+import { Source, useSource } from './watch.ts';
 
 type Shown = { kind: 'note'; note: Note } | { kind: 'word'; token: string; line?: Line } | { kind: 'search' } | null;
 let shown: Shown = null, query = '', open = false;
-const subs = new Set<() => void>();
-const tell = () => subs.forEach((f) => f());
+const source = new Source(), tell = source.tell;
 export function showNote(note: Note) { shown = { kind: 'note', note }; open = true; tell(); }
 export function showWord(token: string, line?: Line) { shown = { kind: 'word', token, line }; open = true; tell(); }
 export function closeMargin() { open = false; shown = null; query = ''; tell(); }
 export function clearNote() { if (shown?.kind === 'note') { shown = null; open = false; tell(); } }
 export function openLookup() { open = true; tell(); setTimeout(() => document.querySelector<HTMLInputElement>('#lookup')?.focus(), 0); }
-function useMargin() { const [, again] = useReducer((n: number) => n + 1, 0); useEffect(() => { const f = () => again(0); subs.add(f); return () => { subs.delete(f); }; }, []); }
+const useMargin = () => useSource(source);
 export const useMarginOpen = () => { useMargin(); return open; };
 
 export function LookupField() {

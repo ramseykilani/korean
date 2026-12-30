@@ -8,6 +8,7 @@ import { clipsReady, play, stop } from '../audio.ts';
 import { go } from '../route.ts';
 import { Cloth } from '../cloth.tsx';
 import { Catch, NoteButton, Reply, Said } from '../steps.tsx';
+import { Ko } from '../parts.tsx';
 import { clearNote, Mixed } from '../margin.tsx';
 import { REHEARSALS } from '../../course/en-ko/rehearsals.ts';
 
@@ -45,7 +46,7 @@ function Player({ s }: { s: S }) {
 function Past({ step, log }: { step: Step; log?: TurnLog }) {
   if (step.kind === 'aside') return <p class="aside">{step.text}</p>;
   if (step.kind === 'line' || step.kind === 'catch') return <><Said line={step.line} />{step.note && <NoteButton note={step.note} />}</>;
-  if (step.kind === 'read') return <div class={`look ${step.look} small`}><Said line={step.line} /></div>;
+  if (step.kind === 'read') return <div class={`look ${step.look} small`}><Ko line={step.line} /><span class="en">{step.line.en}</span></div>;
   if (!log?.ko) return null;
   const j = log.judgement;
   return <div class="yours"><Said line={{ who: 'you', ko: log.ko, en: log.en ?? '' }} />{j?.better && j.verdict !== 'fine' && <p class="nudge"><Mixed text={`Smoother: ${j.better}`} /></p>}</div>;
@@ -79,8 +80,8 @@ function Finish({ s }: { s: S }) {
   useEffect(() => { if (outside.current) change((x) => ({ ...x, shownOutside: { ...x.shownOutside, [s.id]: Date.now() } })); }, []);
   return (
     <section class="finish">
-      <h2>{s.can}. You’ve just done it.</h2>
-      <p>This is a good place to stop. The pieces that needed help will turn up again somewhere else.</p>
+      <h2>That’s the end of this one.</h2>
+      <p>It was here so you can {s.can[0].toLowerCase() + s.can.slice(1)}. A good place to stop. Whatever needed help will turn up again in another setting.</p>
       {outside.current && <p class="outside">{outside.current}</p>}
       <div class="ways">
         {next && <button class="btn" onClick={() => { openScene(next.scene.id); go(`scene/${next.scene.id}`); }}>Next: {next.scene.title}</button>}

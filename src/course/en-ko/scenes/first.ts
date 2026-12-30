@@ -120,7 +120,7 @@ export const items: Item[] = [
     ],
     make: [
       make('im.m1', 'First day somewhere new. Introduce yourself.', nameReply),
-      make('im.m2', 'Someone calls about a flat. Say who’s speaking.', nameReply, L('seoyeon', '여보세요? 누구세요?', 'Hello? Who’s calling?')),
+      make('im.m2', 'Someone calls about a flat. Say who’s speaking.', nameReply, L('passerB', '여보세요? 누구세요?', 'Hello? Who’s calling?')),
     ],
   },
   {
@@ -201,7 +201,7 @@ export const items: Item[] = [
   {
     id: 'slow', scene: 'again', can: 'Ask someone to slow down', form: '천천히 말씀해 주세요',
     get: [get('slow.g1', L('staffA', '천천히 고르세요.', 'Take your time choosing.'), 'You’re looking at the menu. What does she say?', ['Take your time', 'Please hurry', 'We’re closing'])],
-    make: [make('slow.m1', 'You’re asking for directions and the answer comes at full speed.', say([['조금 천천히 말씀해 주세요.', 'A little slower, please.']], ['(죄송하지만|죄송해요)? (조금만|조금|좀)? (더)? 천천히 (좀)? (말씀해 주세요|말해 주세요|말씀해 주시겠어요|요)']), L('minho', '저기 횡단보도 건너서 쭉 가시다가 편의점 옆이에요.', 'Cross over there, keep going straight, and it’s beside the convenience store.'))],
+    make: [make('slow.m1', 'You’re asking for directions and the answer comes at full speed.', say([['조금 천천히 말씀해 주세요.', 'A little slower, please.']], ['(죄송하지만|죄송해요)? (조금만|조금|좀)? (더)? 천천히 (좀)? (말씀해 주세요|말해 주세요|말씀해 주시겠어요|요)']), L('passerA', '저기 횡단보도 건너서 쭉 가시다가 편의점 옆이에요.', 'Cross over there, keep going straight, and it’s beside the convenience store.'))],
   },
   {
     id: 'none', scene: 'again', can: 'Say there’s nothing', form: '없어요',

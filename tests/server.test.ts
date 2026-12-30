@@ -108,6 +108,30 @@ describe('one swappable model', () => {
   });
 });
 
+describe('the Claude adapter, against a stand-in for the Messages API', () => {
+  it('asks for structured output and reads the reply; a refusal or cut-off becomes “no reply”', async () => {
+    let stop = 'end_turn'; const got: any[] = [];
+    const s = createServer(async (req, res) => {
+      const parts: Buffer[] = []; for await (const c of req) parts.push(c as Buffer);
+      got.push({ url: req.url, key: req.headers.authorization, body: JSON.parse(Buffer.concat(parts).toString('utf8')) });
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ id: 'm', type: 'message', role: 'assistant', model: 'x', stop_reason: stop, stop_sequence: null, usage: { input_tokens: 500_000, output_tokens: 100_000 }, content: [{ type: 'thinking', thinking: '', signature: 's' }, { type: 'text', text: '{"verdict":"fine","why":"","better":""}' }] }));
+    });
+    open.push(s); const base = await up(s), old = { ...process.env };
+    Object.assign(process.env, { ANTHROPIC_BASE_URL: base, ANTHROPIC_API_KEY: 'test-key' }); delete process.env.ANTHROPIC_AUTH_TOKEN;
+    try {
+      const { url } = await start({ ANTHROPIC_API_KEY: 'test-key' });
+      const r = await post(`${url}/api/check`, check);
+      expect(await r.json()).toEqual({ verdict: 'fine', why: '', better: '' });
+      expect(got[0]).toMatchObject({ key: 'Bearer test-key', body: { model: 'claude-sonnet-5-6', output_config: { effort: 'low', format: { type: 'json_schema' } } } });
+      expect(got[0].body.output_config.format.schema.properties.verdict).toBeTruthy();
+      for (const k of ['temperature', 'thinking', 'tool_choice']) expect(got[0].body).not.toHaveProperty(k);
+      expect((await (await fetch(`${url}/api/status`)).json()).month.usd).toBe(2);
+      stop = 'refusal'; expect((await post(`${url}/api/check`, check)).status).toBe(502);
+    } finally { process.env = old; }
+  });
+});
+
 describe('speech', () => {
   it('makes each new sentence once, and never keeps the learner’s voice', async () => {
     const { url, dir } = await start({ SPEECH_BASE_URL: vendor, TTS_MODEL: 't', TTS_VOICE: 'v', STT_MODEL: 's' }); seen = [];

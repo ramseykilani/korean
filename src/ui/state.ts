@@ -1,18 +1,17 @@
 /** The learner's record in the browser: saved on every change, mirrored to this computer when the server allows it. */
-import { useEffect, useReducer } from 'preact/hooks';
 import type { Learner, Observation, Prefs, SavedPhrase, TurnLog } from '../core/types.ts';
 import { fresh, isBlank, newer, parseLearner, storageKey } from '../core/store.ts';
 import { record } from '../core/evidence.ts';
 import { judgePace, keepPace } from '../core/pace.ts';
 import { COURSE } from '../course/en-ko/index.ts';
+import { Source, useSource } from './watch.ts';
 
 const KEY = storageKey(COURSE.id);
 function read(): Learner | null {
   try { const raw = localStorage.getItem(KEY); if (!raw) return null; const r = parseLearner(raw, COURSE.id); return r.ok ? r.learner : null; } catch { return null; }
 }
 let state: Learner = read() ?? fresh(COURSE.id);
-const subs = new Set<() => void>();
-const tell = () => subs.forEach((f) => f());
+const source = new Source(), tell = source.tell;
 
 export interface Status { llm: string | null; tts: boolean; stt: boolean; disk: boolean; needsCode: boolean; month: { usd: number; limit: number } | null }
 let status: Status = { llm: null, tts: false, stt: false, disk: false, needsCode: false, month: null };
@@ -34,11 +33,7 @@ function save() {
 export const learner = () => state;
 export function change(f: (l: Learner) => Learner) { state = { ...f(state), updated: Date.now() }; save(); tell(); }
 export function replaceLearner(l: Learner) { state = l; save(); tell(); }
-export function useLearner(): Learner {
-  const [, again] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => { const f = () => again(0); subs.add(f); return () => { subs.delete(f); }; }, []);
-  return state;
-}
+export function useLearner(): Learner { useSource(source); return state; }
 export function useStatus(): Status { useLearner(); return status; }
 
 const CODE = 'yourself-in:access';

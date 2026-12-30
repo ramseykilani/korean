@@ -8,7 +8,7 @@ from multiprocessing import Pool
 
 import numpy as np
 
-VOICES = {"jiwoo": "F1", "doyun": "M1", "seoyeon": "F2", "minho": "M3", "staffA": "F3", "staffB": "M2",
+VOICES = {"jiwoo": "F1", "doyun": "M1", "seoyeon": "F2", "minho": "M3", "staffA": "F3", "staffB": "M2", "staffC": "M5", "passerA": "M5", "passerB": "F4",
           "you-high": "F5", "you-low": "M4", "letters": "F1"}
 RATE = 44100
 # Written one way, read another.
@@ -71,4 +71,6 @@ if __name__ == "__main__":
     wanted = {c["file"] + ".mp3" for c in clips}
     for f in os.listdir(a.folder):
         if f.endswith(".mp3") and f not in wanted: os.remove(os.path.join(a.folder, f))
-    print("done")
+    have = sorted(f[:-4] for f in os.listdir(a.folder) if f.endswith(".mp3"))
+    json.dump(have, open(os.path.join(a.folder, "index.json"), "w"))
+    print("done,", len(have), "clips")

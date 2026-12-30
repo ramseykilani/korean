@@ -27,7 +27,7 @@ export function readConfig(e: NodeJS.ProcessEnv = env) {
     budget: num(e.MONTHLY_BUDGET_USD, 10),
     llm: {
       provider: provider === 'openai-compatible' && !(e.LLM_BASE_URL && model) ? ('off' as Provider) : provider,
-      model, key: e.LLM_API_KEY || '', baseUrl: (e.LLM_BASE_URL || '').replace(/\/$/, ''),
+      model, key: e.LLM_API_KEY || e.ANTHROPIC_API_KEY || '', baseUrl: (e.LLM_BASE_URL || '').replace(/\/$/, ''),
       effort: e.LLM_EFFORT ?? 'low', priceIn: num(e.LLM_PRICE_IN, pin), priceOut: num(e.LLM_PRICE_OUT, pout),
     },
     speech: {
