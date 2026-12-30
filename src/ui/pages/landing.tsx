@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { play } from '../audio.ts';
-import { openScene } from '../state.ts';
+import { openScene, useStatus } from '../state.ts';
 import { go } from '../route.ts';
 import { Icon } from '../parts.tsx';
 
@@ -26,6 +26,7 @@ const TONE: Record<string, string> = { r0: '#f6f8f3', r1: '#e9efe8', r2: '#dbe6e
 const shape = ([x, y, w, h]: (typeof SCRAPS)[number]) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([a, b]) => corner(a, b).map((n) => n.toFixed(1)).join()).join(' ');
 
 export function Landing() {
+  const { signIn, user } = useStatus();
   const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [i, setI] = useState(still ? NAMES.length - 1 : 0), [paused, setPaused] = useState(false), [told, setTold] = useState<number | null>(null);
   const done = i >= NAMES.length - 1, timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -56,7 +57,7 @@ export function Landing() {
           ? <button key={k} class={`scrap ${tone} voice`} style={style} onClick={() => { setTold(k); void play(ko, who); }} aria-label={`Hear ${en} in Korean`}><span class="ko" lang="ko">{ko}</span><span class={`gloss ${told === k ? 'on' : ''}`}>{told === k ? en : 'hear it'}</span></button>
           : <div key={k} class={`scrap ${tone}`} style={style} aria-hidden="true" />;
       })}
-      <p class="landing-foot"><a href="#/scenes">See the whole course</a><a href="#/own">Bring something you want to say</a><a href="#/you">I’ve been here before</a></p>
+      <p class="landing-foot"><a href="#/scenes">See the whole course</a><a href="#/own">Bring something you want to say</a><a href="#/you">I’ve been here before</a>{signIn && !user && <a href="/api/auth/google">Sign in</a>}</p>
     </main>
   );
 }

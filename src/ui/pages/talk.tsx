@@ -24,7 +24,7 @@ export function TalkList() {
       </div>
       <section class="open-talk">
         <h2>About anything at all</h2>
-        {st.llm ? <OpenStart /> : <p>With a language model connected, you can talk about whatever is on your mind, in any setting you describe. {st.needsCode ? 'Enter the access code under You.' : 'The README shows how to add one.'} The conversations above don’t need it.</p>}
+        {st.llm ? <OpenStart /> : <p>With a language model connected, you can talk about whatever is on your mind, in any setting you describe. {st.signIn && !st.user ? <a href="#/you">Sign in to use it.</a> : st.needsCode ? 'Enter the access code under You.' : st.user ? 'It isn’t available just now.' : 'The README shows how to add one.'} The conversations above don’t need it.</p>}
       </section>
       {l.phrases.length > 0 && <p class="hint">Phrases from Your own words will be waiting beside the conversation.</p>}
     </main>

@@ -166,5 +166,9 @@ export interface Learner {
   suggested?: OutsideSuggestion;
   assistant?: { text: string; edited: boolean; options: AssistantOptions };
   prefs: Prefs;
+  /** When this record was last erased or restored. Another device's older history can't come back past it. */
+  epoch?: number;
+  /** Phrases taken out, so another device doesn't put them back. */
+  gone?: Record<string, number>;
 }
 export interface AssistantOptions { depth: 'words' | 'phrases' | 'korean'; interests: boolean; phrases: string[]; reads: boolean; pronunciation?: boolean }

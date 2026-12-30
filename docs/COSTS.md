@@ -21,6 +21,8 @@ With a model, the figures below are **estimates**. No live key was available dur
 | 40 minutes, 15 days | $0.25 | **$5.04** | $10.08 |
 | 40 minutes, every day | $0.50 | **$10.08** | $20.16 |
 
+**GLM 5.3 Flash on Isoquant** ($0.07 / $0.15, low effort) was measured by Neon at $0.00092 for 27 mixed calls, about $0.00003 each. Forty minutes of conversation every day would stay well under a dollar a month. Speech isn't included.
+
 Most time in the app isn't open conversation, so real use should land well below these.
 
 - **Checking an answer** the course can't judge costs about half a turn. Most answers are judged locally for nothing.

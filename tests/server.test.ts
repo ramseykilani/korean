@@ -143,43 +143,15 @@ describe('speech', () => {
   });
 });
 
-describe('hosted serverless safety (Vercel)', () => {
-  it('never trusts localhost defaults on VERCEL=1, disables disk, requires ACCESS_CODE, and refuses ephemeral hosted spend', async () => {
-    const { url } = await start({ VERCEL: '1', LLM_BASE_URL: vendor, LLM_MODEL: 'm', LLM_API_KEY: 'k', ACCESS_CODE: 'secret' });
+describe('a host that forgets its files between runs', () => {
+  it('is never treated as this computer, and spends nothing without a cap at the provider', async () => {
+    const env = { K_SERVICE: 'x', LLM_BASE_URL: vendor, LLM_MODEL: 'm', LLM_API_KEY: 'k', ACCESS_CODE: 'secret' }, code = { 'x-access-code': 'secret' };
+    const { url } = await start(env); reply = { verdict: 'fine', why: '', better: '' };
     expect((await fetch(`${url}/api/learner`)).status).toBe(404);
     expect((await post(`${url}/api/check`, check)).status).toBe(401);
-    expect((await (await fetch(`${url}/api/status`, { headers: { 'x-access-code': 'secret' } })).json())).toMatchObject({ llm: null, disk: false });
-    expect((await post(`${url}/api/check`, check, { 'x-access-code': 'secret' })).status).toBe(402);
-  });
-
-  it('enforces a shared remote budget store across separate instances (cold starts)', async () => {
-    const kvData: Record<string, Record<string, number>> = {};
-    const kv = createServer(async (req, res) => {
-      const parts: Buffer[] = []; for await (const c of req) parts.push(c as Buffer);
-      const [cmd, key, field, delta] = JSON.parse(Buffer.concat(parts).toString('utf8'));
-      res.writeHead(200, { 'content-type': 'application/json' });
-      if (cmd === 'HGETALL') {
-        const flat = Object.entries(kvData[key] ?? {}).flatMap(([k, v]) => [k, String(v)]);
-        return res.end(JSON.stringify({ result: flat }));
-      }
-      if (cmd === 'HINCRBYFLOAT') {
-        kvData[key] ??= {};
-        kvData[key][field] = (kvData[key][field] ?? 0) + Number(delta);
-        return res.end(JSON.stringify({ result: String(kvData[key][field]) }));
-      }
-      res.end(JSON.stringify({ result: null }));
-    });
-    open.push(kv); const kvUrl = await up(kv);
-    const sharedEnv = {
-      VERCEL: '1', ACCESS_CODE: 'secret', LLM_BASE_URL: vendor, LLM_MODEL: 'm', LLM_API_KEY: 'k',
-      LLM_PRICE_IN: '1', LLM_PRICE_OUT: '2', MONTHLY_BUDGET_USD: '1.5',
-      KV_REST_API_URL: kvUrl, KV_REST_API_TOKEN: 'kv-tok',
-    };
-    reply = { verdict: 'fine', why: '', better: '' };
-    const a = await start(sharedEnv), b = await start(sharedEnv);
-    expect((await post(`${a.url}/api/check`, check, { 'x-access-code': 'secret' })).status).toBe(200);
-    expect((await (await fetch(`${b.url}/api/status`, { headers: { 'x-access-code': 'secret' } })).json()).month).toEqual({ usd: 1, limit: 1.5 });
-    expect((await post(`${b.url}/api/check`, check, { 'x-access-code': 'secret' })).status).toBe(200);
-    expect((await post(`${a.url}/api/check`, check, { 'x-access-code': 'secret' })).status).toBe(402);
+    expect(await (await fetch(`${url}/api/status`, { headers: code })).json()).toMatchObject({ llm: null, disk: false });
+    expect((await post(`${url}/api/check`, check, code)).status).toBe(402);
+    const capped = await start({ ...env, PROVIDER_SPEND_CAP_SET: '1' });
+    expect((await post(`${capped.url}/api/check`, check, code)).status).toBe(200);
   });
 });

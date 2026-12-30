@@ -64,7 +64,7 @@ export class Model {
   async ask<T extends Task>(task: T, input: string): Promise<Reply<T>> {
     if (!this.on) throw new ModelError('off', 'No language model is set up.');
     if (this.cfg.provider !== 'fixture') {
-      if (!this.budget.canTrack) throw new ModelError('budget', 'Configure a persistent budget store (KV_REST_API_URL) or provider spend cap (PROVIDER_SPEND_CAP_SET=1) for hosted live calls.');
+      if (!this.budget.canTrack) throw new ModelError('budget', 'Live services are off until spending can be counted here.');
       try {
         if (await this.budget.isSpent()) throw new ModelError('budget', 'This month’s limit for live services has been reached.');
       } catch (e) {

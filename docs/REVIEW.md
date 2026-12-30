@@ -81,5 +81,5 @@ The course was written by a language model. Particles, honorifics and registers 
 - **“Remember for” intervals are reasoned guesses**, not tuned to anyone. If the owner often presses “I know this”, they're wrong.
 - **Names.** About 200 are listed in Hangul. Others are typed by hand, and the recorded voices don't say them.
 - **Media suggestions** were chosen by subject from general knowledge. Nobody has checked the speech in them, and the links open a YouTube search.
-- **One learner.** Two browsers share the disk copy by newest wins, so using both at once can lose changes.
+- **One learner when run on your own computer.** Two browsers share the disk copy by newest wins, so using both at once can lose changes. The [hosted version](DEPLOY.md) combines them instead.
 - **Narrow screens** work, but this is designed for a desktop.

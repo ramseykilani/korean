@@ -1,5 +1,5 @@
-/** One readable record of one learner on one course. Lives in the browser, with an optional copy on this computer. */
-import type { Learner, Prefs } from './types.ts';
+/** One readable record of one learner on one course. Lives in the browser, with an optional copy on this computer or in their account. */
+import type { Evidence, Learner, Prefs, Skill } from './types.ts';
 
 export const DEFAULT_PREFS: Prefs = { reads: 'no', roman: true, sounds: false, typing: 'app', speak: 'recognize', timing: true, theme: 'auto', outside: true, voice: 'high', earsFirst: false };
 
@@ -33,6 +33,8 @@ export function parseLearner(raw: unknown, course: string): { ok: true; learner:
       ? { suggested: { kind: x.suggested.kind, id: x.suggested.id, at: x.suggested.at, ...(typeof x.suggested.dismissed === 'boolean' ? { dismissed: x.suggested.dismissed } : {}) } }
       : {}),
     ...(isObj(x.assistant) ? { assistant: x.assistant as unknown as Learner['assistant'] } : {}),
+    ...(typeof x.epoch === 'number' ? { epoch: x.epoch } : {}),
+    ...(isObj(x.gone) ? { gone: x.gone as Record<string, number> } : {}),
   };
   for (const [item, row] of Object.entries(obj<Record<string, unknown>>(x.evidence, {}))) {
     if (!isObj(row)) continue;
@@ -50,4 +52,28 @@ export function newer(a: Learner | null, b: Learner | null): Learner | null {
   if (!a || !b) return a ?? b;
   if (isBlank(a) !== isBlank(b)) return isBlank(a) ? b : a;
   return b.updated > a.updated ? b : a;
+}
+
+/** Two devices each learned something the other hasn't seen. Keep both; where they touch the same thing, the later one wins. */
+export function merge(a: Learner, b: Learner): Learner {
+  const [old, now] = a.updated > b.updated ? [b, a] : [a, b], epoch = Math.max(old.epoch ?? 0, now.epoch ?? 0);
+  /** Nothing from before an erase or a restore survives it, unless it's part of what was restored. */
+  const counts = (l: Learner, at: number) => (l.epoch ?? 0) === epoch || at > epoch;
+  const chief = (now.epoch ?? 0) !== epoch || ((old.epoch ?? 0) === epoch && isBlank(now)) ? old : now, gone = { ...old.gone, ...now.gone };
+  const out: Learner = { ...chief, updated: Math.max(old.updated, now.updated), evidence: {}, scenes: {}, phrases: [], shownOutside: {} };
+  for (const l of [old, now]) {
+    for (const [item, row] of Object.entries(l.evidence)) for (const [skill, e] of Object.entries(row) as [Skill, Evidence][]) {
+      const kept = out.evidence[item]?.[skill];
+      if (counts(l, e.at) && !(item.startsWith('mine:') && gone[item.slice(5)]) && (!kept || e.at >= kept.at)) out.evidence[item] = { ...out.evidence[item], [skill]: e };
+    }
+    for (const [id, s] of Object.entries(l.scenes)) if (counts(l, s.touched)) {
+      const kept = out.scenes[id], later = !kept || s.touched >= kept.touched ? s : kept, finished = later.finished ?? kept?.finished ?? s.finished;
+      out.scenes[id] = finished ? { ...later, finished } : later;
+    }
+    for (const p of l.phrases) if (counts(l, p.at) && !gone[p.id] && !out.phrases.some((x) => x.id === p.id || x.ko === p.ko)) out.phrases.push(p);
+    for (const [id, at] of Object.entries(l.shownOutside)) if (counts(l, at)) out.shownOutside[id] = Math.max(at, out.shownOutside[id] ?? 0);
+  }
+  out.phrases.sort((x, y) => y.at - x.at);
+  if (Object.keys(gone).length) out.gone = gone;
+  return out;
 }

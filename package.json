@@ -14,7 +14,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "content": "node --disable-warning=ExperimentalWarning scripts/check-content.ts",
-    "e2e": "node --disable-warning=ExperimentalWarning scripts/e2e.ts"
+    "e2e": "node --disable-warning=ExperimentalWarning scripts/e2e.ts",
+    "deploy": "npm run build && npx wrangler@4 pages deploy dist --project-name korean --branch main"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

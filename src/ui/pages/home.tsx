@@ -21,7 +21,8 @@ export function Home() {
   const sug = l.prefs.outside && l.suggested && !l.suggested.dismissed ? l.suggested : undefined;
   const sugMedia = sug?.kind === 'media' ? mediaById(sug.id) : undefined;
   const sugScene = sug?.kind === 'outside' ? sceneById(sug.id) : undefined;
-  const showSug = !out && (sugMedia || sugScene);
+  // One card at a time. Something they opened themselves comes before a new idea.
+  const showSug = !!(sugMedia || sugScene);
   const sugLabel = sugMedia ? sugMedia.title : sugScene ? sugScene.title : '';
   const young = Object.keys(l.scenes).length < 2 && l.prefs.reads === 'no';
   const log = lead ? l.scenes[lead.id] : undefined;
@@ -63,7 +64,7 @@ export function Home() {
       {young && (
         <section class="ask-bar"><p>Not starting from nothing?</p><button class="link" onClick={() => setPrefs({ reads: 'yes', roman: false })}>I can read Hangul</button><a class="link" href="#/scenes">I know some Korean. Let me choose.</a></section>
       )}
-      {out && (
+      {out && !showSug && (
         <section class="outside-card">
           <p class="over">{outHow === 'spoken' ? 'You’ve heard and spoken this — ready for real people' : 'You’ve heard and typed this — ready to try aloud'}</p>
           <p>{out.outside}</p>

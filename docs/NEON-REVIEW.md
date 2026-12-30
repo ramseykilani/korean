@@ -58,9 +58,43 @@ Ran 27 live calls per model (20 Korean check cases from `research/korean-check-c
 
 **Selected model:** `glm-5.3-flash` with `LLM_EFFORT=low`, `LLM_PRICE_IN=0.07`, `LLM_PRICE_OUT=0.15`. Also updated `server/llm.ts` to pass `reasoning_effort` on OpenAI-compatible requests (since Isoquant defaults to `high`/`max`) and added exact prices to `server/config.ts`.
 
-### Next steps to finish and launch
+Its Vercel next steps are superseded by the Cloudflare release below.
 
-1. Push/apply the local commits on `main` (or relay to Claude Code in a networked environment) and run `npm ci && npm run typecheck && npm run content && npm test && npm run build && npm i --no-save playwright && npm run e2e`.
-2. Deploy privately on Vercel (with Deployment Protection / password or `ACCESS_CODE`), configure server-only `LLM_PROVIDER=openai-compatible`, `LLM_BASE_URL=https://api.isoquant.ai/v1`, `LLM_API_KEY`, `LLM_MODEL=glm-5.3-flash`, `LLM_EFFORT=low`, `LLM_PRICE_IN=0.07`, `LLM_PRICE_OUT=0.15`, `MONTHLY_BUDGET_USD=10`, and either `KV_REST_API_URL` + `KV_REST_API_TOKEN` or `PROVIDER_SPEND_CAP_SET=1`.
-3. Verify unauthenticated rejection (`401`), live Isoquant structured output / Korean quality / billed reasoning tokens / latency, audio playback, backup/restore, and no-key fallback on desktop before handing the private URL to the owner.
+## Claude update: Cloudflare release (30 December 2026)
 
+Vercel's entry point, configuration and REST budget store are gone. The app now runs on Cloudflare Pages with one Pages Function and one KV namespace. Setup and behavior: [DEPLOY.md](DEPLOY.md).
+
+### Found while running what Neon's sandbox couldn't
+
+Typecheck, content, 205 unit tests and build passed as committed. One of 17 browser scenarios failed, the new outside-learning one, for two reasons:
+
+- **A real bug.** The “return” card never appeared while an outside invitation was also waiting, which is most of the time. Something the learner opened themselves now comes first, one card at a time.
+- **A test artifact.** It compared evidence as JSON text, and saving reorders keys. It now compares content.
+
+### Checked, and how
+
+| | Status |
+|---|---|
+| Typecheck, content, unit tests, build | Pass. The new tests cover sign-in, isolation, merging and the shared limit |
+| 21 browser scenarios locally | Pass. Two are new, with the real function and stand-ins for Google and KV: claiming earlier progress, second device, friend, sign-out, erase, restore, uninvited account, expired sign-in |
+| Forged, altered, replayed, expired or misdirected Google replies and cookies | Refused (unit) |
+| The function on Cloudflare's own runtime with local KV | Pass. Two people isolated, stale writes refused, the total survived a restart and stopped live calls (`402`) |
+| **Live site:** signed-out live routes | `401`, and nothing reaches the model |
+| **Live site:** 17 account-free browser scenarios, including backup and restore, offline judging and every scene | Pass |
+| **Live site:** a recorded voice, start to finish | Pass, in Chromium |
+| **Live site:** no-key fallback | Pass. This is how it's running now |
+| **Live site:** Google sign-in, two real accounts, sync through real KV | **Not yet.** Needs the owner's Google client, and KV access for the deployment token |
+| **Live site:** `glm-5.3-flash` replies | **Not yet.** Needs the owner's key in the project. The endpoint was reached from the function and refused a dummy key cleanly |
+
+### Decisions worth a second look
+
+- **Direct Google sign-in, not Cloudflare Access**, because Zero Trust isn't enabled on the account. The static course is open to anyone with the address; records and live features aren't.
+- **Earlier progress is offered after sign-in, never taken**, since a shared browser's progress may be someone else's.
+- **KV is eventually consistent.** Two devices used within the same minute may each miss the other's last change, then combine them. The monthly limit can overshoot by about a minute's use.
+- **Speech services aren't configured.** New sentences use the browser's Korean voice, and speaking uses Chrome's recognition or record-and-compare.
+
+### Remaining
+
+1. Bind KV, add the Google client, guest list and model key, and deploy again.
+2. Sign in with two real accounts. Check isolation, sync, backup and restore, and erase.
+3. Try live conversation, checking and phrases. Confirm the monthly figure moves under You.

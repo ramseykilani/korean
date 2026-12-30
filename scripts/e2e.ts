@@ -2,6 +2,7 @@
  * Browser checks for the outcomes in BUILD.md. Needs a build and Playwright's Chromium:
  *   npm run build && npm i --no-save playwright && npm run e2e
  * No keys are used. One scenario uses the canned test model and says so.
+ * E2E_URL=https://… runs the scenarios that need no account against a deployed copy instead.
  */
 import { createRequire } from 'node:module';
 import { mkdtempSync, readFileSync } from 'node:fs';
@@ -10,6 +11,8 @@ import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { readConfig } from '../server/config.ts';
 import { createApp } from '../server/app.ts';
+import { createHosted } from '../functions/api/[[route]].ts';
+import { fakeGoogle, hostedEnv, MemoryKV } from '../tests/standins.ts';
 import { DAY } from '../src/core/evidence.ts';
 import { fresh, storageKey } from '../src/core/store.ts';
 import { ITEMS, SCENES } from '../src/course/en-ko/index.ts';
@@ -18,12 +21,15 @@ import { fillName } from '../src/lang/ko/index.ts';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const { chromium } = createRequire(import.meta.url)('playwright') as any;
 const KEY = storageKey('en-ko'), only = process.argv[2];
-const serve = async (env: Record<string, string> = {}) => {
-  const app = createApp(readConfig({ DATA_DIR: mkdtempSync(join(tmpdir(), 'korean-e2e-')), SAVE_TO_DISK: '0', ...env } as NodeJS.ProcessEnv));
+const serve = async (env: Record<string, string> = {}, api?: ReturnType<typeof createHosted>) => {
+  const app = createApp(readConfig({ DATA_DIR: mkdtempSync(join(tmpdir(), 'korean-e2e-')), SAVE_TO_DISK: '0', ...env } as NodeJS.ProcessEnv), undefined, api);
   await new Promise<void>((r) => app.listen(0, '127.0.0.1', () => r()));
   return { url: `http://localhost:${(app.address() as AddressInfo).port}/`, close: () => app.close() };
 };
-const plain = await serve(), canned = await serve({ LLM_PROVIDER: 'fixture' }), disk = await serve({ SAVE_TO_DISK: '1' });
+const remote = process.env.E2E_URL?.replace(/\/?$/, '/');
+const plain = remote ? { url: remote, close: () => {} } : await serve(), canned = await serve({ LLM_PROVIDER: 'fixture' }), disk = await serve({ SAVE_TO_DISK: '1' });
+// The Cloudflare function itself, with stand-ins for Google and KV.
+const kv = new MemoryKV(), google = await fakeGoogle(), hosted = await serve({}, createHosted({ ...hostedEnv(kv), LLM_PROVIDER: 'fixture' }, google.urls));
 const quiet = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 const talking = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 
@@ -209,10 +215,53 @@ test('with the canned test model: open conversation, checking and phrases', asyn
   ok(/Written by a language model/.test(await p.locator('.result').innerText()), 'model phrases are labelled as such');
 }, { url: canned.url });
 
-for (const half of [0, 1, 2]) test(`every scene plays through to the end, typed (${half + 1} of 3)`, async ({ p, c, url, ok, seed }) => {
+const signIn = async (q: any, who: string) => { await q.goto(hosted.url + '#/you'); await q.click('.google'); await q.click(`text=${who}`); await q.waitForURL(hosted.url); await q.waitForSelector('.landing, .lead-card'); };
+const someone = async (l: object | null = null) => {
+  const c = await quiet.newContext({ viewport: { width: 1440, height: 900 } }), q = await c.newPage(); q.setDefaultTimeout(12000);
+  if (l) { await q.goto(hosted.url); await q.evaluate(([k, v]: any) => localStorage.setItem(k, v), [KEY, JSON.stringify(l)]); }
+  return { c, q };
+};
+/** Leaving the page sends anything waiting; then the account has it. */
+const settled = async (q: any) => { await q.evaluate(() => dispatchEvent(new Event('pagehide'))); await q.waitForFunction(() => Object.entries(localStorage).some(([k, v]) => k.endsWith(':sync') && !JSON.parse(v as string).dirty)); };
+const account = (sub: string) => JSON.parse(kv.data.get(`learner:en-ko:${sub}`)?.value ?? '{}').learner;
+
+test('signed in: progress goes along, follows to a second device, and stays apart from a friend’s', async ({ ok }) => {
+  const a = await someone(reader({ interests: ['food'], phrases: [{ id: 'p1', ko: '커피가 좋아요', en: 'I like coffee', at: 5, source: 'own' }], scenes: { hello: { at: 19, log: [], finished: 1, touched: 1 } } }));
+  await a.q.goto(hosted.url + '#/talk'); ok(/Sign in to use it/.test(await a.q.locator('.open-talk').innerText()), 'signed out, the course works and live features say why they’re off');
+  await signIn(a.q, 'ana'); await a.q.waitForSelector('.offer'); ok(!account('1001')?.phrases?.length, 'earlier progress is offered, not taken');
+  await a.q.click('text=It’s mine'); await a.q.waitForSelector('.lead-card'); await settled(a.q);
+  ok(account('1001').phrases.length === 1, 'and goes into the account once claimed');
+  await a.q.goto(hosted.url + '#/talk'); await a.q.waitForSelector('#open-topic'); ok(true, 'live features are on');
+  const two = await someone(); await signIn(two.q, 'ana'); ok(await two.q.locator('.lead-card').count(), 'a second device opens where the first left off');
+  await two.q.goto(hosted.url + '#/you'); await two.q.click('.chip:has-text("work")'); await settled(two.q);
+  await a.q.reload(); await a.q.goto(hosted.url + '#/you'); await a.q.waitForSelector('.chip[aria-pressed=true]:has-text("work")'); ok(true, 'and the first catches up');
+  const b = await someone(); await signIn(b.q, 'ben'); ok(await b.q.locator('.landing').count(), 'a friend starts fresh');
+  await b.q.goto(hosted.url + '#/you'); await b.q.waitForSelector('text=ben@example.com'); ok(!/ana@|커피가/.test(await b.q.locator('body').innerText()), 'and sees nothing of the first person’s');
+  await a.q.click('text=Sign out'); await a.q.waitForSelector('.landing');
+  ok(!(await a.q.evaluate(() => JSON.stringify(localStorage))).includes('커피가'), 'signing out clears the browser');
+  await signIn(a.q, 'ben'); ok(await a.q.locator('.landing').count(), 'the next person here gets their own');
+  await a.q.goto(hosted.url + '#/you'); await a.q.click('text=Sign out'); await a.q.waitForSelector('.landing'); await signIn(a.q, 'ana'); ok(await a.q.locator('.lead-card').count(), 'and the first person’s comes back whole');
+  await a.q.goto(hosted.url + '#/you'); const [dl] = await Promise.all([a.q.waitForEvent('download'), a.q.click('text=Download a backup')]), file = await dl.path();
+  await a.q.click('text=Erase and start again'); await a.q.click('text=Erase it'); await a.q.waitForSelector('.landing'); await settled(a.q);
+  ok(account('1001').phrases.length === 0, 'erasing empties the account too');
+  await two.q.goto(hosted.url + '#/you'); await two.q.reload(); await two.q.waitForSelector('text=Nothing yet'); await two.q.waitForTimeout(300); ok(account('1001').phrases.length === 0, 'and another device doesn’t bring it back');
+  await a.q.goto(hosted.url + '#/you'); await a.q.setInputFiles('input[type=file]', file); await a.q.waitForSelector('text=Restored'); await settled(a.q);
+  ok(account('1001').phrases.length === 1 && !/@/.test(JSON.stringify(account('1001')) + readFileSync(file, 'utf8')), 'a backup restores it, with no address inside');
+  for (const x of [a, two, b]) await x.c.close();
+});
+
+test('signed in: an uninvited account, and a lost connection', async ({ p, c, ok }) => {
+  await p.goto(hosted.url + '#/you'); await p.click('.google'); await p.click('text=eve'); await p.waitForSelector('text=isn’t on the guest list'); ok(true, 'someone uninvited is told so, plainly');
+  await signIn(p, 'dan'); const id = await p.evaluate(() => localStorage.getItem('yourself-in:who')), mine = async () => JSON.parse(await p.evaluate((k: string) => localStorage.getItem(k), `${KEY}:${id}`));
+  await c.clearCookies(); await p.goto(hosted.url + '#/you'); await p.reload(); await p.waitForSelector('text=You’ve been signed out'); await p.click('.chip:has-text("ideas")');
+  ok((await mine()).interests.includes('ideas'), 'an expired sign-in keeps working in this browser');
+  await signIn(p, 'dan'); await settled(p); ok(account('1004').interests.includes('ideas'), 'and catches up afterwards');
+});
+
+for (const part of [0, 1, 2, 3, 4]) test(`every scene plays through to the end, typed (${part + 1} of 5)`, async ({ p, c, url, ok, seed }) => {
   // Clips report that they've finished at once; everything else is real.
   await c.addInitScript(() => { HTMLMediaElement.prototype.play = function () { setTimeout(() => this.dispatchEvent(new Event('ended')), 5); return Promise.resolve(); }; });
-  for (const s of SCENES.filter((_, i) => i % 3 === half)) {
+  for (const s of SCENES.filter((_, i) => i % 5 === part)) {
     await seed(reader({ current: s.id, scenes: { [s.id]: { at: 0, log: [], touched: 1 } }, prefs: { name: '벤' } }));
     await p.goto(`${url}#/scene/${s.id}`); await p.reload();
     for (const st of s.steps) {
@@ -233,10 +282,12 @@ test('outside learning return path, calibrated invitations, and mid-session curi
   ok(/not yet tried aloud/i.test(elseText), 'typed-only readiness wording is calibrated honestly');
 
   // 2. Clicking a media suggestion remembers only what was suggested, never alters evidence, and offers a dismissible fresh exchange on return.
-  const beforeEv = JSON.stringify((await saved()).evidence);
+  // Saving may reorder keys, so compare what's recorded and not how it's spelled.
+  const evidence = async () => JSON.stringify((await saved()).evidence, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
+  const beforeEv = await evidence();
   await p.locator('.media article h3 a').first().evaluate((a: HTMLAnchorElement) => { a.addEventListener('click', (e) => e.preventDefault(), { once: true }); });
   await p.locator('.media article h3 a').first().click();
-  ok(JSON.stringify((await saved()).evidence) === beforeEv, 'clicking a media suggestion never changes skill evidence');
+  ok((await evidence()) === beforeEv, 'clicking a media suggestion never changes skill evidence');
   await p.goto(url);
   await p.waitForSelector('.return-card');
   await p.click('.return-card .btn');
@@ -251,7 +302,7 @@ test('outside learning return path, calibrated invitations, and mid-session curi
   await p.waitForSelector('.return-card');
   await p.click('.return-card button:has-text("Not now")');
   ok((await p.locator('.return-card').count()) === 0, 'return suggestion can be dismissed cleanly');
-  ok(JSON.stringify((await saved()).evidence) === beforeEv, 'dismissing a return suggestion never alters skill evidence');
+  ok((await evidence()) === beforeEv, 'dismissing a return suggestion never alters skill evidence');
   await p.click('.today .chip:has-text("ideas")');
   await p.waitForSelector('.lead-card h2:has-text("I see it a little differently")');
   const after = await saved();
@@ -279,6 +330,7 @@ test('keyboard only, and every control has a name', async ({ p, url, ok, seed })
   }
 });
 
+if (remote) list.splice(0, list.length, ...list.filter(([name, , o]) => !o?.url && !name.startsWith('signed in')));
 let failed = 0;
 const lines: string[] = [];
 await Promise.all(list.map(async ([name, f, o = {}]) => {
@@ -302,5 +354,5 @@ await Promise.all(list.map(async ([name, f, o = {}]) => {
 console.log(lines.join('\n'));
 console.log(`\n${list.length - failed} of ${list.length} scenarios passed.`);
 await Promise.all([quiet.close(), talking.close()]);
-[plain, canned, disk].forEach((s) => s.close());
+[plain, canned, disk, hosted].forEach((s) => s.close()); google.server.close();
 process.exit(failed ? 1 : 0);

@@ -50,7 +50,9 @@ Then set `SPEECH_BASE_URL`, `TTS_MODEL` and `TTS_VOICE` as shown in `.env.exampl
 
 ### Put it online
 
-Run the same three commands on any Node host behind HTTPS, with `HOST=0.0.0.0`. Browsers only allow the microphone on HTTPS or localhost. On a public address each visitor's record stays in their own browser, and live features stay off until you set `ACCESS_CODE`, so strangers can't spend your money. The built `dist/` folder also works on a static host, without live features.
+**For you and a few friends**, use Cloudflare: Google sign-in, a guest list, and each person's record kept apart and synced between their devices. [How to set it up](docs/DEPLOY.md).
+
+**On your own server**, run the same three commands on any Node host behind HTTPS, with `HOST=0.0.0.0`. Browsers only allow the microphone on HTTPS or localhost. On a public address each visitor's record stays in their own browser, and live features stay off until you set `ACCESS_CODE`, so strangers can't spend your money. The built `dist/` folder also works on a static host, without live features.
 
 ### Work on it
 
@@ -68,9 +70,10 @@ npm run dev
 | [src/lang/ko/](src/lang/ko/) | Korean itself: typing, sound, verb forms, answer checking, lookup |
 | [src/core/](src/core/) | What the app believes and what it suggests next. Knows no Korean |
 | [src/ui/](src/ui/) | The interface |
-| [server/](server/) | A small server: files, one model, speech, the monthly limit |
+| [server/](server/) | The API: one model, speech, the monthly limit, sign-in. Shared by the Node server and Cloudflare |
+| [functions/](functions/) | The Cloudflare entry point |
 
-[For reviewers: what was checked, how, and what wasn't](docs/REVIEW.md) · [Voices](docs/AUDIO.md) · [Costs](docs/COSTS.md) · [Adapt it to another language](FORKING.md)
+[For reviewers: what was checked, how, and what wasn't](docs/REVIEW.md) · [Voices](docs/AUDIO.md) · [Costs](docs/COSTS.md) · [Hosting](docs/DEPLOY.md) · [Adapt it to another language](FORKING.md)
 
 ## Why it's like this
 
