@@ -41,4 +41,4 @@
 
 ## Next step
 
-Single-app evaluation complete ([one-app.md](one-app.md)): no existing single app satisfies the brief. Claude implements [BUILD.md](../BUILD.md); Neon reviews the finished build against the acceptance journeys.
+Single-app evaluation complete ([one-app.md](one-app.md)): no existing single app satisfies the brief. Claude implements [BUILD.md](../BUILD.md); Neon reviews the finished build against the owner's intent.

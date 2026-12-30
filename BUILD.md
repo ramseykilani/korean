@@ -1,29 +1,33 @@
-# Conditional implementation plan
+# Build plan
 
-Proceed if the one-app assessment favors building. Deliver a functioning desktop web application with a limited first curriculum. All main workflows should connect to the same learner history. Expand content after the owner uses it. No mandatory trial period or professional review.
+Build a complete, working desktop web application for an English speaker learning Korean, paired with a bounded starter curriculum so the owner can actually use it end to end before we expand the course.
 
-## Work in this order
+The goal is simple: **make learning Korean faster, calmer and more effective than juggling existing apps**—a low-friction tool ("the womb that helps you enter into the world") that builds enough comprehension, active phrasing and confidence to enjoy Korean media and talk with real people.
 
-1. **One working path.** Choose a simple stack. Implement a versioned course format, durable learner storage, immediate draft saving, resume, lookup and one complete listening-to-reply activity. Store observations separately from inferences. Support inspect, correct, export, restore and delete. Keep private records out of Git.
-2. **Teaching and practice.** Connect explanations, dictionary lookup, audio, reading, listening, writing, speaking and contextual review. Allow optional prior knowledge, jumping ahead and undo. Make each interaction useful by itself. Exit at any point. Make continuing explicit. Claude owns visual design, layout, typography and interaction details. Test keyboard navigation, Hangul IME composition, readability and comfortable audio replay.
-3. **Adaptive decisions.** Use ordinary code to choose reachable activities with varied contexts. Track objective, skill, support, recency and outcomes. Space successful recall further apart. Revisit slow or assisted recall in a fresh situation. Embed strong items in harder tasks. Allow the learner to ask why, skip or request more. When nothing fits, offer a reachable variation or stop. Never jump to the final item by default.
-4. **Conversation.** Use one swappable language model with small retrieved context and optional speech services. Provide open text and spoken exchanges, repair phrases, help levels and feedback. Accept alternatives. Treat uncertain corrections as uncertain. Validate proposed observations before saving. No raw recordings by default. Keep secrets server-side. Offer clearly labeled authored practice without keys. Explain how to enable live services.
-5. **Life outside the app.** Offer relevant media with a rationale and optional preparation. Remember what was suggested. On return offer a fresh, related exchange or the learner's own question. Update only demonstrated skills. Include optional real-world invitations and a way to recover when confused. No proof of participation, reminders or required debrief.
-6. **Ship a usable build.** Provide cloud setup, tests, example configuration without secrets, run instructions and a preview when available. Target approximately US$10/month in personal operating costs, separate from existing development subscriptions. Estimate model, audio and hosting costs using actual settings. Expose cost controls without putting a paywall mid-lesson. Report untested integrations and actual remaining work.
+## Core principles (from the owner's words)
 
-## Timing without pressure
+1. **Intentional, zero-manipulation UX.** No streaks, streak freezes, XP, leaderboards, countdowns, guilt reminders or front-loaded fake progress bars. Whether the learner shows up for 2 minutes or 40 minutes, stops mid-session, or skips days, the app meets them calmly without punishment or a punishing due-card wall.
+2. **Person-agnostic entry, personalized reactivity.** Design a structured English-to-Korean curriculum upfront. Support complete beginners (Hangul & sounds), while letting someone who already reads Hangul and knows a few words—or returns knowing much more after time away—move quickly past mastered basics. Let the learner self-report or jump ahead anytime, and let ordinary performance confirm or adjust.
+3. **Useful, calibrated repetition across real skills.** Repetition matters; *mindless* repetition of things already mastered is the enemy. Track reading, listening and active production (typing and speaking) separately so recognizing a line in print doesn't skip needed ear or speaking practice. Quietly factor in accuracy, help used and natural response fluency/hesitation (never display a timer or penalize normal pauses/distractions). Space strong items out and revisit shaky ones in fresh contexts.
+4. **Speaking, listening and live conversation from early on.** Don't lock speaking behind six months of passive flashcards. Combine clear, concise explanations, quick word/grammar lookup, natural audio, microphone speaking practice, and realistic conversational rehearsal (with repair phrases like asking someone to repeat or slow down). Accept natural Korean alternatives and keep uncertain corrections humble.
+5. **Bridge to life outside the app.** Recommend level-appropriate Korean shows/videos and gently encourage real-world use as capability grows (e.g., ordering at a Korean café, trying an exchange at a meetup) so the learner relies on the app *less* over time—without turning outside suggestions into mandatory checklists or reports.
+6. **Pragmatic architecture & ~US$10/month personal operating cost.**
+   - Keep durable learner history across sessions (excluded from Git), with a simple way to view/adjust what's marked learned and export/import a JSON backup.
+   - Use **one easily swappable LLM** in small, targeted calls (conversation, flexible feedback, ambiguous routing) rather than sending the whole course or history on every turn, plus clean audio/speech integration (TTS + browser/provider speech input).
+   - Keep API secrets server-side. Include an honest no-key / offline fallback for authored lessons, audio, lookup and saved progress, plus clear `.env.example` and setup instructions to enable live model/speech providers.
 
-Compare active response times within the same learner, task type, modality and similar complexity. Start when the prompt is ready or playback ends. Separate time to begin responding from time spent typing or recording. Ignore hidden tabs, pauses, idle gaps, interrupted drafts, network latency and unreliable samples. Keep timing optional, local and invisible during practice. A slow correct answer is correct. Use repeated patterns as weak evidence for future practice. Never penalize an isolated delay or display a countdown.
+## Starter curriculum scope
 
-## Starter content
+Build the full application engine and populate a cohesive first slice of the curriculum so every mode (teaching, lookup, listening, speaking, adaptive review, conversation and real-world/media nudges) genuinely works together:
 
-Proposed scope: optional Hangul and sound support, introductions, café orders and quantities, asking for repetition, making and changing plans, and describing yesterday. Connect these through shared vocabulary and prerequisites. Include new speakers or phrasings and unfamiliar transfer tasks. Avoid hard-coded personalization to one owner. Use researched references and model cross-checks for Korean, record uncertainty and allow corrections. Human review can come later. Keep the broader course map separate from playable content.
+- Optional Hangul & Korean sound-change foundations (skippable and re-openable anytime)
+- Core survival & everyday exchanges: greetings/introductions, café ordering & quantities, asking for repetition/clarification, making & changing simple plans, and talking about yesterday/recent life
+- Shared vocabulary, polite everyday register (`해요체`) alongside recognition of common formal service speech (`-(으)세요`, `-습니다`), common English-speaker traps, and varied transfer situations
 
-## Acceptance journeys
+Use [research/](research/) (including [03-korean-curriculum.md](research/03-korean-curriculum.md), [04-worked-unit.md](research/04-worked-unit.md) and [korean-check-cases.md](research/korean-check-cases.md)) as helpful background material and sanity checks—**not** as rigid UI templates. If you see a cleaner, more intuitive way to structure lessons, practice or visual design so the owner learns Korean better, take it.
 
-- A beginner can start with Hangul. A reader skips it, gets useful listening practice and can reopen foundations.
-- Close mid-answer, reopen, continue or discard. Try two minutes and forty minutes with a day off. No lost work, guilt, streak, quota, deceptive progress, mandatory session plan or automatic feed.
-- Compare fast unaided recall, hesitant recall, a replay, a wrong answer and a long interruption. Verify different appropriate next steps and no failure for silence. The same learner can read confidently and still need listening practice.
-- Go from a TV suggestion into a new conversation after returning. Try the same path without watching. Skip the invitation entirely. Each route works.
-- Rehearse a café variation, hear an unfamiliar follow-up, request help and leave with a usable phrase. Test open answers against research/korean-check-cases.md. Report false corrections, missed errors and abstentions separately.
-- Restore an export in a clean profile. Disconnect the model and verify saved work, authored audio and lookup still work. Show which tests used real providers and which used fixtures.
+## Done means
+
+- Starts cleanly on desktop with clear run/deploy instructions, `.env.example` (no committed secrets or personal learner records) and automated tests covering core routing, persistence, Korean answer handling and fallback behavior.
+- A learner can jump in for 2 minutes or 40 minutes, skip Hangul if they already read it, hear and speak Korean aloud, rehearse an unscripted or varied café/everyday exchange, look words up without losing their place, close the tab anytime without losing work, and return days later without a guilt trip or broken state.
+- Cost assumptions for ~US$10/month personal usage are documented plainly alongside which integrations were verified live vs. with fixtures.

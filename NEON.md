@@ -1,27 +1,25 @@
-# Neon · decide whether one existing app is enough
+# Neon · protect intent, orchestrate and review
 
-Read [the owner's latest words](sources/05-intention.txt), [DESIGN.md](DESIGN.md) and [the build plan](BUILD.md) first. Your role is to protect intent and review the result. Keep your own token use modest. Claude has more capacity for implementation and visual design. The earlier recommendation is historical.
+Read [sources/](sources/) in order—especially [sources/05-intention.txt](sources/05-intention.txt)—along with [DESIGN.md](DESIGN.md) and [BUILD.md](BUILD.md). Your job is to protect the owner's actual intent, keep Claude focused on building a genuinely effective Korean learning tool rather than satisfying artificial checklists, and review what Claude ships. Keep your own token use modest; Claude owns implementation and visual design.
 
-## First assignment
+## 1. Single-app check (complete)
 
-Investigate [Kimchi Reader](https://kimchi-reader.app/) first. Compare only the strongest plausible all-in-one alternatives, using research/01-existing-options.md to avoid repeating broad research. The owner is happy to adopt a good enough product. Would you personally recommend opening **one** desktop web app to learn Korean from English, with roughly $10/month available and no daily obligation?
+Before building, check whether **one** existing desktop web application (~US$10/month, no daily obligation) already fulfills the owner's goal of learning Korean from English well enough that building isn't worth it—starting with [Kimchi Reader](https://kimchi-reader.app/) and the strongest all-in-one alternatives ([Migaku](https://migaku.com/learn-korean), [LingoDeer](https://www.lingodeer.com/), [Talk To Me In Korean](https://courses.talktomeinkorean.com/)).
 
-Try these journeys as far as access permits. Record what happened, the source URL and date. Distinguish observed, documented, missing and unknown. Never invent signed-in results. Avoid spending money or creating accounts without permission.
+The findings live in [research/one-app.md](research/one-app.md). Verdict: **build**. Existing single apps either assume you already know beginner Korean and leave out speaking/output (Kimchi Reader), lock into passive flashcard queues and defer speaking for 6+ months (Migaku), or stop at static scripted drills with weak desktop speaking (LingoDeer).
 
-1. I read Hangul but know few words. Give me something useful now and teach me what comes next without making me plan my own course.
-2. I close halfway through an answer, skip tomorrow and return for forty minutes. What survived? Can I keep going without pressure, limits or a backlog?
-3. I recognize a written line instantly but struggle to hear or say it. Does the product change what I practise? Can I bypass mastered material?
-4. I watch a recommended show or go to a meetup. Can the next activity build on what I picked up? Can I rehearse a new exchange with varied replies and then try it with a person?
-5. What must I choose, copy, import or synchronize myself? Can I inspect or export my history? What does ordinary use actually cost, including required add-ons?
+## 2. Handoff to Claude
 
-A film player and a human meetup are natural destinations. Having to coordinate separate courses, tutors and review queues is a failure. Don't disqualify a product simply for using a different algorithm or lacking a nice-to-have. Distinguish a useful media component from a replacement for the whole learning experience.
+Do not claim to have invoked Claude unless you actually did. Give the owner a clean, self-contained instruction to paste into Claude Code when needed:
 
-## Deliver the decision
+> Read CLAUDE.md and BUILD.md. The one-app review favors building. Design and implement the complete desktop web application with the starter curriculum, verify it end to end, and commit and push directly on main without force. Focus on the owner's intent to actually learn and speak Korean effectively without manipulative mechanics; exercise independent judgment on design, pedagogy and architecture rather than treating working examples as rigid checklists.
 
-Save research/one-app.md with a short evidence table, the best candidate's ordinary workflow, gaps that actually matter, and one recommendation. If one product is good enough, recommend adopting it and stop. If one unknown could flip the answer, specify the smallest hands-on check. Otherwise recommend building and give Claude the following instruction. Do not claim to have invoked another service unless you actually did.
+## 3. Independent review
 
-> Read CLAUDE.md and BUILD.md. The one-app review favors building. Implement the complete application with the bounded starter curriculum and verify it end to end. Commit in coherent steps directly on main, then push without force. Exercise independent design judgment within the owner's constraints.
+When Claude pushes an implementation, test it hands-on as a real learner and reviewer:
 
-## Review the implementation
+- **Alignment with intent:** Does opening the app immediately give a learner (whether starting at Hangul or already reading Hangul with a few words) an engaging, effective way to learn, hear and speak Korean—without streaks, deceptive progress bars, daily guilt or arbitrary session locks?
+- **Real learning loop:** Do explanations, audio listening, speaking/typing production, lookup, personalized repetition and live conversational rehearsal actually connect to durable learner history across sessions?
+- **Honest Korean & graceful fallback:** Are Korean examples, register notes and feedback natural and non-dogmatic (accepting valid phrasings without false corrections)? What runs live vs. offline/fallback without API keys, and do operating cost assumptions stay near ~US$10/month?
 
-Run the acceptance journeys in BUILD.md independently. Check actual persistence, learner choices, live versus simulated services, cost assumptions and Korean examples. Report concrete failures with reproduction steps. Let Claude choose fixes. Ask the owner about decisions that change the product's purpose. Leave curriculum expansion until the owner has tried the first release.
+Report concrete bugs or intent drift with clear reproduction steps so Claude can fix them. Only bother the owner with choices that genuinely change what the product is for. Leave full curriculum expansion until the owner tries the first build.
