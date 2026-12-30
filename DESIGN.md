@@ -36,7 +36,15 @@ This is an illustrative interaction, pending Korean teaching review.
 | I want to try speaking to someone | Offer a low-pressure situation, a way to recover and an easy exit. Never require proof, location, a follow-up report or another person's account. |
 | I leave for a year | Remain silent. No reminders, penalties or manufactured urgency. |
 
-Use warm typography, paper and ink colors, generous space and straightforward keyboard controls. Avoid reward animations. Keep visual emphasis on the Korean.
+Choose the visual identity independently. Compare prototypes by Hangul legibility at different sizes, how easily English hints can be hidden, keyboard access and how quickly a learner can return to a sentence after replaying audio. Leave palette and styling open.
+
+## The next activity after ordinary time away
+
+Remember the subject of a suggestion, without assuming the learner followed it. On return offer a relevant action alongside ordinary study. Never require a report or track viewing history on other services.
+
+- **TV** — After suggesting an episode about weekend plans, offer “Try a line about making plans.” Play a new example such as 내일 뭐 할 거예요? If the learner understands it unaided, try making a plan together. If only the written line makes sense, work on hearing the ending. If they skipped the episode, the activity still works.
+- **Language exchange** — Offer “Something you wanted to say?” If the learner wanted to suggest meeting again, rehearse 다음에 또 만날까요? and how to handle an unexpected reply. Let the learner stop with just the phrase.
+- **No report** — Let fresh performance in ordinary practice change the route. A recommendation says nothing about participation. Participation alone says little about mastery. Keep observations specific to the skill demonstrated and revisit uncertain conclusions naturally.
 
 ## Confidence and capability
 

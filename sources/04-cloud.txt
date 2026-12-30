@@ -1,0 +1,11 @@
+1-4 very good
+5 really good stuff here because I think almost the most obvious thing is that if the application tells you to go watch TV and then you come back then theoretically you've learned something. I used an example of oh you spent two months in Korea right?\
+\
+But there's a way simpler example which is just sometimes the app tells you you should go to a language exchange you should go watch TV and the app should be able to pick up from there not just give you exactly the next thing in the curriculum. 
+6-8 very good
+9 actually I would rather that you focus on what you think would be best here for the design. I had wanted to give you that about so you can help think about the philosophy of an app like for example the flashlight analogy. The specific colors and stuff I think we can leave and let them be for this app. It seems like those ended up getting taken from my other app and we don't need to replicate that directly. But I do like where you're going with this. 
+
+10
+&#x20;I'm very happy to set up a Github repo for this and then move this chat there. I created a repo named Korean. I don't know if you need me to plug it in or if we need to start a new chat in the same folder. I think I'd prefer to do it with cloud agents rather than on my PC because my PC has too many agents running on it already, and I don't think there's anything we'd need my PC for here?
+
+And yes otherwise perfect. 
