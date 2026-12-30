@@ -159,4 +159,4 @@ export interface Learner {
   assistant?: { text: string; edited: boolean; options: AssistantOptions };
   prefs: Prefs;
 }
-export interface AssistantOptions { depth: 'words' | 'phrases' | 'korean'; interests: boolean; phrases: string[]; reads: boolean }
+export interface AssistantOptions { depth: 'words' | 'phrases' | 'korean'; interests: boolean; phrases: string[]; reads: boolean; pronunciation?: boolean }

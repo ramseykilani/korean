@@ -20,17 +20,17 @@ export function shareable(l: Learner, now = Date.now()): { ko: string; en: strin
 
 export function assistantText(l: Learner, o: AssistantOptions): string {
   const say = (['say', 'hear'] as const).map((s) => Object.values(l.evidence).filter((e) => standing(e[s], Date.now()) === 'shown').length);
-  const out: string[] = [];
+  const out: string[] = [], hints = o.pronunciation !== false;
   out.push(`I’m learning Korean${o.reads ? ' and can read Hangul' : ', and I can’t read Hangul comfortably yet'}.`);
   if (o.depth === 'korean') {
     out.push('When we’re just talking, reply in simple conversational Korean (해요체) with short sentences and everyday words. Put English in brackets after anything I may not know, and switch to English if I seem lost or ask for it.');
     out.push('When I need real information, answer in English as usual, and use Korean only for a line or two.');
   } else {
     out.push('Answer my actual question in English as usual.');
-    out.push(o.depth === 'words' ? 'Occasionally, when it fits naturally, pair one useful Korean word with its English meaning, like “Mince the garlic (마늘).”' : 'Now and then, when it fits naturally, include one short Korean phrase with its English meaning beside it, like “천천히 하세요 (take your time).”');
+    out.push(o.depth === 'words' ? 'Occasionally, when it fits naturally, pair one useful Korean word with its English meaning, like “Mince the garlic (마늘' + (hints ? ', ma-neul' : '') + ').”' : 'Now and then, when it fits naturally, include one short Korean phrase with its English meaning beside it, like “천천히 하세요' + (hints ? ' (cheon-cheon-hi ha-se-yo)' : '') + ' — take your time.”');
     out.push('Many answers should stay entirely in English.');
   }
-  out.push(o.reads ? 'Use Hangul without romanization.' : 'Write Korean in Hangul with a simple romanization beside it.');
+  out.push(hints ? 'Keep the Hangul and put a simple pronunciation guide in Latin letters right beside each Korean word or phrase. Separate syllables with hyphens and reflect how it sounds in context.' : 'Use Hangul without romanization.');
   if (say[0] < say[1]) out.push('I understand more than I can say, so give me time and easy openings if we speak Korean.');
   out.push('Prefer language I might use again in the topic we’re discussing, and reuse familiar words naturally.');
   if (o.interests && l.interests.length) out.push(`I especially enjoy ${list(l.interests.map((i) => TOPIC[i] ?? i))}, though I’ll often ask about other things.`);

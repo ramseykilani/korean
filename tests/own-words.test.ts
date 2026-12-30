@@ -44,9 +44,11 @@ describe('the note for another assistant', () => {
     const cook = { ...l(), interests: ['food'] }, o = defaultOptions(cook);
     expect(assistantText(cook, { ...o, interests: true })).toMatch(/food and cooking/);
     expect(assistantText(cook, o)).not.toMatch(/cooking/);
-    expect(assistantText(cook, o)).toMatch(/can read Hangul.*without romanization/s);
+    expect(assistantText(cook, o)).toContain('마늘, ma-neul');
+    expect(assistantText(cook, { ...o, pronunciation: false })).toMatch(/마늘.*without romanization/s);
+    expect(assistantText(cook, { ...o, depth: 'phrases' })).toContain('cheon-cheon-hi ha-se-yo');
     expect(assistantText(cook, { ...o, depth: 'korean' })).toMatch(/reply in simple conversational Korean/);
-    expect(assistantText(cook, { ...o, reads: false })).toMatch(/romanization beside/);
+    expect(assistantText(cook, { ...o, reads: false })).toMatch(/pronunciation guide/);
   });
   it('never carries private words, names, timings or drafts', () => {
     const x = l();
