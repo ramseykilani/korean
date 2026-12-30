@@ -6,6 +6,8 @@ The single-app evaluation is complete and favors building. Implement [BUILD.md](
 
 ## How to approach this build
 
+Read [PHILOSOPHY.md](PHILOSOPHY.md) and the first-release additions in [BUILD.md](BUILD.md). Verify those outcomes in a desktop browser. Document evidence, gaps and setup needs for Codex or Neon to review independently.
+
 Your North Star is **the owner's intent in `sources/`**: helping an English speaker actually learn, understand and speak Korean for everyday life on desktop web, in one calm, responsive place, without addictive gamification or multi-app juggling.
 
 - **Own the design and product craft.** You have real creative independence over visual design, typography, layout, pedagogy, stack and interaction flow. Make Hangul crisp and inviting to read, audio effortless to replay, Korean typing/IME smooth, and speaking low-pressure. (The specific color palette and social-calendar mechanics in `sources/03-philosophy.txt` belong to a different app—take the *flashlight/calm-utility ethos*, not that app's literal UI.)

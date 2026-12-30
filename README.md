@@ -4,6 +4,10 @@ A desktop web tool for English speakers learning Korean. Its purpose is to make 
 
 **Next** · [The one-app review](research/one-app.md) favors building. [Claude implements the complete app with starter content](BUILD.md), then [Neon reviews it](NEON.md). No application code yet.
 
+## Start with curiosity
+
+[Being yourself in another language](PHILOSOPHY.md) explains the design philosophy and its use in future projects. [Use Korean elsewhere](ELSEWHERE.md) includes an instruction you can paste into Gemini today. See [learning from small signals](ADAPTATION.md) and [adapting the project to another language](FORKING.md).
+
 ## Original words · 30 December 2026
 
 - [Initial idea](sources/01-idea.txt)

@@ -28,6 +28,16 @@ Use [research/](research/) (including [03-korean-curriculum.md](research/03-kore
 
 ## Done means
 
+### Follow curiosity in the first release
+
+- Let someone bring a personal idea in English, get a useful Korean phrase, hear it, change it and optionally reuse it in a different conversation later. Preserve the original purpose of a quick lookup. A learner can pivot from cooking to philosophy without resetting their progress or making either topic permanent.
+- Begin with communication. Demonstrate a meaningful exchange that works with grammar notes closed throughout. Make a short explanation accessible in place. Accept understandable imperfect replies while distinguishing successful communication from formal accuracy.
+- Use [small signals](ADAPTATION.md) to inform activity selection. Demonstrate that the same correct written response with and without assistance can lead to different later practice. A long interruption must cause no penalty. Explicit choices override recommendations.
+- Implement [Use Korean elsewhere](ELSEWHERE.md), including its privacy and no-key checks. External assistants remain independent. Keep MCP and automatic synchronization out of this release.
+- Follow [the fork guide](FORKING.md). Identify the actual course files and language-specific modules in that guide before handoff. Verify that another course identifier cannot silently load Korean mastery data.
+
+### End-to-end checks
+
 - Starts cleanly on desktop with clear run/deploy instructions, `.env.example` (no committed secrets or personal learner records) and automated tests covering core routing, persistence, Korean answer handling and fallback behavior.
 - A learner can jump in for 2 minutes or 40 minutes, skip Hangul if they already read it, hear and speak Korean aloud, rehearse an unscripted or varied café/everyday exchange, look words up without losing their place, close the tab anytime without losing work, and return days later without a guilt trip or broken state.
 - Cost assumptions for ~US$10/month personal usage are documented plainly alongside which integrations were verified live vs. with fixtures.
