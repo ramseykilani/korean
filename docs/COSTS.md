@@ -24,7 +24,7 @@ With a model, the figures below are **estimates**. No live key was available dur
 Most time in the app isn't open conversation, so real use should land well below these.
 
 - **Checking an answer** the course can't judge costs about half a turn. Most answers are judged locally for nothing.
-- **A phrase of your own** costs about a turn. Common patterns are built locally first.
+- **A phrase of your own** costs about a turn.
 - **Speech to text** at $0.006 a minute adds about $0.60 for 100 minutes of your own speech. Chrome's built-in recognition is free.
 - **New voices** at $15 per million characters add a few cents. Each sentence is made once and kept. The local voices are free.
 

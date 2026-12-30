@@ -12,7 +12,7 @@
   :root:not([data-theme='light']) { --paper: #121a2b; --sheet: #19233a; --ink: #e9eee9; --soft: #b6c0cc; --faint: #909db0; --line: #2c3954; --line-2: #42516f; --indigo: #a9c0ee; --indigo-deep: #c6d6f5; --on-indigo: #121a2b; --mine: #b4c8f0; --wash: #233050; --saf: #f08fa3; --warn-wash: #3a3220; --warn-line: #7d6530; --seam: rgb(10 16 32 / .3); --stitch: rgb(255 255 255 / .35); color-scheme: dark; }
 }
 * { box-sizing: border-box; }
-html { background: var(--paper); color: var(--ink); font: 400 17px/1.6 var(--ui); -webkit-font-smoothing: antialiased; }
+html { background: var(--paper); color: var(--ink); font: 400 17px/1.6 var(--ui); word-break: keep-all; overflow-wrap: break-word; -webkit-font-smoothing: antialiased; }
 body { margin: 0; }
 h1, h2, h3, p, ul, dl, dd, fieldset, table { margin: 0; padding: 0; border: 0; }
 ul { list-style: none; }

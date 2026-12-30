@@ -114,6 +114,13 @@ describe('choosing', () => {
     expect(nextScene(l, SCENES, ITEMS)?.scene.id).toBe('coffee');
     expect(l.evidence).toEqual({});
   });
+  it('carries on from wherever someone last finished, then comes round to what they passed over', () => {
+    const l = reader();
+    l.scenes = { here: { at: 1, log: [], finished: T, touched: T } };
+    expect(nextScene(l, SCENES, ITEMS)?.scene.id).toBe('pay');
+    for (const s of SCENES.slice(5)) l.scenes[s.id] = { at: 1, log: [], finished: T, touched: T };
+    expect(nextScene(l, SCENES, ITEMS)?.scene.id).toBe('hello');
+  });
   it('someone who can’t read yet is only asked to listen and speak', () => {
     let l = record(fresh('en-ko', T), obs({ ok: false }), T);
     for (let i = 0; i < 20; i++) expect(['hear', 'say']).toContain(pickTask(l, ITEMS, { now: T + DAY })!.skill);
