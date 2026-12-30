@@ -15,7 +15,7 @@ export const scenes: Scene[] = [
         ['(어제)? (저는)? (카페에서|집에서|식당에서|강남에서|홍대에서|공원에서)? (한국|제)? 친구(를|들을|들|랑|하고)? (만났어요|만났습니다|놀았어요|봤어요)'],
         [trap('(어제)? (저는)? 친구(를)? (만나요|만나)', 'understandable', '어제 already tells him when, so he’ll follow. The verb wants to be in the past too: 만났어요.', '친구를 만났어요.'),
           trap('.*친구에 만났어요', 'understandable', 'In Korean you meet someone directly, with 를: 친구를 만났어요.', '친구를 만났어요.')], { pieces: ['친구를', '만났어요'] }),
-        note('Making the past', ['Take the 요-form you already know. Put ㅆ under it and add 어요. 가요 → 갔어요. 봐요 → 봤어요. 먹어요 → 먹었어요. 해요 → 했어요. 마셔요 → 마셨어요.', '친구를 만났어요 is “I met a friend”. The friend takes 를 because you did the meeting to them, so to speak.'], [['영화 봤어요.', 'I saw a film.'], ['집에서 쉬었어요.', 'I rested at home.']])),
+        note('Making the past', ['Take the 요-form you already know. Put ㅆ under it and add 어요. 가요 → 갔어요. 봐요 → 봤어요. 먹어요 → 먹었어요. 해요 → 했어요. 마셔요 → 마셨어요.', '친구를 만났어요 is “I met a friend”. The friend takes 를 because you did the meeting to them, so to speak.'], [['영화 봤어요.', 'I saw a movie.'], ['집에서 쉬었어요.', 'I rested at home.']])),
       hear('yesterday.3', 'where-did', L('doyun', '오, 어디에서 만났어요?', 'Oh, where did you meet?'), 'What’s his next question?', ['Where you met', 'Who you met', 'When you met']),
       reply('yesterday.4', 'at-past', 'At a café.', say([['카페에서 만났어요.', 'We met at a café.'], ['카페에서요.', 'At a café.']],
         ['(우리)? (집|회사|학교|동네|근처)? (앞|근처)? .*(카페|커피숍|커피집)에서 (친구를)? (만났어요|요|봤어요|만났습니다)'],
@@ -27,7 +27,7 @@ export const scenes: Scene[] = [
         [trap('뭐 먹어요', 'understandable', 'That asks about now. For yesterday: 먹었어요?', '뭐 먹었어요?')], { pieces: ['뭐', '먹었어요'] })),
       hear('yesterday.7', 'did', L('doyun', '라면이요. 세 번이요.', 'Ramyeon. Three times.'), 'What did he have?', ['Ramyeon, three times', 'Three kinds of ramyeon', 'Nothing until three']),
       aside('Later, a colleague shows you her diary app.'),
-      read('yesterday.8', 'did', 'message', L('seoyeon', '토요일에 엄마하고 시장에 갔어요. 과일을 많이 샀어요.', 'On Saturday I went to the market with my mum. We bought lots of fruit.'), 'What did Seoyeon do?', ['Went to the market with her mother', 'Went to the market alone', 'Sold fruit at the market'],
+      read('yesterday.8', 'did', 'message', L('seoyeon', '토요일에 엄마하고 시장에 갔어요. 과일을 많이 샀어요.', 'On Saturday I went to the market with my mom. We bought lots of fruit.'), 'What did Seoyeon do?', ['Went to the market with her mother', 'Went to the market alone', 'Sold fruit at the market'],
         note('하고, 이랑 / 랑', 'Both mean “with” or “and”. 엄마하고, 친구랑, 동생이랑. 랑 is the chattier one.')),
     ],
     media: ['alone', 'reply'],
@@ -65,7 +65,7 @@ export const scenes: Scene[] = [
   {
     id: 'think', part: 'stories', title: 'I see it a little differently', face: '저는 좀 다르게 생각해요.', can: 'Give your opinion, agree and gently disagree', topics: ['people', 'interests', 'ideas'],
     steps: [
-      aside('Late, over tea. The conversation has drifted from films to something bigger.'),
+      aside('Late, over tea. The conversation has drifted from movies to something bigger.'),
       line(L('doyun', '요즘 사람들은 다 너무 바쁜 것 같아요.', 'I feel like everyone’s too busy these days.')),
       hear('think.1', 'opinion-q', L('doyun', '어떻게 생각해요?', 'What do you think?'), 'He turns to you. What does he want?', ['Your opinion', 'Your advice about work', 'Another cup of tea'],
         note('어떻게 생각해요?', '어떻게 is how, 생각해요 is think. English asks “what do you think”, Korean asks how.')),
@@ -101,7 +101,7 @@ export const items: Item[] = [
       get('did-q.g1', L('seoyeon', '주말 잘 보냈어요?', 'Did you have a good weekend?'), 'What’s she asking about?', ['Your weekend', 'Your journey', 'Your health']),
       get('did-q.g2', L('minho', '점심 뭐 먹었어요?', 'What did you have for lunch?'), 'What does he want to know?', ['What you ate at lunch', 'Where you’ll have lunch', 'If you want lunch']),
     ],
-    make: [make('did-q.m1', 'It’s Monday. Ask Jiwoo what she did at the weekend. 주말에.', say([['주말에 뭐 했어요?', 'What did you do at the weekend?']], ['(지우 씨)? (지우 씨는)? 주말(에|은)? (뭐 했어요|잘 보냈어요|뭐 하셨어요|어땠어요|재미있었어요)'], [trap('.*주말에 뭐 해요', 'understandable', 'That’s about weekends in general, or the next one. For the last one: 했어요?', '주말에 뭐 했어요?')]))],
+    make: [make('did-q.m1', 'It’s Monday. Ask Jiwoo what she did on the weekend. 주말에.', say([['주말에 뭐 했어요?', 'What did you do on the weekend?']], ['(지우 씨)? (지우 씨는)? 주말(에|은)? (뭐 했어요|잘 보냈어요|뭐 하셨어요|어땠어요|재미있었어요)'], [trap('.*주말에 뭐 해요', 'understandable', 'That’s about weekends in general, or the next one. For the last one: 했어요?', '주말에 뭐 했어요?')]))],
   },
   {
     id: 'did', scene: 'yesterday', can: 'Say what you did', form: '-았어요 / -었어요', topics: ['home', 'people'],
@@ -111,7 +111,7 @@ export const items: Item[] = [
       get('did.g3', L('doyun', '지갑을 집에 두고 왔어요.', 'I left my wallet at home.'), 'What’s Doyun’s problem?', ['His wallet is at home', 'He lost his keys', 'He’s locked out']),
     ],
     make: [
-      make('did.m1', 'You saw a film. 영화를 보다.', say([['영화 봤어요.', 'I saw a film.'], ['영화를 봤어요.', 'I saw a film.']], ['(어제|저는|주말에)? (친구랑|혼자|집에서)? 영화(를)? (봤어요|봤습니다)'], [trap('.*영화(를)? 봐요', 'understandable', 'He’ll follow. It’s done, so 봤어요.', '영화 봤어요.')]), L('minho', '주말에 뭐 했어요?', 'What did you do at the weekend?')),
+      make('did.m1', 'You saw a movie. 영화를 보다.', say([['영화 봤어요.', 'I saw a movie.'], ['영화를 봤어요.', 'I saw a movie.']], ['(어제|저는|주말에)? (친구랑|혼자|집에서)? 영화(를)? (봤어요|봤습니다)'], [trap('.*영화(를)? 봐요', 'understandable', 'He’ll follow. It’s done, so 봤어요.', '영화 봤어요.')]), L('minho', '주말에 뭐 했어요?', 'What did you do on the weekend?')),
       make('did.m2', 'You cooked at home. 요리하다.', say([['집에서 요리했어요.', 'I cooked at home.']], ['(어제|저는)? (집에서)? (요리(를)? 했어요|요리했어요|저녁(을)? 만들었어요|음식을 만들었어요)'], [trap('.*집에 요리(를)? ?했어요', 'understandable', 'Cooking happens there, so 집에서.', '집에서 요리했어요.')]), L('seoyeon', '어제 뭐 했어요?', 'What did you do yesterday?')),
       make('did.m3', 'Say something you really did yesterday.', say([['집에서 쉬었어요.', 'I rested at home.'], ['친구를 만났어요.', 'I met a friend.'], ['일했어요.', 'I worked.']], [PAST], [trap('.+(가요|해요|봐요|먹어요|만나요|쉬어요|일해요)', 'understandable', 'Clear from the context. Yesterday’s verbs carry ㅆ: 갔어요, 했어요, 먹었어요.', '집에서 쉬었어요.')]), L('doyun', '어제 뭐 했어요?', 'What did you do yesterday?')),
     ],
@@ -132,7 +132,7 @@ export const items: Item[] = [
   {
     id: 'how-q', scene: 'how-was', can: 'Ask how it was', form: '어땠어요?', topics: ['people'],
     get: [get('how-q.g1', L('minho', '오늘 하루 어땠어요?', 'How was your day?'), 'What does he ask about?', ['Your day', 'Your plans', 'Your family'])],
-    make: [make('how-q.m1', 'Seoyeon has just seen a film. Ask how it was.', say([['영화 어땠어요?', 'How was the film?']], ['(서연 씨)? (영화(는)?)? (어땠어요|재미있었어요|재밌었어요|좋았어요|어떠셨어요)'], [trap('영화 어때요', 'understandable', 'Works for a film in general, or an invitation to see one. She’s been, so 어땠어요?', '영화 어땠어요?')]))],
+    make: [make('how-q.m1', 'Seoyeon has just seen a movie. Ask how it was.', say([['영화 어땠어요?', 'How was the movie?']], ['(서연 씨)? (영화(는)?)? (어땠어요|재미있었어요|재밌었어요|좋았어요|어떠셨어요)'], [trap('영화 어때요', 'understandable', 'Works for a movie in general, or an invitation to see one. She’s been, so 어땠어요?', '영화 어땠어요?')]))],
   },
   {
     id: 'was', scene: 'how-was', can: 'Describe how something was', form: '좋았어요, 재미있었어요', topics: ['interests', 'food'],
@@ -169,7 +169,7 @@ export const items: Item[] = [
   {
     id: 'opinion-q', scene: 'think', can: 'Ask what someone thinks', form: '어떻게 생각해요?', topics: ['ideas', 'people'],
     get: [get('opinion-q.g1', L('minho', '이 디자인 어떤 것 같아요?', 'What do you think of this design?'), 'What does he want from you?', ['Your view of the design', 'A new design', 'The name of the designer'])],
-    make: [make('opinion-q.m1', 'Ask Jiwoo what she thinks of the film.', say([['이 영화 어떻게 생각해요?', 'What do you think of this film?']], ['(지우 씨는)? (이)? 영화(를|에 대해|에 대해서|는)? (어떻게 생각해요|어떻게 생각하세요|어떤 것 같아요|어땠어요|어때요)', '(지우 씨는)? 어떻게 생각해요'], [trap('.*뭐 생각해요', 'understandable', 'For an opinion, Korean asks how: 어떻게 생각해요?', '어떻게 생각해요?')]))],
+    make: [make('opinion-q.m1', 'Ask Jiwoo what she thinks of the movie.', say([['이 영화 어떻게 생각해요?', 'What do you think of this movie?']], ['(지우 씨는)? (이)? 영화(를|에 대해|에 대해서|는)? (어떻게 생각해요|어떻게 생각하세요|어떤 것 같아요|어땠어요|어때요)', '(지우 씨는)? 어떻게 생각해요'], [trap('.*뭐 생각해요', 'understandable', 'For an opinion, Korean asks how: 어떻게 생각해요?', '어떻게 생각해요?')]))],
   },
   {
     id: 'agree', scene: 'think', can: 'Agree', form: '맞아요 / 저도 그렇게 생각해요', topics: ['ideas'],

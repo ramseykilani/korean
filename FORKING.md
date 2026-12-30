@@ -1,6 +1,6 @@
 # Adapt this project to another language
 
-The first app teaches Korean from English. This guide is for an agent adapting a separate copy. The current project is at the planning stage. It does not yet ship a runnable engine or a second course.
+The first app teaches Korean from English. This guide is for an agent adapting a separate copy. The app runs and ships one course, Korean from English. It has no second course and no language picker, on purpose: a fork replaces the course and keeps the rest.
 
 ## Prompt for a friend
 
@@ -25,6 +25,36 @@ Reuse interruption-safe drafts, skill-specific evidence, personalized review, co
 
 Try one unfamiliar conversation, a valid alternative, a real misunderstanding, an interrupted answer and an offline restart. Confirm that lookup, audio, typing, exported assistant instructions and saved work all use the intended language. Document what you tested and any remaining Korean assumptions.
 
-## For the original implementer
+## Where things are
 
-Keep course data and language-specific behavior easy to locate. Document their actual paths here once implemented. A small interface for text handling, input, voice selection and answer evaluation is enough. Avoid building a multi-language product or a second course now.
+| Path | What it is | In a fork |
+|---|---|---|
+| `src/core/` | Evidence, spacing, suggestions, conversation runner, saved record | Keep. It knows no Korean |
+| `src/lang/ko/` | Text handling, Hangul typing, pronunciation, verb forms, particles, names, answer checking, lookup | Replace the folder with your language's |
+| `src/course/en-ko/` | Everything taught | Replace the folder |
+| `src/course/en-ko/id.ts` | The course id. Saved evidence, backups and the disk copy are scoped to it | **Change this first**, for example `en-ja` |
+| `src/ui/` | Interface | Keep, then see the list below |
+| `server/llm.ts` | Four prompts and four reply shapes | Rewrite the prompts. They name Korean speech levels and typical errors |
+| `server/speech.ts` | Any OpenAI-style speech service | Change `ko` to your language |
+| `public/audio/en-ko/` | Recorded voices | Make your own. See [docs/AUDIO.md](docs/AUDIO.md) and check a voice model's languages and licence |
+
+### What the interface expects from a language
+
+These names are imported from `src/lang/ko/index.ts`. Keep the names and the interface keeps working:
+
+- **Judging** · `judge(answer, expect, { spoken })` returns a verdict and a reason. `landed()` says whether the meaning got across. `withName()` fits a learner's name into a line.
+- **Reading** · `analyze(word)` and `search(query)` power the margin. `pronounce()` and `romanize()` can return the text unchanged if they make no sense for your language.
+- **Typing** · `Composer`, `LAYOUT` and `LAYOUT_SHIFT` turn keys into Hangul, in `src/ui/input.tsx`. If your learners can already type the language, remove the 한 button and use a plain field.
+- **Turning a question back** · `ASK_BACK` matches “and you?”.
+
+### Korean assumptions left in the interface
+
+- `src/ui/steps.tsx`, `answer.tsx` and `margin.tsx` test for Hangul with `/[가-힣]/` to tell the two languages apart, and split words on spaces. Languages written without spaces need a segmenter in `Ko` (`src/ui/parts.tsx`).
+- `src/ui/main.tsx` loads the Hangul fonts, and `style.css` names them as `--ko`. Right-to-left scripts also need the script layout mirrored.
+- `src/ui/mic.ts` and `audio.ts` ask the browser for `ko-KR`.
+- The landing page, page titles, “I can read Hangul”, the vertical scene titles and the patchwork cloth are Korean. Choose something that belongs to your language.
+- Reading and typing are held back until someone says they can read. For a language in the Latin alphabet, start with `reads: 'yes'` in `src/core/store.ts`.
+
+### Before you call it done
+
+`npm run content` fails if any word in the course has no explanation, any model answer is rejected by its own checker, or any suggested fix wouldn't be accepted. `npm test` includes a check that a record from another course is refused. Both should pass with your course in place, after you replace the Korean cases in `tests/ko.test.ts`, `answers.test.ts` and `own-words.test.ts`.

@@ -17,12 +17,12 @@ const SCRAPS: [number, number, number, number, string, string?, string?, string?
   [0, 11, 4, 3, 'jade1'], [4, 11, 3, 3, 'pers2', '커피', 'coffee', 'letters'], [7, 11, 5, 3, 'r2'], [12, 11, 3, 3, 'grom1'], [15, 12, 5, 2, 'r1'],
 ];
 
-/** Every corner is nudged once, so neighbouring scraps still meet, a little crookedly, like cloth cut by eye. */
+/** Every corner is nudged once, so neighboring scraps still meet, a little crookedly, like cloth cut by eye. */
 const corner = (x: number, y: number) => {
   const h = (n: number) => { const t = Math.sin(x * 127.1 + y * 311.7 + n * 74.7) * 43758.5453; return t - Math.floor(t) - 0.5; };
   return [x * 100 + (x > 0 && x < 24 ? h(1) * 26 : 0), y * 100 + (y > 0 && y < 14 ? h(2) * 26 : 0)];
 };
-const TONE: Record<string, string> = { r0: '#f6f8f3', r1: '#e9efe8', r2: '#dbe6e0', main: '#fbfcf9', jade1: '#cfe5dd', jade2: '#a5cfc4', gard1: '#f9ebba', gard2: '#f2d272', saf1: '#f6cdd3', saf3: '#cf4562', ind2: '#5672b4', ind3: '#27408b', pers2: '#e5a56b', grom1: '#dccde3' };
+const TONE: Record<string, string> = { r0: '#f6f8f3', r1: '#e9efe8', r2: '#dbe6e0', main: '#fbfcf9', jade1: '#cfe5dd', jade2: '#a5cfc4', gard1: '#f9ebba', gard2: '#f2d272', saf1: '#f6cdd3', saf3: '#c8405c', ind2: '#5672b4', ind3: '#27408b', pers2: '#e5a56b', grom1: '#dccde3' };
 const shape = ([x, y, w, h]: (typeof SCRAPS)[number]) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([a, b]) => corner(a, b).map((n) => n.toFixed(1)).join()).join(' ');
 
 export function Landing() {

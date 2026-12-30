@@ -114,14 +114,14 @@ export const LETTER_PARTS: LetterPart[] = [
   {
     id: 'lt-flow', item: 'lt-flow', title: 'How words run together', lead: 'Spelling keeps the parts. Speech smooths them.',
     body: [
-      'If you’ve ever thought a word sounded nothing like it’s written, it was probably one of these. There’s no need to memorise them. Knowing they exist is enough to stop doubting your ears.',
+      'If you’ve ever thought a word sounded nothing like it’s written, it was probably one of these. There’s no need to memorize them. Knowing they exist is enough to stop doubting your ears.',
       'Anywhere in the app you can switch on “as it sounds” to see the spoken version in brackets.',
     ],
     flow: [
       { rule: 'A final consonant hops onto an empty ㅇ.', pairs: [['음악', 'music'], ['먹어요', 'eat'], ['없어요', 'there isn’t']] },
       { rule: 'Before ㄴ or ㅁ, a stopped sound turns nasal.', pairs: [['감사합니다', 'thank you'], ['작년', 'last year'], ['한국말', 'Korean language']] },
       { rule: 'A stop makes the next consonant tense.', pairs: [['학교', 'school'], ['식당', 'restaurant'], ['몇 시', 'what time']] },
-      { rule: 'ㅎ vanishes between vowels, and puffs up its neighbours.', pairs: [['좋아요', 'good'], ['괜찮아요', 'it’s fine'], ['어떻게', 'how'], ['축하해요', 'congratulations']] },
+      { rule: 'ㅎ vanishes between vowels, and puffs up its neighbors.', pairs: [['좋아요', 'good'], ['괜찮아요', 'it’s fine'], ['어떻게', 'how'], ['축하해요', 'congratulations']] },
       { rule: 'ㄴ next to ㄹ gives in and becomes ㄹ.', pairs: [['연락', 'contact'], ['설날', 'Lunar New Year']] },
       { rule: 'ㅌ and ㄷ before 이 soften.', pairs: [['같이', 'together']] },
     ],
@@ -142,7 +142,7 @@ export const letterItems: Item[] = [
     word('lt-cons.1', '카메라', 'camera', 'caramel', 'karaoke'),
     word('lt-cons.2', '라디오', 'radio', 'ladder', 'video'),
     word('lt-cons.3', '버스', 'bus', 'boss', 'bath'),
-    word('lt-cons.4', '피자', 'pizza', 'beer', 'pyjamas'),
+    word('lt-cons.4', '피자', 'pizza', 'beer', 'pajamas'),
     word('lt-cons.5', '아이스크림', 'ice cream', 'eye cream', 'iced coffee'),
   ]),
   item('lt-strong', 'Hear plain, puffed and tense apart', 'ㄱ ㅋ ㄲ', [
@@ -172,7 +172,7 @@ export const letterItems: Item[] = [
   item('lt-flow', 'Match what you hear to how it’s written', '먹어요 [머거요]', [
     sound('lt-flow.1', 'jiwoo', 'Which spelling goes with it?', ['없어요', 'there isn’t'], ['어서요', 'come on, hurry'], ['없었어요', 'there wasn’t']),
     sound('lt-flow.2', 'minho', 'Which spelling goes with it?', ['좋아요', 'good'], ['조용해요', 'it’s quiet'], ['추워요', 'it’s cold']),
-    sound('lt-flow.3', 'seoyeon', 'Which spelling goes with it?', ['같이', 'together'], ['가지', 'aubergine'], ['값이', 'the price']),
+    sound('lt-flow.3', 'seoyeon', 'Which spelling goes with it?', ['같이', 'together'], ['가지', 'eggplant'], ['값이', 'the price']),
   ]),
 ];
 

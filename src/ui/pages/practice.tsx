@@ -25,7 +25,7 @@ export function Practice() {
     <main class="page practice">
       <div class="strip"><Cloth name="practice" w={120} h={900} size={62} bold={0.42} /></div>
       <div class="script">
-        <header><h1>Go over a few things</h1><div class="chips" role="group" aria-label="Practise by">{FOCUS.map(([f, label]) => <button key={f} class="chip" aria-pressed={focus === f} onClick={() => { setFocus(f); setDone(false); }}>{label}</button>)}</div></header>
+        <header><h1>Go over a few things</h1><div class="chips" role="group" aria-label="Practice by">{FOCUS.map(([f, label]) => <button key={f} class="chip" aria-pressed={focus === f} onClick={() => { setFocus(f); setDone(false); }}>{label}</button>)}</div></header>
         {task ? (
           <div class="now" key={`${n}${focus}`}>
             <p class="reason">{task.why}</p>

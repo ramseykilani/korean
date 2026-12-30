@@ -62,4 +62,9 @@ function App() {
   );
 }
 
-void boot().then(() => { document.documentElement.dataset.theme = learner().prefs.theme; render(<App />, document.getElementById('app')!); });
+/** A short wait for the two typefaces, so nothing shifts under someone's hand. Slow connections carry on without. */
+const faces = Promise.race([
+  Promise.all([document.fonts.load('500 40px "Hahmlet Variable"', 'Be 안'), document.fonts.load('500 17px "IBM Plex Sans KR"', 'Start'), document.fonts.load('400 17px "IBM Plex Sans KR"', 'Hear')]).catch(() => {}),
+  new Promise((r) => setTimeout(r, 900)),
+]);
+void Promise.all([boot(), faces]).then(() => { document.documentElement.dataset.theme = learner().prefs.theme; render(<App />, document.getElementById('app')!); });

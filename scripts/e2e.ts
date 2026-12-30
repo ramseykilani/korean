@@ -111,12 +111,12 @@ test('same answer, with and without help, leads to different practice', async ({
   const run = async (help: boolean) => {
     const q = await c.newPage(); await q.goto(url);
     await q.evaluate(([k, l]: any) => localStorage.setItem(k, l), [KEY, JSON.stringify(reader({ current: 'coffee', scenes: { coffee: { at: 2, log: [], touched: 1 } } }))]);
-    await q.goto(`${url}#/scene/coffee`); await q.reload(); await q.waitForSelector('.hangul-field input');
+    await q.reload(); await q.goto(`${url}#/scene/coffee`); await q.waitForSelector('.hangul-field input');
     if (help) await q.click('text=Show me a way');
     await q.fill('.hangul-field input', '커피 하나 주세요'); await q.keyboard.press('Enter'); await q.waitForSelector('.said.mine');
     // One day later.
     await q.evaluate(([k, d]: any) => { const l = JSON.parse(localStorage.getItem(k)!); for (const r of Object.values<any>(l.evidence)) for (const e of Object.values<any>(r)) e.at -= d; localStorage.setItem(k, JSON.stringify(l)); }, [KEY, DAY]);
-    await q.goto(`${url}#/practice`); await q.reload(); await q.click('.chip:has-text("Writing")'); await q.waitForTimeout(200);
+    await q.reload(); await q.goto(`${url}#/practice`); await q.click('.chip:has-text("Writing")'); await q.waitForTimeout(200);
     const text = await q.locator('.now').innerText(); await q.close(); return text;
   };
   const alone = await run(false), helped = await run(true);

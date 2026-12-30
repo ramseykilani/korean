@@ -21,9 +21,9 @@ export function Elsewhere() {
           : <p>You don’t need permission to start. 안녕하세요 when you walk in and 감사합니다 when you leave will be noticed anywhere Korean is spoken.</p>}
         <h3>If it goes too fast</h3>
         <ul class="models">{[['네?', 'Sorry?'], ['다시 한번 말씀해 주세요.', 'Please say that again.'], ['천천히 말씀해 주세요.', 'Please speak slowly.'], ['아직 한국어를 잘 못해요.', 'My Korean isn’t good yet.']].map(([ko, en]) => <li key={ko}><Play text={ko} who="you" /><div><Ko line={{ who: 'you', ko, en }} /><span class="en">{en}</span></div></li>)}</ul>
-        <p class="hint">To find people: search for “Korean language exchange” and your city, or ask at a Korean cultural centre, a university Korean society or a Korean church café. People there expect beginners.</p>
+        <p class="hint">To find people: search for “Korean language exchange” and your city, or ask at a Korean cultural center, a university Korean society or a Korean church café. People there expect beginners.</p>
       </div></section>
-      <section class="split"><header><h2>Things to watch</h2><p>Chosen for what they’re about. Nobody has checked every line. A few words you recognise is a good evening.</p></header>
+      <section class="split"><header><h2>Things to watch</h2><p>Chosen for what they’re about. Nobody has checked every line. A few words you recognize is a good evening.</p></header>
         <div class="media">{media.map((m) => <article key={m.id}><p class="over">{LEVEL[m.level]}</p><h3><a href={m.search} target="_blank" rel="noreferrer">{m.title}</a></h3><p class="ko" lang="ko">{m.own}</p><p>{m.what} {m.why}</p><p class="listen"><Play text={m.listen[0]} who="jiwoo" /><span><span class="ko">{m.listen[0]}</span> <span class="en">{m.listen[1]}</span></span></p>{m.after.some((x) => l.scenes[x]?.finished) && <p class="hint">Goes with “{sceneById(m.after.find((x) => l.scenes[x]?.finished)!)!.title}”.</p>}</article>)}</div>
       </section>
       <section class="split"><header><h2>In an assistant you already use</h2><p>A short note for Gemini, ChatGPT, Claude or another assistant, so a little Korean turns up while you’re asking about dinner.</p></header><Note /></section>

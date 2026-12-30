@@ -27,7 +27,7 @@ export const FRAMES: Frame[] = [
   F('talk', 'I want to talk about …', /^(?:i(?:'d| would) (?:like|love) to|i want to|i wanna|let'?s|can we|could we) (?:talk|chat|discuss)(?: about)? (.+)$/, (n) => `${n}에 대해 이야기하고 싶어요.`, (e) => `I want to talk about ${e}.`, ['ideas', 'interests', 'food'], '…에 대해 is “about”. It works with any noun.'),
   F('interest', 'I’m interested in …', /^(?:i(?:'m| am)) (?:really |very |quite )?(?:interested in|into|curious about|fascinated by) (.+)$/, (n) => `저는 ${n}에 관심이 있어요.`, (e) => `I’m interested in ${e}.`, ['ideas', 'interests'], '관심 is interest: “I have interest in …”.'),
   F('dislike', 'I don’t really like …', /^i (?:don'?t|do not) (?:really |particularly )?(?:like|enjoy) (.+)$/, (n) => `${attach(n, '은/는')} 별로 안 좋아해요.`, (e) => `I don’t really like ${e}.`, ['food', 'interests'], '별로 안 is “not particularly”. It’s gentler than 싫어해요.'),
-  F('favourite', 'My favourite thing is …', /^my favou?rite (?:\w+ )?is (.+)$/, (n) => `저는 ${attach(n, '을/를')} 제일 좋아해요.`, (e) => `I like ${e} best.`, ['food', 'interests', 'ideas'], '제일 is “the most”.'),
+  F('favorite', 'My favorite thing is …', /^my favou?rite (?:\w+ )?is (.+)$/, (n) => `저는 ${attach(n, '을/를')} 제일 좋아해요.`, (e) => `I like ${e} best.`, ['food', 'interests', 'ideas'], '제일 is “the most”.'),
   F('like', 'I like …', /^i (?:really |also |just )*(?:like|love|enjoy|adore) (.+)$/, (n) => `저는 ${attach(n, '을/를')} 좋아해요.`, (e) => `I like ${e}.`, ['interests', 'food', 'ideas']),
   F('youlike', 'Do you like …?', /^do you (?:like|enjoy) (.+)$/, (n) => `${n} 좋아해요?`, (e) => `Do you like ${e}?`, ['interests', 'food'], 'To someone older, or a customer: 좋아하세요?'),
   F('learning', 'I’m learning …', /^i(?:'m| am) (?:learning|studying) (.+)$/, (n) => `저는 ${attach(n, '을/를')} 배우고 있어요.`, (e) => `I’m learning ${e}.`, ['interests', 'ideas'], '-고 있어요 is “in the middle of doing”.'),
@@ -132,7 +132,7 @@ export const VERB_FRAMES = [
 /** Match without caring about capitals, but keep the writer’s own in what we show back. */
 const fit = (q: string, re: RegExp) => q.match(new RegExp(re.source, 'i'));
 
-/** Best attempt at an English idea. Null when nothing fits: the app then shows near neighbours instead of guessing. */
+/** Best attempt at an English idea. Null when nothing fits: the app then shows near neighbors instead of guessing. */
 export function fromIdea(idea: string): Built | null {
   const q = clean(idea);
   if (!q || hasHangul(q)) return null;
@@ -146,7 +146,7 @@ export function fromIdea(idea: string): Built | null {
   const me = fit(q, /^i(?:'m| am| was| feel| felt) (?:really |very |so |quite |a bit |a little )?(\w+)$/);
   const mood = me && verbFor(me[1], 'a');
   if (mood) return { ko: `${form(mood, /was|felt/i.test(q) ? 'past' : 'polite')}.`, en: idea.trim(), frame: 'is' };
-  // "I think films are important" / "Philosophy is difficult"
+  // "I think movies are important" / "Philosophy is difficult"
   const adj = fit(q, /^(?:(i think|i feel like|i feel) (?:that )?)?(.+?) (?:is|are|was|were) (?:really |very |so |quite |a bit |a little )?([\w ]+)$/);
   if (adj && !/^(?:what|where|who|how|when|why|my favou?rite.*|there|is|are|do)$/i.test(adj[2])) {
     const a = verbFor(adj[3], 'a'), nounEn = strip(adj[2]), noun = nounFor(nounEn) ?? (/^(it|this|that)$/i.test(adj[2]) ? { ko: '', en: '' } : null);

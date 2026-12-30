@@ -1,6 +1,6 @@
 /* Ramie, ink and plant dyes. Colour belongs to the cloth; the page around it stays quiet. */
 :root {
-  --paper: #eef2ed; --sheet: #f8faf6; --ink: #17233b; --soft: #4a5870; --faint: #6b788c; --line: #ccd6d0; --line-2: #b3c1ba;
+  --paper: #eef2ed; --sheet: #f8faf6; --ink: #17233b; --soft: #4a5870; --faint: #5c697e; --line: #ccd6d0; --line-2: #b3c1ba;
   --indigo: #27408b; --indigo-deep: #1b2f6b; --on-indigo: #fbfcfa; --mine: #27408b; --wash: #e2e9ee;
   --jade: #a5cfc4; --gard: #f2d272; --saf: #c23a58; --warn-wash: #f9ebd0; --warn-line: #dcb468;
   --seam: rgb(38 52 84 / .13); --stitch: rgb(255 255 255 / .75);
@@ -56,7 +56,7 @@ input[type='radio'], input[type='checkbox'] { accent-color: var(--indigo); width
 .cloth { display: block; }
 .seam polygon { fill: none; stroke: var(--seam); stroke-width: 5; stroke-linejoin: round; } .stitch polygon { fill: none; stroke: var(--stitch); stroke-width: .8; stroke-dasharray: 3 2.4; }
 [data-theme='dark'] .cloth { filter: brightness(.82) saturate(.95); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .cloth { filter: brightness(.82) saturate(.95); } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .mic.on { color: #17233b; } :root:not([data-theme='light']) .cloth { filter: brightness(.82) saturate(.95); } }
 
 /* frame */
 .top { display: grid; grid-template-columns: auto 1fr 21rem; align-items: center; gap: 2.2rem; padding: 0 2.2rem; height: 4.2rem; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--paper); z-index: 5; }
