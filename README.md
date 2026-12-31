@@ -8,6 +8,10 @@ The app guides you through one exchange at a time. When it’s your turn, **Spea
 
 Missed a turn? Open **Earlier lines → Practise this reply**. At the end of a lesson, look under **Review the conversation**. Your place stays saved.
 
+When a phrase is familiar, the app may bring it back in a different situation. **Show me a way** gives you an example. The app remembers the help you used. You can correct listening, reading, speaking and writing separately in **Menu → Progress and settings**.
+
+Have something else in mind? Open **What else are you curious about?** on Home. Start with a sentence you’d like to say, find something to watch or copy a short note for your usual AI chats.
+
 ## Run it
 
 You need [Node.js](https://nodejs.org) 22.18 or newer.
@@ -94,7 +98,7 @@ npm run dev
 
 ### First-use feedback · 31 December 2026
 
-[What changed and how to check future lessons](docs/FIRST-USE.md)
+[How the app should teach](docs/FIRST-USE.md) · [Whole-app review against the original intention](docs/INTENT-REVIEW.md)
 
 - [Listening without context and random guesses](sources/06-guessing.txt)
 - [Names, reading support and too many choices](sources/07-first-use.txt)

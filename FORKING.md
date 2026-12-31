@@ -52,8 +52,9 @@ These names are imported from `src/lang/ko/index.ts`. Keep the names and the int
 - `src/ui/steps.tsx`, `answer.tsx` and `margin.tsx` test for Hangul with `/[가-힣]/` to tell the two languages apart, and split words on spaces. Languages written without spaces need a segmenter in `Ko` (`src/ui/parts.tsx`).
 - `src/ui/main.tsx` loads the Hangul fonts, and `style.css` names them as `--ko`. Right-to-left scripts also need the script layout mirrored.
 - `src/ui/mic.ts` and `audio.ts` ask the browser for `ko-KR`.
-- The landing page, page titles, “I can read Hangul”, the vertical scene titles and the patchwork cloth are Korean. Choose something that belongs to your language.
-- Reading and typing are held back until someone says they can read. For a language in the Latin alphabet, start with `reads: 'yes'` in `src/core/store.ts`.
+- The landing page, page titles, Hangul sound comparisons and patchwork cloth belong to this course. Choose something that belongs to your language.
+- Reading support adapts in `src/core/support.ts`. The old `reads` and `roman` settings survive in older profiles. They no longer determine the lesson. Decide what counts as independent reading for the new script and teach its sound contrasts before asking anyone to distinguish them.
+- Replace the course’s `guides.ts`, `practice-guides.ts`, `responses.ts`, `personal.ts`, `exchanges.ts` and `bridges.ts`. These connect the actual words to the example, appropriate replies, saved phrases, a later use and a real-world suggestion. Keep the behavior described in the [whole-app review](docs/INTENT-REVIEW.md). Adapt the course ID in the audio coverage check along with the recordings.
 
 ### Before you call it done
 

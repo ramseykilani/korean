@@ -1,10 +1,12 @@
 # Build plan
 
-The [first-use review](docs/FIRST-USE.md) updates this plan after the owner's first walkthrough. Apply it to new and existing lessons. Teach unfamiliar Korean before any recognition question, infer reading support during ordinary use and offer one clear next step. Keep earlier plans as background wherever they differ.
+The [first-use review](docs/FIRST-USE.md) and [whole-app review](docs/INTENT-REVIEW.md) update this plan after the owner's walkthroughs. Apply them to new and existing lessons, review, the alphabet and conversations. Teach unfamiliar Korean before any recognition question, infer reading support during ordinary use and offer one clear next step. Keep earlier plans as background wherever they differ.
 
 ## Guide the learner and lead with speech
 
 The learner chooses what interests them, how long to stay and when to pause. The app chooses the next exercise. Never ask a beginner whether they need extra practice. Put the situation, the phrase and what to do with it in one reading order. Introduce one change at a time.
+
+Check the path someone gets by taking the main action all the way through. After guided use, make room for an unaided reply in another situation. Keep the example available. Save the question and any help the learner asked for when they pause. A completion, a displayed answer or an opened link cannot stand in for using the language. Match the next suggestion to what the person actually tried.
 
 On desktop, assume the learner can speak. **Speak with mic** is the primary action on reply turns. Only a deliberate click or keyboard activation starts the mic. Never present a general “Continue” that accepts an example or skips a speaking turn. Put typing and skipping behind **Without a mic**, and reveal them automatically when recording is unavailable. Respect an unfinished draft and an explicitly chosen writing exercise. A learner who passes on a reply can practise it later without losing their place.
 

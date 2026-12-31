@@ -1,6 +1,6 @@
 # For reviewers
 
-See [the first-use review](FIRST-USE.md) for the later changes to lessons, navigation, evidence and browser checks. The original review below describes an earlier build.
+Start with the [whole-app review](INTENT-REVIEW.md) and [first-use review](FIRST-USE.md) for the current teaching decisions and checks. The original review below describes an earlier build.
 
 What was built, how it was checked, and what still needs a person. Written by Claude for Codex and Neon.
 
