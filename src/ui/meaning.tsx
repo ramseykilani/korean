@@ -17,6 +17,7 @@ import { NoteButton } from './note.tsx';
 export interface CatchProps {
   id: string; item?: string; skill: 'hear' | 'read'; line: Line; ask: string;
   choices: Choice[]; look?: string; note?: Note; lesson?: boolean; resume?: string; onTry?: (id: string) => void;
+  newForm?: boolean;
   onDone: (log: Omit<TurnLog, 'step'>) => void;
 }
 type Listening = 'playing' | 'ready' | 'blocked' | 'none';
@@ -78,12 +79,12 @@ export function Catch(props: CatchProps) {
   // detour. Reassess that choice. New saves identify the actual recording.
   const [mode, setMode] = useState(() => {
     if (lesson && cue && props.resume === cue.id) return 'transfer';
-    return teachFirst(learner(), item, skill, !!lesson) ? 'learn' : 'check';
+    return props.newForm || teachFirst(learner(), item, skill, !!lesson) ? 'learn' : lesson ? 'familiar' : 'check';
   });
   // Always hear the character's actual line in context. Choose a comparison
   // only when there is evidence to build on, with one action in either case.
   const [vary] = useState(() => !!(lesson && cue && item && varyListening(learner(), item, cue.id)));
-  if (mode === 'learn') return <Introduction {...props} comparison={vary && cue ? () => {
+  if (mode === 'learn' || mode === 'familiar') return <Introduction {...props} familiar={mode === 'familiar'} comparison={vary && cue ? () => {
     props.onTry?.(cue.id); setMode('transfer');
   } : undefined} />;
   if (mode === 'transfer' && cue) return <Check key={cue.id} id={cue.id} item={item} line={cue.line} skill="hear"
@@ -102,19 +103,18 @@ export function ListenLine({ item, line, id, read = false, focus }: { item?: str
   </div>;
 }
 
-function Introduction({ id, item, skill, line, note, onDone, comparison }: CatchProps & { comparison?: () => void }) {
+function Introduction({ id, item, skill, line, note, onDone, comparison, familiar }: CatchProps & { comparison?: () => void; familiar?: boolean }) {
   const [done, setDone] = useState(false);
   const advance = () => {
     if (done) return;
-    stop(); encounter(item);
+    stop(); encounter(item, id);
     setDone(true);
     if (comparison) comparison(); else onDone({});
   };
   return <section class="lesson-line teaching">
     {id === 'hello.3' ? <p class="speaker">She tells you her name.</p> : <Speaker line={line} />}
     <ListenLine line={line} item={item} id={id} read={skill === 'read'} />
-    <Notice id={id} />
-    {!guides[id] && <p class="hint">Try saying it once while looking at the words.</p>}
+    {!familiar && <Notice id={id} />}
     {!done && <div class="ways forward">
       <button type="button" class="btn" onClick={advance}>{comparison ? 'Listen for a change' : 'Next line'} <Icon name="next" /></button>
       <NoteButton note={note} />
@@ -156,7 +156,7 @@ function Check({ id, item, skill, line, ask, choices, look, note, hint, focus, l
     const result = choiceObservation({ item, skill, cue: id, correct: selected ? !!selected.right : undefined,
       help: answer.help, heard: answer.heard, guessed: guess });
     if (result) noteDown(result, `${skill}-tap`, answer.ms);
-    else encounter(item);
+    else encounter(item, id);
     setDone(true);
     onDone({ how: 'tap' });
   };

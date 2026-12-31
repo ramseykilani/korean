@@ -22,7 +22,7 @@ export function closingTurn(l: Learner, scene: Scene, exchanges: Exchange[], now
   const place = l.scenes[scene.id];
   if (!place) return;
   const candidates = exchanges.flatMap(x => {
-    if (x.scene !== scene.id || x.step >= scene.steps.length - 1) return [];
+    if (x.scene !== scene.id || x.step >= scene.steps.length - 2) return [];
     const log = place.log.find(g => g.step === x.step);
     if (!attempted(log)) return [];
     const e = l.evidence[x.reply.item]?.[log.how];

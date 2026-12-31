@@ -43,6 +43,29 @@
 .review-options summary { cursor:pointer; width:fit-content }
 .review-options .chips { margin-top:.6rem }
 .practice .now { margin-top:0 }
+.talk .active-turn .said { grid-template-columns:minmax(0, 1fr) auto; gap:.5rem 1rem; padding:0 }
+.talk .active-turn .said .who { grid-column:1/-1; padding-top:0; margin:0 }
+.talk .active-turn .ack { color:var(--soft); margin-bottom:1rem }
+.talk .active-turn .said .again { opacity:1 }
+.talk .active-turn .hint { margin:.4rem 0 0 }
+.talk .active-turn .reveal { margin:.5rem 0 }
+.talk .active-turn .en { font-size:1.03rem; margin:.3rem 0 0 }
+.talk .reply .asked { margin:.9rem 0 }
+.talk .answer > .models li { padding:.85rem 0 }
+.talk .answer > .models .ko-line > .ko { font-size:1.76rem }
+.talk .carry { margin-top:.6rem; color:var(--ink) }
+.talk .carry .models { width:100% }
+.other-replies, .talk-options { font-size:.94rem; margin-top:1rem; color:var(--soft) }
+.other-replies summary, .talk .earlier summary { width:fit-content; cursor:pointer }
+.other-replies[open] > summary { margin-bottom:.85rem }
+.talk .earlier { margin-top:1.5rem }
+.talk .talk-options { gap:1.25rem }
+@media(max-height:760px) {
+  .body.wide .page:is(.lesson,.practice) { padding-top:1.3rem }
+  .page.lesson .setting { margin-bottom:1.1rem; padding-bottom:.75rem }
+  .page.lesson .reply > .asked { margin:.55rem 0 }
+  .return-turn > .reply { padding-top:.6rem }
+}
 .current:focus, .rehearse:focus { outline:0 }
 .situation { color:var(--soft); font-size:1.07rem; line-height:1.5; margin-bottom:1rem }
 .situation + .reply { padding-top:0 }

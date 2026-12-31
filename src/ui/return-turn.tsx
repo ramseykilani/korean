@@ -12,8 +12,9 @@ import { Reply } from './steps.tsx';
  * prompt is fixed for this visit, even if a hint or an answer changes evidence. */
 export function ReturnExchange({ exchange: x, turn, done }: { exchange: Exchange; turn: ReturnTurn; done: () => void }) {
   const read = turn.channel === 'read', cue = x.prompt;
-  const { audio, listen, heard } = useListen(cue?.line ?? x.reply.expect.models[0], read || !cue);
+  const { audio, listen, heard, watch } = useListen(cue?.line ?? x.reply.expect.models[0], read || !cue);
   const [shown, setShown] = useState(false);
+  const [example, setExample] = useState(false);
   const recording = useCapture(), margin = useMarginOpen();
   const helped = useRef(false), beganAlone = useRef(false), finished = useRef(false);
   const visible = shown || audio === 'none';
@@ -28,7 +29,10 @@ export function ReturnExchange({ exchange: x, turn, done }: { exchange: Exchange
   };
   return <section class="return-turn" aria-label="Answer in a new situation">
     <p class="situation">{x.situation}</p>
-    {cue && <div class="invitation">
+    {cue && example && <div class="prompt-line recap">
+      <Play text={cue.line.ko} who={cue.line.who} /><span>{cue.line.en}</span>
+    </div>}
+    {cue && !example && <div class="invitation">
       {(read || visible) && <Ko line={cue.line} item={cue.item} help={visible} guide />}
       {visible && <p class="translation">{cue.line.en}</p>}
       {read ? visible && <Play text={cue.line.ko} who={cue.line.who} label="Hear it" /> :
@@ -38,8 +42,11 @@ export function ReturnExchange({ exchange: x, turn, done }: { exchange: Exchange
     <Reply {...x.reply} id={`return:${x.reply.id}`} guideId={x.reply.id} repeat after={cue?.line}
       ask={!cue ? 'Say it in Korean.' : visible ? x.reply.ask : read ? 'Reply to this message in Korean.' : 'Listen, then answer in Korean.'}
       sample={learner().scenes[x.scene]?.sample}
-      onStart={() => { beganAlone.current = !visible && !margin && (read || heard.current); }}
-      onHelp={() => { helped.current = true; setShown(true); }}
+      onStart={() => {
+        beganAlone.current = !visible && !margin && (!cue || read || heard.current);
+        return beganAlone.current && !helped.current ? watch.current.read() : null;
+      }}
+      onHelp={() => { helped.current = true; setShown(true); setExample(true); }}
       onDone={(_, attempt) => finish(attempt)} onSkip={() => finish()} />
   </section>;
 }

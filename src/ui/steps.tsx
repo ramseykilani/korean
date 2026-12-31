@@ -11,7 +11,7 @@ import { playKey, stop, useCapture, usePlaying } from './audio.ts';
 import { checkAnswer } from './live.ts';
 import { Answer, PlayBack, type How } from './answer.tsx';
 import { Ko, mixed, Play } from './parts.tsx';
-import { Mixed } from './margin.tsx';
+import { Mixed, useMarginOpen } from './margin.tsx';
 import { NoteButton } from './note.tsx';
 import { ListenLine } from './meaning.tsx';
 import { lastCoda, romanize } from '../lang/ko/index.ts';
@@ -45,28 +45,36 @@ interface ReplyProps {
   repeat?: boolean; focus?: boolean; echo?: Line; rehearsal?: boolean;
   onDone: (log: Omit<TurnLog, 'step'>, attempt?: Observation) => void; onSkip?: () => void;
   onHelp?: () => void;
-  onStart?: () => void;
+  onStart?: () => number | null;
+  consulted?: boolean; demonstrate?: boolean;
   guideId?: string;
 }
 type Phase = { at: 'open' } | { at: 'checking'; text: string } | { at: 'heard' | 'retry' | 'advice' | 'unsure'; text: string; how: How; j: Judgement } | { at: 'voice'; url: string | null };
 
-export function Reply({ id, item, ask, expect: raw, after, note, only, focus, repeat, echo, rehearsal, sample, onBorrow, onDone, onSkip, onHelp, onStart, guideId = id }: ReplyProps) {
+export function Reply({ id, item, ask, expect: raw, after, note, only, focus, repeat, echo, rehearsal, sample, onBorrow, onDone, onSkip, onHelp, onStart, consulted, demonstrate, guideId = id }: ReplyProps) {
   const l = useLearner(), st = useStatus(), recording = useCapture();
   const [name, setName] = useState(l.prefs.name || sample?.ko || '');
   const [display, setDisplay] = useState(l.prefs.name ? l.prefs.displayName : sample?.en);
   const expect = useMemo(() => withName(raw, name || undefined, display), [raw, name, display]);
-  const [shown, setShown] = useState(() => !!echo || !!rehearsal || (showReply(l, item, only, repeat) && !l.drafts[id])), [help, setHelp] = useState<Help>(shown || l.drafts[id] ? 'text' : 'none'), [pieces, setPieces] = useState<string[] | null>(null);
+  const [shown, setShown] = useState(() => !!echo || !!rehearsal || ((demonstrate ?? showReply(l, item, only, repeat)) && !l.drafts[id])), [help, setHelp] = useState<Help>(shown || l.drafts[id] ? 'text' : 'none'), [pieces, setPieces] = useState<string[] | null>(null);
   const [phase, setPhase] = useState<Phase>({ at: 'open' });
   const [returnToTyping, setReturnToTyping] = useState(false);
   const watch = useRef(new Stopwatch()), ms = useRef<number | null>(null), missed = useRef(false), started = useRef(false);
   const needName = raw.slot === 'name' && (!validName(name) || missingName(expect.models[0].ko));
   const mounted = useRef(true);
   useEffect(() => () => { mounted.current = false; }, []);
-  useEffect(() => { watch.current.start(document); return () => watch.current.interrupt(); }, [id]);
-  const first = () => { if (!started.current) { onStart?.(); started.current = true; ms.current = watch.current.read(); } };
+  const margin = useMarginOpen();
+  useEffect(() => { if (!onStart) watch.current.start(document); return () => watch.current.interrupt(); }, [id]);
+  useEffect(() => {
+    if ((margin || consulted) && phase.at === 'open') {
+      watch.current.interrupt(); ms.current = null;
+      if (help === 'none') setHelp('hint');
+    }
+  }, [margin, consulted]);
+  const first = () => { if (!started.current) { started.current = true; ms.current = onStart ? onStart() : watch.current.read(); } };
 
   const settle = (text: string, how: How, j: Judgement, h: Help = help) => {
-    if (echo && !rehearsal) encounter(item);
+    if (shown && !rehearsal) encounter(item, guideId);
     const attempt: Observation | undefined = item ? { item, skill: how, cue: id, ok: true, help: missed.current && h === 'none' ? 'hint' : h, open: true, verdict: j.verdict, by: j.by } : undefined;
     if (attempt) noteDown(attempt, `make-${how}`, ms.current);
     const en = expect.models.find((m) => m.ko.replace(/[^가-힣]/g, '') === text.replace(/[^가-힣]/g, ''))?.en ?? '';
@@ -97,7 +105,7 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
     stop();
     if (!shown) { onSkip?.(); return; }
     const model = expect.models[0];
-    encounter(item);
+    encounter(item, guideId);
     onDone({ ko: model.ko, en: model.en, how: 'tap' });
   };
   const mineLine = (text: string): Line => ({ who: 'you', ko: text, en: '' });

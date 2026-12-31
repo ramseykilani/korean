@@ -9,6 +9,17 @@ import type { Expect } from '../src/core/types.ts';
 const step = (id: string): Expect => { const s = sceneById(id.split('.')[0])!.steps.find((x) => 'id' in x && x.id === id)!; if (s.kind !== 'reply') throw Error(id); return s.expect; };
 const cue = (item: string, id: string) => itemById(item)!.make.find((m) => m.id === `${item}.${id}`)!.expect;
 
+describe('A personal answer in context', () => {
+  const interest = { models:[{ko:'저는 철학에 관심이 있어요.',en:'I’m interested in philosophy.'}] };
+  it.each(['철학에 관심이 있어요.', '전 철학에 관심이 있어요', '저는 철학에 관심이 있어요'])('accepts %s', answer => {
+    expect(judge(answer, interest).verdict).toBe('fine');
+    expect(judge(answer, interest, { spoken:true }).verdict).toBe('fine');
+  });
+  it.each(['철학에 관심이 없어요.', '저는 요리에 관심이 있어요.', '철학에'])('does not silently accept %s', answer => {
+    expect(landed(judge(answer, interest))).toBe(false);
+  });
+});
+
 describe('“여기서 드시고 가세요?”', () => {
   const stay = step('here.2'), go = step('here.4');
   it.each([

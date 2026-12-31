@@ -53,7 +53,11 @@ export function judge(answer: string, expect: Expect, { spoken = false }: JudgeO
   };
   if (!hasHangul(text)) return { verdict: 'unsure', by, why: 'That isn’t in Hangul yet. The keyboard button under the box lets you type Korean on any keyboard.' };
   const forms = variants(text);
-  const exact = [...expect.models.map((m) => bare(m.ko))];
+  // A personal example often includes “저는” (as for me). In a reply the
+  // speaker is already clear. Only remove that explicit first-person topic,
+  // never the first word in general or the negative in a longer sentence.
+  const exact = expect.models.flatMap(m => /^저는\s+\S{2}/u.test(m.ko)
+    ? [bare(m.ko), bare(m.ko.replace(/^저는\s+/u, ''))] : [bare(m.ko)]);
   if (forms.some((f) => exact.includes(f))) return { verdict: 'fine', by };
 
   for (const t of expect.traps ?? []) {

@@ -77,8 +77,9 @@ export function skillsOf(i: Item): Skill[] {
 export const met = (l: Learner, item: string) => l.introductions?.[item] != null || (!!l.evidence[item] && Object.keys(l.evidence[item]).length > 0);
 
 /** Exposure makes an item available to revisit, never evidence of reading or speaking. */
-export const introduce = (l: Learner, item: string, at = Date.now()): Learner =>
-  ({ ...l, updated: at, introductions: { ...l.introductions, [item]: at } });
+export const introduce = (l: Learner, item: string, at = Date.now(), cue?: string): Learner =>
+  ({ ...l, updated: at, introductions: { ...l.introductions, [item]: at },
+    ...(cue && !item.startsWith('mine:') ? { forms: { ...l.forms, [cue]: at } } : {}) });
 
 export function record(l: Learner, o: Observation, now = Date.now()): Learner {
   const before = l.evidence[o.item] ?? {};

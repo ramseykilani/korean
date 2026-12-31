@@ -41,7 +41,7 @@ export function pickTask(l: Learner, items: Item[], o: PickOptions = {}): Task |
   const tryReading = Object.keys(l.introductions ?? {}).length >= 3;
   for (const item of inPlay(l, items)) {
     const back = recent.findIndex((r) => r.item === item.id);
-    if (back >= 0 && back < 3) continue;
+    if (back >= 0 && (!o.extra || back < 3)) continue;
     for (const skill of skillsOf(item)) {
       if (focus !== 'mix' && skill !== focus) continue;
       const familiar = l.introductions?.[item.id] != null;
@@ -92,9 +92,19 @@ export function pickTask(l: Learner, items: Item[], o: PickOptions = {}): Task |
     const result = evidenceFor(l, item.id, skill);
     const simple = item.get.filter((cue) => cue.starter && (skill === 'read' || !cue.look));
     const useSimple = simple.length > 0 && (!result?.solo || result.last === 'missed');
-    return { kind: 'get', item, skill, why, cue: freshCue(useSimple ? simple : item.get, l, item.id, recent, rnd, skill === 'read') };
+    return { kind: 'get', item, skill, why, cue: reviewCue(useSimple ? simple : item.get, l, item.id, skill, recent, rnd) };
   }
-  return { kind: 'make', item, skill, why, cue: freshCue(item.make, l, item.id, recent, rnd) };
+  return { kind: 'make', item, skill, why, cue: reviewCue(item.make, l, item.id, skill, recent, rnd) };
+}
+
+/** First return to an example we actually taught. After they handle it,
+ * change the setting. A hearing check never uses a sign or written message. */
+function reviewCue<T extends { id: string; look?: string }>(cues: T[], l: Learner, item: string, skill: Skill, recent: {cue: string}[], rnd: () => number) {
+  const pool = skill === 'hear' && cues.some(c => !c.look) ? cues.filter(c => !c.look) : cues;
+  const e = evidenceFor(l, item, skill);
+  const known = pool.filter(c => l.forms?.[c.id] != null);
+  if (e?.last !== 'solo' && known.length) return freshCue(known, l, item, recent, rnd, skill === 'read');
+  return freshCue(pool, l, item, recent, rnd, skill === 'read');
 }
 
 /** Prefer a version never seen, then the one seen longest ago. */
@@ -115,8 +125,8 @@ export function reason(l: Learner, item: Item, skill: Skill, now: number): strin
     return other ? `You’ve managed this ${SKILL_WORD[other]}. This tries it ${SKILL_WORD[skill]}.` : `You’ve met this, but not yet ${SKILL_WORD[skill]}.`;
   }
   if (e.said === 'more') return 'You asked to see more of this.';
-  if (e.last === 'missed') return `This slipped last time ${SKILL_WORD[skill]}. Here it is in a different setting.`;
-  if (e.last === 'helped') return `You had some help with this last time. See how it goes alone.`;
+  if (e.last === 'missed') return `Let’s take another look at this one.`;
+  if (e.last === 'helped') return `You had some help with this last time.`;
   const days = (now - e.at) / DAY;
   return days >= 1.5 ? `It’s been ${days < 14 ? `${Math.round(days)} days` : days < 60 ? `${Math.round(days / 7)} weeks` : 'a while'} since this came up.` : 'A quick second look, in a new setting.';
 }
@@ -208,7 +218,7 @@ export function pickOutsideTask(
 
   for (const item of pool) {
     const back = recent.findIndex((r) => r.item === item.id);
-    if (back >= 0 && back < 3) continue;
+    if (back >= 0 && (!o.extra || back < 3)) continue;
     const direct = sceneSet.has(item.scene);
     const seenCues = new Set(Object.values(l.evidence[item.id] ?? {}).flatMap((e) => e!.cues));
     for (const skill of skillsOf(item)) {
@@ -237,7 +247,7 @@ export function pickOutsideTask(
   const top = candidates[0];
   if (!top) return null;
   const { item, skill } = top;
-  const why = met(l, item.id) ? 'Listen for a familiar phrase in a different situation.' : 'Here’s a phrase you might have come across.';
+  const why = met(l, item.id) ? 'Here’s a familiar idea in a different situation.' : 'Here’s a phrase you might have come across.';
   if (skill === 'hear' || skill === 'read') return { kind: 'get', item, skill, why, cue: freshCue(item.get, l, item.id, recent, rnd, skill === 'read') };
   return { kind: 'make', item, skill, why, cue: freshCue(item.make, l, item.id, recent, rnd) };
 }

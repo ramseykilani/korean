@@ -3,19 +3,23 @@ import type { Skill } from '../../core/types.ts';
 import { ITEMS, sceneById } from '../../course/en-ko/index.ts';
 import { mediaById } from '../../course/en-ko/media.ts';
 import { pickOutsideTask, pickTask, type Focus, type Task } from '../../core/select.ts';
+import { bookmark, metForm, resumeReview } from '../../core/review.ts';
 import { DAY, declare } from '../../core/evidence.ts';
 import { change, learner, useLearner } from '../state.ts';
-import { play, stop } from '../audio.ts';
+import { stop, useCapture } from '../audio.ts';
 import { Catch, Reply, Said } from '../steps.tsx';
 import { say } from '../../course/en-ko/write.ts';
 import { Cloth } from '../cloth.tsx';
+import { Icon, Play } from '../parts.tsx';
 import { closeMargin } from '../margin.tsx';
 
 const FOCUS: [Focus, string][] = [['mix', 'A mix'], ['hear', 'Listening'], ['say', 'Speaking'], ['type', 'Writing'], ['read', 'Reading']];
 type Recent = { item: string; cue: string; skill: Skill }[];
 
 export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: string } }) {
-  const l = useLearner(), [focus, setFocus] = useState<Focus>('mix'), [n, setN] = useState(0), [extra, setExtra] = useState(false), [done, setDone] = useState(false);
+  const l = useLearner(), [saved] = useState(() => resumeReview(l, ITEMS, from));
+  const [focus, setFocus] = useState<Focus>(saved ? l.review!.focus : 'mix'), [n, setN] = useState(0), [extra, setExtra] = useState(false), [done, setDone] = useState(false);
+  const recording = useCapture();
   const recent = useRef<Recent>([]);
   const topics = l.today && Date.now() - l.today.at < DAY ? [l.today.topic] : l.interests;
   const source = useMemo(() => {
@@ -31,12 +35,17 @@ export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: str
     return { title: `Around “${s.title}”`, relatedScenes: [s.id], relatedTopics: s.topics };
   }, [from?.kind, from?.id]);
   const task = useMemo(
-    () => (source
+    () => n === 0 && saved ? saved : (source
       ? pickOutsideTask(learner(), source.relatedScenes, source.relatedTopics, ITEMS, { focus, recent: recent.current, extra, prefer: 'say' })
       : pickTask(learner(), ITEMS, { focus, recent: recent.current, topics, extra, prefer: 'say' })),
     [focus, n, extra, source?.title],
   );
   useEffect(() => () => { stop(); closeMargin(); }, []);
+  useEffect(() => {
+    if (task) change(x => ({ ...x, review: bookmark(task, focus, from) }));
+    else if (learner().review) change(x => ({ ...x, review: undefined }));
+    window.scrollTo(0, 0);
+  }, [task]);
   const hasMaterial = !!(Object.keys(l.evidence).length || Object.keys(l.introductions ?? {}).length || l.phrases.length);
   const on = () => { stop(); if (task) recent.current.unshift({ item: task.kind === 'mine' ? `mine:${task.phrase.id}` : task.item.id, cue: task.kind === 'mine' ? 'mine' : task.cue.id, skill: task.skill }); setDone(false); setN(n + 1); closeMargin(); };
   const known = () => { if (task && task.kind !== 'mine') change((x) => declare(x, task.item.id, [task.skill], 'know')); on(); };
@@ -45,11 +54,12 @@ export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: str
       <header class="setting">
         <Cloth name="practice" w={320} h={170} size={65} bold={0.5} />
         <h1>{source ? source.title : 'Review'}</h1>
-        <p>{source ? 'Try a different exchange on the same topic. Skip anything you like.' : 'Try familiar phrases in a different situation.'}</p>
+        <a class="link leave" href="#/"><Icon name="pause" />{done ? 'Back home' : 'Pause here'}</a>
         <details class="review-options">
           <summary>{focus === 'mix' ? 'Focus on one skill' : FOCUS.find(([f]) => focus === f)?.[1]}</summary>
-          <div class="chips" role="group" aria-label="Practice by">{FOCUS.map(([f, label]) => <button key={f} class="chip" aria-pressed={focus === f} onClick={() => {
-            if (f !== focus) { stop(); closeMargin(); setFocus(f); setDone(false); }
+          <div class="chips" role="group" aria-label="Practice by">{FOCUS.map(([f, label]) => <button key={f} class="chip" aria-pressed={focus === f} onClick={e => {
+            if (f !== focus) { stop(); closeMargin(); setFocus(f); setN(n + 1); setDone(false); }
+            e.currentTarget.closest('details')!.open = false;
           }}>{label}</button>)}</div>
         </details>
       </header>
@@ -57,13 +67,15 @@ export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: str
         {task ? (
           <div class="now" key={`${n}${focus}${source?.title ?? ''}`}>
             <p class="reason">{task.why}</p>
-            <TaskView task={task} onDone={() => setDone(true)} />
-            <div class="ways after">
-              {done ? <button class="btn" autoFocus onClick={on}>Another</button> : <button class="link" onClick={on}>Something else</button>}
-              {task.kind !== 'mine' && <button class="link" onClick={known}>I know this</button>}
-              {source && <a class="link" href="#/practice">Regular practice</a>}
-              <a class="link" href="#/">That’s enough</a>
-            </div>
+            <TaskView task={task} onDone={() => {
+              change(x => ({ ...x, review: undefined }));
+              if (task.kind === 'get') on(); else setDone(true);
+            }} />
+            {!recording && <div class="ways after">
+              {done ? <button class="btn" autoFocus onClick={on}>Next phrase</button> : <button class="link" onClick={on}>Something else</button>}
+              {!done && task.kind !== 'mine' && <button class="link" onClick={known}>I know this</button>}
+              {done && <a class="link" href="#/">That’s enough</a>}
+            </div>}
           </div>
         ) : (
           <div class="now empty">
@@ -79,21 +91,20 @@ export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: str
 
 function TaskView({ task, onDone }: { task: Task; onDone: () => void }) {
   const [sent, setSent] = useState<{ ko: string; en: string; example: boolean } | null>(null);
-  useEffect(() => {
-    if (task.kind === 'make' && task.cue.after) void play(task.cue.after.ko, task.cue.after.who);
-    return () => stop();
-  }, []);
+  const [known] = useState(() => metForm(learner(), task, task.kind === 'mine' ? undefined : sceneById(task.item.scene)));
+  useEffect(() => () => stop(), []);
   const finish = (g: { ko?: string; en?: string; how?: string }) => { stop(); if (g.ko) setSent({ ko: g.ko, en: g.en ?? '', example: g.how === 'tap' }); onDone(); };
-  if (task.kind === 'get') return <Catch id={task.cue.id} item={task.item.id} skill={task.skill} line={task.cue.line} ask={task.cue.ask} choices={task.cue.choices} look={task.cue.look} onDone={finish} />;
+  if (task.kind === 'get') return <Catch {...task.cue} item={task.item.id} skill={task.skill} newForm={!known} onDone={finish} />;
   if (task.kind === 'mine') {
     const p = task.phrase;
     if (sent) return <Said example={sent.example} line={{ who: 'you', ...sent }} />;
-    return <Reply id={`mine:${p.id}`} item={`mine:${p.id}`} ask={`You wanted to say: “${p.idea ?? p.en}”`} expect={say([[p.ko, p.en]])} only={task.skill === 'say' ? 'say' : 'type'} focus onDone={finish} />;
+    return <Reply id={`mine:${p.id}`} item={`mine:${p.id}`} ask={`Say “${p.en || p.idea}”`} expect={say([[p.ko, p.en]])} only={task.skill} demonstrate={known ? undefined : true} focus onDone={finish} />;
   }
   return (
     <>
-      {task.cue.after && <div class="prompt-line"><Said line={task.cue.after} /></div>}
-      {sent ? <Said example={sent.example} line={{ who: 'you', ...sent }} /> : <Reply id={task.cue.id} item={task.item.id} ask={task.cue.ask} expect={task.cue.expect} after={task.cue.after} only={task.skill} focus onDone={finish} />}
+      {task.cue.after && <div class="prompt-line recap"><Play text={task.cue.after.ko} who={task.cue.after.who} /><span>{task.cue.after.en}</span></div>}
+      {sent ? <Said example={sent.example} line={{ who: 'you', ...sent }} /> : <Reply {...task.cue} item={task.item.id} only={task.skill}
+        demonstrate={known ? undefined : true} focus onDone={finish} />}
     </>
   );
 }

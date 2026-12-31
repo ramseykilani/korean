@@ -81,7 +81,7 @@ export const REHEARSALS: Rehearsal[] = [
         on: [{ item: 'choose', expect: say([['따뜻한 걸로 주세요.', 'Hot, please.'], ['아이스로 주세요.', 'Iced, please.']], ['.*(따뜻한|뜨거운|핫|아이스|차가운|시원한).*'], [trap('네', 'offtopic', 'She offered two, so she still doesn’t know. Pick one: 따뜻한 거요.', '따뜻한 거요.')]), go: (_, c) => (c(0.4) ? 'size' : 'here') }],
       },
       size: {
-        say: [L('staffA', '사이즈는 어떤 걸로 드릴까요?', 'What size would you like?')], ask: 'Small 작은 거, regular 보통, large 큰 거.',
+        say: [L('staffA', '사이즈는 어떤 걸로 드릴까요?', 'What size would you like?')], ask: 'Choose a size.',
         on: [{ item: 'choose', expect: say([['작은 걸로 주세요.', 'Small, please.'], ['큰 걸로 주세요.', 'Large, please.'], ['보통이요.', 'Regular.']], ['.*(작은|큰|보통|중간|스몰|라지|레귤러|톨|제일 (작은|큰)).*'], [trap('네', 'offtopic', 'Which size, though? 작은 거요, or 큰 거요.', '작은 거요.')]), go: 'here' }],
       },
       here: {
@@ -137,18 +137,18 @@ export const REHEARSALS: Rehearsal[] = [
       },
       why: {
         say: [L('seoyeon', '왜 한국어를 배워요?', 'Why are you learning Korean?'), L('seoyeon', '한국어는 언제부터 배웠어요?', 'How long have you been learning Korean?')],
-        ask: 'Give a reason, or say how long. 드라마를 좋아해서요 is “because I like dramas”.',
+        ask: 'Tell her why you’re learning Korean.',
         on: [{ item: 'because', expect: say([['한국 음식을 좋아해서요.', 'Because I like Korean food.'], ['한국 친구가 있어서요.', 'Because I have a Korean friend.'], ['작년부터 배웠어요.', 'Since last year.']], ['.+(서요|서 배워요|니까요|고 싶어요|고 싶어서요|부터요|부터 배웠어요|부터 배워요|됐어요|좋아요|재미있어요|배워요|배웠어요|때문에요|했어요|전이요|전에요|좋아해요|시작했어요)']), go: 'like', ack: [L('seoyeon', '정말요? 한국어 잘하시네요!', 'Really? Your Korean is good!'), L('seoyeon', '아, 그렇구나!', 'Ah, I see!')] }],
       },
       like: {
         say: [L('seoyeon', '요즘 뭐에 관심이 있어요?', 'What are you into these days?'), L('seoyeon', '시간 있을 때 뭐 하는 거 좋아해요?', 'What do you like doing when you have time?')],
-        ask: 'Tell her something you care about. This is a good moment for one of your own phrases.',
+        ask: 'Tell her about something you like.',
         back: L('seoyeon', '저는 등산을 좋아해요. 산에 가면 기분이 좋아요.', 'I like hiking. Being in the mountains puts me in a good mood.'),
         on: [{ item: 'like', expect: say([['저는 음악을 좋아해요.', 'I like music.'], ['요즘 요리에 관심이 있어요.', 'I’m into cooking these days.']], ['.+(좋아해요|좋아요|관심이 있어요|관심 있어요|재미있어요|해요|봐요|들어요|읽어요|쳐요|쓰고 있어요|배우고 있어요|배워요|가요|만들어요|싶어요|이요|요)'], [trap('.+(을|를) 좋아요', 'understandable', 'With 을/를 it’s 좋아해요. With 이/가 it’s 좋아요.', '음악을 좋아해요.')]), go: 'more', ack: [L('seoyeon', '오, 재미있겠네요!', 'Oh, that sounds interesting!'), L('seoyeon', '진짜요? 저도 관심 있어요!', 'Really? I’m interested in that too!')] }],
       },
       more: {
         say: [L('seoyeon', '왜 좋아해요?', 'What do you like about it?'), L('seoyeon', '언제 시작했어요?', 'When did you start?'), L('seoyeon', '저도 해 보고 싶어요. 어려워요?', 'I’d like to try it too. Is it hard?')],
-        ask: 'Say a little more, or turn it round: 서연 씨는요?', back: L('seoyeon', '저는 요즘 사진을 찍어요. 재미있어요!', 'I’ve been taking photos lately. It’s fun!'),
+        ask: 'Tell her a bit more or ask about her.', back: L('seoyeon', '저는 요즘 사진을 찍어요. 재미있어요!', 'I’ve been taking photos lately. It’s fun!'),
         on: [{ item: 'because', expect: any([['재미있어서요.', 'Because it’s fun.'], ['작년에 시작했어요.', 'I started last year.'], ['어렵지만 재미있어요.', 'It’s hard, but it’s fun.']]), go: 'invite', ack: [L('seoyeon', '아, 그렇군요.', 'Ah, I see.'), L('seoyeon', '맞아요, 저도 그렇게 생각해요.', 'Yes, I think so too.')] }],
       },
       invite: {
@@ -188,7 +188,7 @@ export const REHEARSALS: Rehearsal[] = [
         ],
       },
       place: {
-        say: [L('doyun', '어디에서 만날까요?', 'Where shall we meet?')], ask: 'Suggest a place. 역 앞 is “in front of the station”.',
+        say: [L('doyun', '어디에서 만날까요?', 'Where shall we meet?')], ask: 'Suggest a place to meet.',
         on: [{ item: 'at-past', expect: say([['역 앞에서 만나요.', 'Let’s meet in front of the station.'], ['카페에서 만날까요?', 'Shall we meet at a café?']], ['.*에서.*', '.*(앞|출구|역|카페|집|극장|식당)(은|는)? (어때요|요|이요)'], [trap('.*(앞|역|카페|식당|집|극장)에 (만나요|만날까요|봐요)', 'understandable', 'Meeting happens in a place, so 에서: 역 앞에서.', '역 앞에서 만나요.')]), go: 'bye', ack: [L('doyun', '좋아요, 거기서 봐요.', 'Great, see you there.')] }],
       },
       bye: { say: [L('doyun', '늦으면 전화할게요. 끊을게요!', 'I’ll call if I’m late. Bye for now!')], ask: '', on: [], end: true },
@@ -199,7 +199,7 @@ export const REHEARSALS: Rehearsal[] = [
     blurb: 'You need an umbrella, or whatever you like. Ask, compare, pay.', start: 'hello',
     moments: {
       hello: {
-        say: [L('staffC', '어서 오세요. 뭐 찾으세요?', 'Welcome. What are you looking for?'), L('staffC', '찾으시는 거 있으세요?', 'Are you looking for anything in particular?')], ask: 'Ask if they have an umbrella (우산), or anything else.',
+        say: [L('staffC', '어서 오세요. 뭐 찾으세요?', 'Welcome. What are you looking for?'), L('staffC', '찾으시는 거 있으세요?', 'Are you looking for anything in particular?')], ask: 'Ask if they have an umbrella.',
         on: [
           { expect: say([['그냥 구경할게요.', 'I’m just looking.']], ['.*(구경|보고 있어요|둘러볼게요|괜찮아요).*']), go: 'browse' },
           { item: 'have-q', expect: say([['혹시 우산 있어요?', 'Do you have an umbrella?']], ['.+(있어요|있나요|있습니까|팔아요|찾아요|찾고 있어요|주세요|필요해요|사고 싶어요)', '.+(이요|요)']), go: 'color' },
@@ -207,7 +207,7 @@ export const REHEARSALS: Rehearsal[] = [
       },
       browse: { say: [L('staffC', '네, 천천히 보세요.', 'Of course, take your time.')], ask: 'When you’re ready, ask for something.', on: [{ item: 'have-q', expect: say([['저기요, 우산 있어요?', 'Excuse me, do you have umbrellas?']], ['.+(있어요|있나요|있습니까|팔아요|주세요|얼마예요)']), go: 'color' }] },
       color: {
-        say: [L('staffC', '네, 있어요. 무슨 색으로 드릴까요?', 'Yes, we do. What color would you like?'), L('staffC', '네, 이쪽에 있어요. 큰 거랑 작은 거 있어요.', 'Yes, over here. There’s a large one and a small one.')], ask: 'Choose one. 검은색 black, 파란색 blue, 큰 거, 작은 거.',
+        say: [L('staffC', '네, 있어요. 무슨 색으로 드릴까요?', 'Yes, we do. What color would you like?'), L('staffC', '네, 이쪽에 있어요. 큰 거랑 작은 거 있어요.', 'Yes, over here. There’s a large one and a small one.')], ask: 'Choose one or ask the price.',
         on: [
           { item: 'how-much', expect: say([['이거 얼마예요?', 'How much is this one?']], ['.*얼마.*']), go: 'price' },
           { item: 'choose', expect: say([['파란색으로 주세요.', 'The blue one, please.'], ['작은 걸로 주세요.', 'The small one, please.']], ['.*(색|거|걸로|걸|이거|저거|그거).*']), go: (_, c) => (c(0.4) ? 'none' : 'price') },
@@ -230,7 +230,7 @@ export const REHEARSALS: Rehearsal[] = [
         say: [L('jiwoo', '주말 잘 보냈어요? 뭐 했어요?', 'Did you have a good weekend? What did you do?'), L('jiwoo', '어제 뭐 했어요?', 'What did you do yesterday?')], ask: 'Tell her one thing you did.', back: L('jiwoo', '저는 하루 종일 청소했어요. 힘들었어요.', 'I cleaned all day. It was exhausting.'),
         on: [{ item: 'did', expect: say([['친구를 만났어요.', 'I met a friend.'], ['집에서 쉬었어요.', 'I rested at home.'], ['영화를 봤어요.', 'I saw a movie.']], ['.*[가-힣](어요|아요|습니다|했어요)'], [trap('.*(가요|해요|봐요|먹어요|만나요|쉬어요|일해요|마셔요)', 'understandable', 'She’ll follow. For what’s done, add ㅆ: 갔어요, 했어요, 봤어요.', '집에서 쉬었어요.')]), go: (_, c) => (c(0.5) ? 'who' : 'how'), ack: [L('jiwoo', '오, 좋네요!', 'Oh, nice!'), L('jiwoo', '아, 그랬구나.', 'Ah, right.')] }],
       },
-      who: { say: [L('jiwoo', '누구랑요?', 'Who with?'), L('jiwoo', '혼자요?', 'On your own?')], ask: '친구랑 with a friend, 가족이랑 with family, 혼자 alone.', on: [{ item: 'did', expect: say([['친구랑요.', 'With a friend.'], ['네, 혼자요.', 'Yes, alone.']], ['.*(랑|하고|혼자|같이|네|아니요|와|과).*']), go: 'how' }] },
+      who: { say: [L('jiwoo', '누구랑요?', 'Who with?'), L('jiwoo', '혼자요?', 'On your own?')], ask: 'Say who you were with.', on: [{ item: 'did', expect: say([['친구랑요.', 'With a friend.'], ['네, 혼자요.', 'Yes, alone.']], ['.*(랑|하고|혼자|같이|네|아니요|와|과).*']), go: 'how' }] },
       how: {
         say: [L('jiwoo', '어땠어요?', 'How was it?'), L('jiwoo', '재미있었어요?', 'Was it fun?')], ask: 'Say how it was.',
         on: [{ item: 'was', expect: say([['정말 좋았어요.', 'It was really good.'], ['좀 피곤했어요.', 'It was a bit tiring.'], ['재미있었어요.', 'It was fun.']], ['.*(았|었|였|했|웠|렸)(어요|습니다|는데요)', '네(.*)', '그냥 그랬어요'], [trap('.*(좋아요|재미있어요|피곤해요)', 'understandable', 'It’s over, so 좋았어요, 재미있었어요.', '재미있었어요.')]), go: 'week' }],

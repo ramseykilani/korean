@@ -173,6 +173,15 @@ export interface OutsideSuggestion {
   dismissed?: boolean;
 }
 
+export interface ReviewPlace {
+  item: string; cue: string; skill: Skill; focus: Skill | 'mix'; touched: number;
+  from?: { kind: 'media' | 'outside'; id: string };
+}
+/** Only a position in an authored script. No recording, user text or live chat. */
+export interface RehearsalPlace {
+  id: string; at: string; line: number; vars: Record<string, string | boolean | undefined>;
+  help: boolean; touched: number;
+}
 export interface Learner {
   schema: 1;
   course: string;
@@ -181,8 +190,12 @@ export interface Learner {
   evidence: Record<string, Partial<Record<Skill, Evidence>>>;
   /** Encountered on the way through a lesson, without claiming success in any skill. */
   introductions?: Record<string, number>;
+  /** Individual course examples actually shown. An ability can cover very different words. */
+  forms?: Record<string, number>;
   scenes: Record<string, ScenePlace>;
   current?: string;
+  review?: ReviewPlace;
+  rehearsal?: RehearsalPlace;
   drafts: Record<string, string>;
   phrases: SavedPhrase[];
   interests: string[];

@@ -167,7 +167,7 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('online', () => { if (synced()) void pull(); });
 
 export const setPrefs = (p: Partial<Prefs>) => change((l) => ({ ...l, prefs: { ...l.prefs, ...p } }));
-export const encounter = (item?: string) => { if (item) change((l) => introduce(l, item)); };
+export const encounter = (item?: string, cue?: string) => { if (item) change((l) => introduce(l, item, Date.now(), cue)); };
 
 /** Record something that was shown. `kind` groups tasks whose pace can fairly be compared. */
 export function noteDown(o: Observation, kind?: string, ms: number | null = null) {
@@ -223,7 +223,12 @@ export function keepPhrase(p: Omit<SavedPhrase, 'id' | 'at'>): SavedPhrase {
   change((l) => ({ ...l, phrases: [made, ...l.phrases] }));
   return made;
 }
-export const dropPhrase = (id: string) => change((l) => { const evidence = { ...l.evidence }; delete evidence[`mine:${id}`]; return { ...l, evidence, phrases: l.phrases.filter((p) => p.id !== id), gone: { ...l.gone, [id]: Date.now() } }; });
+export const dropPhrase = (id: string) => change(l => {
+  const key = `mine:${id}`, evidence = { ...l.evidence }, drafts = { ...l.drafts };
+  delete evidence[key]; delete drafts[key];
+  return { ...l, evidence, drafts, review: l.review?.item === key ? undefined : l.review,
+    phrases: l.phrases.filter(p => p.id !== id), gone: { ...l.gone, [id]: Date.now() } };
+});
 
 /** Remember only what the app suggested outside, never whether the learner followed up. */
 export const noteSuggested = (kind: 'media' | 'outside', id: string) => change((l) => ({ ...l, suggested: { kind, id, at: Date.now() } }));

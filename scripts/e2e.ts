@@ -268,20 +268,56 @@ test('same answer, with and without help, leads to different practice', async ({
   await p.close();
 });
 
+test('a guided conversation keeps the question and draft, then steps back once an order is familiar', async ({ p, url, ok, seed, saved }) => {
+  await p.goto(url + '#/talk/cafe');
+  await p.waitForSelector('.active-turn .theirs .en');
+  ok(await p.locator('.answer > .models .ko-line').count() === 1 && await p.locator('.mic').isVisible(), 'a newcomer gets one reply and a mic');
+  const first = await p.locator('.active-turn .theirs .ko').innerText();
+  await startTyping(p); await p.fill('.hangul-field input', '아이스');
+  await p.click('.setting .leave');
+  await p.waitForSelector('.lead-card'); await p.reload();
+  await p.click('text=Resume conversation'); await p.waitForSelector('.hangul-field input');
+  ok((await p.locator('.active-turn .theirs .ko').innerText()) === first && (await p.inputValue('.hangul-field input')) === '아이스', 'the same question and unfinished answer survive a reload');
+  await p.fill('.hangul-field input', '아이스 라떼 하나 주세요'); await p.keyboard.press('Enter');
+  await p.waitForFunction(() => document.querySelectorAll('.theirs').length > 1);
+  const l = await saved();
+  ok(l.evidence.juseyo.type.helped === 1 && !l.evidence.juseyo.type.solo && !JSON.stringify(l.rehearsal).includes('라떼') && !Object.keys(l.drafts).length, 'showing an example counts as support, only the position is saved');
+  await p.click('text=Start over'); await p.waitForSelector('text=Show me a way');
+  ok(!(await p.locator('.answer > .models').count()), 'room to try without copying');
+  await startTyping(p); await p.fill('.hangul-field input', '아이스 라떼 하나 주세요'); await p.keyboard.press('Enter');
+  await p.waitForFunction(() => document.querySelectorAll('.theirs').length > 1);
+  ok((await saved()).evidence.juseyo.type.solo === 1, 'an unaided order counts');
+});
+
+test('a review draft reopens on the very same prompt after a lesson detour', async ({ p, url, ok, seed, saved }) => {
+  await seed(reader({ introductions:{ hello:1 }, current:'coffee', scenes:{coffee:{at:2,touched:1,log:[]}} }));
+  await p.goto(url+'#/practice');
+  await p.click('.review-options summary'); await p.click('.chip:has-text("Writing")');
+  await p.waitForSelector('.hangul-field input'); await p.fill('.hangul-field input','안');
+  const before = await saved(), prompt = await p.locator('.reply .asked').innerText();
+  await p.click('.leave'); await p.waitForSelector('.lead-card'); await p.reload();
+  await p.click('text=Resume review'); await p.waitForSelector('.hangul-field input');
+  ok((await p.inputValue('.hangul-field input')) === '안' && (await p.locator('.reply .asked').innerText()) === prompt, 'same Korean draft and task');
+  ok((await saved()).review.cue === before.review.cue && (await saved()).current === 'coffee', 'the original lesson is still available');
+});
+
 test('a whole café conversation with no model, including getting lost', async ({ p, url, ok, seed, saved }) => {
-  await seed(reader({ scenes: { hello: { at: 19, log: [], finished: 1, touched: 1 } } }));
+  await seed(reader({ scenes: { hello: { at: 19, log: [], finished: 1, touched: 1 } }, evidence: { juseyo: { say: solo(4, 0) } } }));
   await p.goto(`${url}#/talk/cafe`); await p.waitForSelector('.theirs');
   await startTyping(p);
   const send = async (t: string) => { const n = await p.locator('.theirs').count(); await p.fill('.hangul-field input', t); await p.keyboard.press('Enter'); await p.waitForFunction((m: number) => document.querySelectorAll('.theirs').length > m, n); };
   const first = await p.locator('.theirs .ko').first().innerText();
   await send('다시 한번 말씀해 주세요');
-  ok((await p.locator('.theirs .ko').last().innerText()) === first, 'they repeat themselves when asked');
+  ok((await p.locator('.active-turn .theirs .ko').innerText()) === first, 'they repeat themselves when asked');
   await send('고양이가 하늘을 날아요');
-  ok(/뭐라고|못 들었/.test(await p.locator('.theirs .ko').last().innerText()), 'and say so when they can’t follow');
+  ok(/뭐라고|못 들었/.test(await p.locator('.active-turn .theirs .ko').innerText()), 'and say so when they can’t follow');
   await send('아이스 라떼 하나 주세요');
-  for (let i = 0; i < 14 && !(await p.locator('.finish').count()); i++) { await p.click('text=Show me a way').catch(() => {}); await p.click('.use >> nth=0'); await p.waitForTimeout(120); }
+  for (let i = 0; i < 14 && !(await p.locator('.finish').count()); i++) {
+    if (await p.getByText('Show me a way', { exact: true }).isVisible()) await p.click('text=Show me a way');
+    await p.click('.answer > .models .use >> nth=0'); await p.waitForTimeout(120);
+  }
   ok(await p.locator('.finish').count(), 'it reaches a natural end');
-  ok((await saved()).evidence.juseyo.type.solo === 1, 'the unaided order counts');
+  ok((await saved()).evidence.juseyo.type.helped === 1 && !(await saved()).evidence.juseyo.type.solo, 'the example after a misunderstanding counts as support');
 });
 
 test('an idea in English becomes a phrase, changes subject, and is used on someone', async ({ p, url, ok, seed, saved }) => {
@@ -291,7 +327,10 @@ test('an idea in English becomes a phrase, changes subject, and is used on someo
   await p.fill('#own-idea', 'I’m interested in philosophy'); await p.click('.idea .btn');
   ok(/철학에 관심이 있어요/.test(await p.locator('.big-line').innerText()), 'then philosophy');
   await p.click('.big-line .play'); await p.waitForSelector('.big-line .play.on'); ok(true, 'it can be heard');
-  await p.click('text=Keep this phrase'); await p.click('text=Use it on someone'); await p.waitForSelector('.carry');
+  await p.click('text=Keep this phrase'); await p.waitForSelector('.mic');
+  ok(/철학/.test(await p.locator('.demonstration').innerText()), 'the phrase itself becomes a speaking turn');
+  await startTyping(p); await p.fill('.hangul-field input','철학에 관심이 있어요.'); await p.keyboard.press('Enter');
+  await p.click('text=Talk about your interests'); await p.click('.saved-replies summary'); await p.waitForSelector('.carry');
   ok(/철학/.test(await p.locator('.carry').innerText()), 'it waits beside a different conversation');
   const s = await saved();
   ok(s.phrases.length === 1 && s.interests.length === 0, 'neither subject was made permanent');
@@ -318,7 +357,7 @@ test('back after a year: no wall, no guilt, and the record can be corrected, sav
   await seed(reader({ scenes: Object.fromEntries(['hello', 'from', 'again', 'coffee'].map((s) => [s, { at: 99, log: [], finished: 1, touched: 1 }])), evidence: Object.fromEntries(ITEMS.slice(0, 30).map((i) => [i.id, { [i.get.length ? 'hear' : 'type']: solo(5, 365) }])) }));
   await p.goto(url); const home = await p.locator('main').innerText();
   ok(!/\d+ (due|items|cards|reviews|days)/.test(home), 'home shows no backlog and no count');
-  await p.goto(url + '#/practice'); await p.waitForSelector('.now'); ok((await p.locator('.step').count()) === 1, 'one thing at a time');
+  await p.goto(url + '#/practice'); await p.waitForSelector('.now'); ok((await p.locator('.now :is(.step,.teaching)').count()) === 1, 'one thing at a time');
   await p.click('text=I know this'); ok(Object.values<any>((await saved()).evidence).some((r) => Object.values<any>(r).some((e) => e.said === 'know')), '“I know this” is believed');
   await p.goto(url + '#/you'); const [dl] = await Promise.all([p.waitForEvent('download'), p.click('text=Download a backup')]);
   const file = await dl.path(), data = JSON.parse(readFileSync(file, 'utf8')); ok(data.course === 'en-ko', 'the backup says which course it belongs to');
@@ -456,10 +495,24 @@ test('speaking with nothing to transcribe: hear yourself beside the model', asyn
   await p.waitForSelector('text=Which was closest'); await p.click('.use >> nth=0'); await p.waitForFunction(() => document.querySelectorAll('.theirs').length > 1); ok(true, 'a conversation can be spoken this way too');
 }, { browser: talking });
 
+test('a failed live opener can be retried without sending saved phrases', async ({ p, url, ok, seed, saved }) => {
+  await seed(reader({ phrases:[{ ko:'저는 수영을 좋아해요.', en:'I like swimming.', source:'frame', id:'unrelated', at:1 }] }));
+  const requests:any[] = [];
+  await p.route('**/api/converse', (route:any) => {
+    requests.push(route.request().postDataJSON());
+    return requests.length === 1 ? route.fulfill({status:503,json:{error:'Please try again.'}}) : route.continue();
+  });
+  await p.goto(url+'#/talk'); await p.fill('#open-topic','A philosophy meetup'); await p.click('.open-talk .btn');
+  await p.click('.trouble .btn'); await p.waitForSelector('.active-turn .theirs');
+  ok(requests.length === 2 && requests.every(x => x.carry.length === 0 && !JSON.stringify(x).includes('수영')), 'no unrelated saved text goes to the service');
+  await startTyping(p); await p.fill('.hangul-field input','제 생각에는');
+  ok(!Object.keys((await saved()).drafts).length && !(await saved()).rehearsal, 'live chat and drafts stay out of saved history');
+}, { url: canned.url });
+
 test('with the canned test model: open conversation, checking and phrases', async ({ p, url, ok, seed }) => {
   await seed(reader()); await p.goto(url + '#/talk'); await p.fill('#open-topic', 'A philosophy meetup'); await p.click('.open-talk .btn'); await p.waitForSelector('.theirs');
   await startTyping(p); await p.fill('.hangul-field input', '저는 철학을 좋아해요'); await p.keyboard.press('Enter'); await p.waitForFunction(() => document.querySelectorAll('.theirs').length > 1); ok(true, 'the conversation goes back and forth');
-  await p.goto(url + '#/own'); await p.fill('#own-idea', 'I disagree but I’m enjoying this'); await p.click('.idea .btn'); await p.waitForSelector('.bits');
+  await p.goto(url + '#/own'); await p.fill('#own-idea', 'I disagree but I’m enjoying this'); await p.click('.idea .btn'); await p.waitForSelector('.bits', {state:'attached'});
   ok(/Written by a language model/.test(await p.locator('.result').innerText()), 'model phrases are labelled as such');
 }, { url: canned.url });
 
@@ -618,7 +671,10 @@ for (let i = 0; i < list.length; i += batch) await Promise.all(list.slice(i, i +
   const notes: string[] = []; let bad = false;
   const c = await (o.browser ?? quiet).newContext({ viewport: { width: 1440, height: 900 }, ...o.context }), p = await c.newPage(); p.setDefaultTimeout(12000);
   p.on('pageerror', (e: Error) => { bad = true; notes.push(`   ✗ page error: ${e.message.slice(0, 200)}`); });
-  p.on('console', (m: any) => { if (m.type() === 'error') { bad = true; notes.push(`   ✗ console: ${m.text().slice(0, 200)}`); } });
+  p.on('console', (m: any) => {
+    if (name.startsWith('a failed live opener') && m.location().url === canned.url+'api/converse' && m.text().includes('status of 503')) return;
+    if (m.type() === 'error') { bad = true; notes.push(`   ✗ console: ${m.text().slice(0, 200)}`); }
+  });
   const url = o.url ?? plain.url;
   try {
     await f({

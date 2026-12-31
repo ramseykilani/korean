@@ -1,7 +1,11 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { SavedPhrase } from '../../core/types.ts';
+import { say } from '../../course/en-ko/write.ts';
 import { attach, hasHangul, judge, nounFor, search } from '../../lang/ko/index.ts';
 import { fromIdea, refill, swaps, type Built } from '../../course/en-ko/frames.ts';
-import { rehearsalById } from '../../course/en-ko/rehearsals.ts';
+import { Reply } from '../steps.tsx';
+import { go } from '../route.ts';
+import { stop } from '../audio.ts';
 import { dropPhrase, keepPhrase, learner, setDraft, useLearner, useStatus } from '../state.ts';
 import { lastTrouble, makePhrase, type Phrase } from '../live.ts';
 import { HangulField } from '../input.tsx';
@@ -10,25 +14,42 @@ import { linesAbout, LineRow, Mixed } from '../margin.tsx';
 
 type Result = { idea: string; built?: Built; model?: Phrase; trouble?: string };
 
+// A submit on Home means “in Korean” once. Reopening a draft must never
+// silently send it to a model or incur a fresh request.
+let submitted = false;
+export function submitIdea(text: string) {
+  if (text.trim()) { setDraft('idea', text.trim()); submitted = true; }
+  go('own');
+}
+
 export function Own() {
   const l = useLearner(), st = useStatus();
   const [idea, setIdea] = useState(l.drafts.idea ?? ''), [res, setRes] = useState<Result | null>(() => { const d = learner().drafts.idea; const b = d && fromIdea(d); return b && !b.missing ? { idea: d, built: b } : null; }), [busy, setBusy] = useState(false);
+  const pending = useRef(0);
   const work = async (text: string) => {
     const t = text.trim(); if (!t) return;
+    const ticket = ++pending.current;
+    setBusy(false); stop();
     setDraft('idea', t);
     const built = fromIdea(t) ?? undefined;
     setRes({ idea: t, built });
-    if (!st.llm) return;
-    setBusy(true); const model = await makePhrase(t); setBusy(false);
+    if ((built && !built.missing) || !st.llm) return;
+    setBusy(true); const model = await makePhrase(t);
+    if (pending.current !== ticket) return;
+    setBusy(false);
     setRes({ idea: t, built, model: model ?? undefined, trouble: model ? undefined : lastTrouble });
   };
+  useEffect(() => {
+    if (submitted) { submitted = false; void work(idea); }
+    return () => { pending.current++; stop(); };
+  }, []);
   return (
     <main class="page own">
       <header class="page-head"><h1>Say something in Korean</h1><p>What would you like to be able to say? Write it in English, the way you’d say it.</p></header>
       <form class="idea" onSubmit={(e) => { e.preventDefault(); void work(idea); }}>
         <label class="sr" for="own-idea">Your idea in English</label>
-        <input id="own-idea" value={idea} onInput={(e) => { setIdea(e.currentTarget.value); setDraft('idea', e.currentTarget.value); }} placeholder="I’m interested in philosophy" autocomplete="off" />
-        <button class="btn">In Korean</button>
+        <input id="own-idea" value={idea} onInput={(e) => { pending.current++; setBusy(false); setRes(null); setIdea(e.currentTarget.value); setDraft('idea', e.currentTarget.value); }} placeholder="I’m interested in philosophy" autocomplete="off" />
+        <button class="btn" disabled={busy || !idea.trim()}>In Korean</button>
       </form>
       {busy && <p class="wait">Finding a natural way to say it</p>}
       {res && !busy && <div aria-live="polite">{res.model ? <FromModel key={res.idea} idea={res.idea} p={res.model} /> : <FromCourse key={res.idea} r={res} />}</div>}
@@ -44,13 +65,14 @@ function FromModel({ idea, p }: { idea: string; p: Phrase }) {
     <section class="result">
       <div class="big-line"><Play text={now.ko} who="you" /><Ko line={{ who: 'you', ...now }} /></div>
       <p class="en">{now.en}</p>
-      {p.note && <p><Mixed text={p.note} /></p>}
+      {now.ko === p.ko && p.note && <p><Mixed text={p.note} /></p>}
       {p.caution && <p class="trouble">{p.caution}</p>}
-      {p.pieces.length > 1 && <dl class="bits">{p.pieces.map((x, i) => <div key={i}><dt class="ko" lang="ko">{x.ko}</dt><dd>{x.en}</dd></div>)}</dl>}
-      <h2>Bend it</h2>
-      <ul class="models">{[{ ko: p.ko, en: p.en }, ...p.variations].filter((v) => v.ko !== now.ko).map((v) => <li key={v.ko}><Play text={v.ko} who="you" /><div><Ko line={{ who: 'you', ...v }} /><span class="en">{v.en}</span></div><button class="use" onClick={() => setNow(v)}>Use this version</button></li>)}</ul>
-      <Edit ko={now.ko} onChange={(ko) => setNow({ ko, en: now.en })} />
       <Keep ko={now.ko} en={now.en} idea={idea} source="model" />
+      {now.ko === p.ko && p.pieces.length > 1 && <details><summary>What the words mean</summary><dl class="bits">{p.pieces.map((x, i) => <div key={i}><dt class="ko" lang="ko">{x.ko}</dt><dd>{x.en}</dd></div>)}</dl></details>}
+      <details><summary>Other ways to say it</summary>
+      <ul class="models">{[{ ko: p.ko, en: p.en }, ...p.variations].filter((v) => v.ko !== now.ko).map((v) => <li key={v.ko}><Play text={v.ko} who="you" /><div><Ko line={{ who: 'you', ...v }} /><span class="en">{v.en}</span></div><button class="use" onClick={() => setNow(v)}>Use this version</button></li>)}</ul>
+      </details>
+      <Edit key={now.ko} ko={now.ko} onChange={(ko) => setNow({ ko, en: now.en })} />
       <p class="hint">Written by a language model. Usually natural, sometimes not. A Korean speaker’s ear beats it.</p>
     </section>
   );
@@ -86,9 +108,9 @@ function FromCourse({ r }: { r: Result }) {
       <div class="big-line"><Play text={b.ko} who="you" /><Ko line={{ who: 'you', ko: b.ko, en: b.en }} /></div>
       <p class="en">{b.en}</p>
       {b.note && <p><Mixed text={b.note} /></p>}
-      {others.length > 0 && <><h2>Change what it’s about</h2><div class="chips">{others.map((w) => <button class="chip" key={w.ko} onClick={() => put(w)}><span class="ko" lang="ko">{w.ko}</span> {w.en.split(',')[0]}</button>)}</div></>}
-      <Edit ko={b.ko} onChange={(ko) => setB({ ...b, ko })} />
       <Keep ko={b.ko} en={b.en} idea={r.idea} source="frame" />
+      {others.length > 0 && <details><summary>Change what it’s about</summary><div class="chips">{others.map((w) => <button class="chip" key={w.ko} onClick={() => put(w)}><span class="ko" lang="ko">{w.ko}</span> {w.en.split(',')[0]}</button>)}</div></details>}
+      <Edit key={b.ko} ko={b.ko} onChange={(ko) => setB({ ...b, ko })} />
       {r.trouble && <p class="hint">{r.trouble} This was built from the course instead.</p>}
     </section>
   );
@@ -104,13 +126,40 @@ function Edit({ ko, onChange }: { ko: string; onChange: (ko: string) => void }) 
 }
 
 function Keep({ ko, en, idea, source }: { ko: string; en: string; idea: string; source: 'frame' | 'model' }) {
-  const l = useLearner(), kept = l.phrases.find((p) => p.ko === ko), talk = rehearsalById('table')!;
-  return (
+  const kept = useLearner().phrases.find(p => p.ko === ko);
+  return <div class="ways">
+    <button class="btn" onClick={() => {
+      const p = kept ?? keepPhrase({ ko, en, idea, source, topic: nounFor(en.split(' ').at(-1) ?? '')?.topic });
+      go(`own/say/${p.id}`);
+    }}>{kept ? 'Say this phrase' : 'Keep this phrase and say it'}</button>
+    {!kept && <button class="link" onClick={() => keepPhrase({ ko, en, idea, source })}>Save for later</button>}
+  </div>;
+}
+
+export function SayMine({ id }: { id: string }) {
+  const p = useLearner().phrases.find(x => x.id === id);
+  const [done, setDone] = useState(false);
+  useEffect(() => () => stop(), []);
+  if (!p) return <main class="page"><h1>This phrase is no longer saved.</h1><a href="#/own">My phrases</a></main>;
+  const key = `mine:${id}`;
+  return <main class="page scene lesson">
+    <header class="setting"><h1 style={{ gridColumn:'1/3' }}>My phrase</h1><a class="link leave" href="#/own">Back to my phrases</a></header>
+    {!done ? <Reply id={key} item={key} ask="Say it in Korean." expect={say([[p.ko,p.en]])} demonstrate
+      onDone={g => g.how === 'tap' ? go('own') : setDone(true)} onSkip={() => go('own')} /> : <UseMine phrase={p} />}
+  </main>;
+}
+
+function UseMine({ phrase }: { phrase: SavedPhrase }) {
+  const interests = /관심|좋아해|취미|이야기하고 싶/.test(phrase.ko);
+  return <section class="finish">
+    <h2>Saved for another time.</h2>
+    <div class="takeaway"><Play text={phrase.ko} who="you" /><div><Ko line={phrase} /><p>{phrase.en}</p></div></div>
+    <p>{interests ? 'When someone asks what you like, this phrase is in “My saved phrases”.' : 'You can bring this into a conversation from “My saved phrases”.'}</p>
     <div class="ways">
-      {kept ? <a class="btn" href="#/talk/table">Use it on someone: {talk.title.toLowerCase()}</a> : <button class="btn" onClick={() => keepPhrase({ ko, en, idea, source, topic: nounFor(idea.split(' ').at(-1) ?? '')?.topic })}>Keep this phrase</button>}
-      {kept && <span class="hint">Kept. It will turn up in practice, and beside your conversations.</span>}
+      <a class="btn" href={interests ? '#/talk/table' : '#/talk'}>{interests ? 'Talk about your interests' : 'Choose a conversation'}</a>
+      <a class="link" href="#/">Back home</a>
     </div>
-  );
+  </section>;
 }
 
 const STARTS: [string, string][] = [['I’m interested in …', 'I’m interested in photography'], ['I want to talk about …', 'I want to talk about history'], ['I want to …', 'I want to learn pottery'], ['I like …', 'I like walking'], ['I can’t eat …', 'I can’t eat shellfish'], ['I think … is …', 'I think cooking is important'], ['Shall we …?', 'Shall we go to an exhibition'], ['Have you ever tried …?', 'Have you ever tried makgeolli']];
@@ -121,7 +170,8 @@ function Kept() {
   if (!l.phrases.length) return null;
   return (
     <section class="kept"><h2>Kept</h2>
-      <ul class="models">{l.phrases.map((p) => <li key={p.id}><Play text={p.ko} who="you" /><div><Ko line={{ who: 'you', ko: p.ko, en: p.en }} /><span class="en">{p.idea && p.idea !== p.en ? `${p.idea} · ` : ''}{p.en}</span></div><button class="use" onClick={() => dropPhrase(p.id)}>Let go</button></li>)}</ul>
+      <ul class="models">{l.phrases.map((p) => <li key={p.id}><Play text={p.ko} who="you" /><div><Ko line={{ who: 'you', ko: p.ko, en: p.en }} /><span class="en">{p.en}</span></div>
+        <div class="ways"><a class="link" href={`#/own/say/${p.id}`}>Say it</a><button class="use" onClick={() => dropPhrase(p.id)}>Let go</button></div></li>)}</ul>
     </section>
   );
 }

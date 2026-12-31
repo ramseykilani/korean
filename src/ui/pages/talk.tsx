@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Expect, Judgement, Line } from '../../core/types.ts';
-import { openTalk, takeTurn, type TalkKit, type TalkState } from '../../core/talk.ts';
+import { modelNeeded, openTalk, resumeTalk, saveTalk, takeTurn, type TalkKit, type TalkState } from '../../core/talk.ts';
 import { ASK_BACK, hasHangul, judge, landed, withName } from '../../lang/ko/index.ts';
 import { ENGLISH, PUZZLED, REHEARSALS, REPAIR, rehearsalById, type Rehearsal } from '../../course/en-ko/rehearsals.ts';
-import { encounter, learner, noteDown, setPrefs, useLearner, useStatus } from '../state.ts';
-import { play, stop } from '../audio.ts';
+import { change, encounter, learner, noteDown, setDraft, useLearner, useStatus } from '../state.ts';
+import { play, stop, useCapture } from '../audio.ts';
 import { converse, lastTrouble, type Turn } from '../live.ts';
 import { Answer, PlayBack, type How } from '../answer.tsx';
 import { Cloth } from '../cloth.tsx';
-import { Ko, Play, Reveal } from '../parts.tsx';
+import { Icon, Ko, Play } from '../parts.tsx';
 import { Said, Ways } from '../steps.tsx';
-import { Mixed } from '../margin.tsx';
+import { closeMargin, Mixed, useMarginOpen } from '../margin.tsx';
 
 const kit: TalkKit = { judge, landed, repair: REPAIR, askBack: ASK_BACK, puzzled: PUZZLED, english: ENGLISH };
 
@@ -18,9 +18,9 @@ export function TalkList() {
   const st = useStatus(), l = useLearner();
   return (
     <main class="page talk-list">
-      <header class="page-head"><h1>Have a conversation</h1><p>No two of these go quite the same way. Say it however you like. If you get lost, 다시 한번 말씀해 주세요 and 천천히 말씀해 주세요 work here as they do with anyone.</p></header>
+      <header class="page-head"><h1>Have a conversation</h1><p>Pick a situation. You’ll hear the other person and get help with your reply.</p></header>
       <div class="swatches">
-        {REHEARSALS.map((r) => <article class="swatch" key={r.id}><a href={`#/talk/${r.id}`}><Cloth name={r.id} w={260} h={120} size={40} /><b>{r.title}</b><span class="ko" lang="ko">{r.own}</span><span>{r.blurb}</span></a></article>)}
+        {REHEARSALS.map((r) => <article class="swatch" key={r.id}><a href={`#/talk/${r.id}`}><Cloth name={r.id} w={260} h={120} size={40} /><b>{resumeTalk(r.id, r, l.rehearsal) && 'Resume · '}{r.title}</b><span>{r.blurb}</span></a></article>)}
       </div>
       <section class="open-talk">
         <h2>About anything at all</h2>
@@ -30,9 +30,11 @@ export function TalkList() {
     </main>
   );
 }
+let nextTopic = '';
 function OpenStart() {
   const [v, set] = useState('');
-  return <form class="type-row" onSubmit={(e) => { e.preventDefault(); if (v.trim()) { sessionStorage.setItem('open-talk', v.trim()); location.hash = '#/talk/open'; } }}><label class="sr" for="open-topic">Describe the conversation</label><input id="open-topic" value={v} onInput={(e) => set(e.currentTarget.value)} placeholder="Someone at a climbing gym asks how long I’ve been climbing" /><button class="btn">Begin</button></form>;
+  return <><p class="hint">Your topic and replies go to the language model. The app keeps this chat open until you leave.</p>
+    <form class="type-row" onSubmit={(e) => { e.preventDefault(); if (v.trim()) { nextTopic = v.trim(); location.hash = '#/talk/open'; } }}><label class="sr" for="open-topic">Describe the conversation</label><input id="open-topic" value={v} onInput={(e) => set(e.currentTarget.value)} placeholder="Someone at a climbing gym asks how long I’ve been climbing" /><button class="btn">Begin</button></form></>;
 }
 
 interface Entry { line: Line; j?: Judgement; mine?: boolean; how?: How | 'tap'; hidden?: boolean }
@@ -40,22 +42,27 @@ interface Entry { line: Line; j?: Judgement; mine?: boolean; how?: How | 'tap'; 
 export function Talk({ id }: { id: string }) {
   const st = useStatus(), r = rehearsalById(id);
   const [mode, setMode] = useState<'authored' | 'live'>(r ? 'authored' : 'live');
+  const [topic] = useState(() => { const v = nextTopic; nextTopic = ''; return v; });
+  if (!r && !topic) return <main class="page"><h1>This live conversation has ended.</h1><a class="link" href="#/talk">Start a new conversation</a></main>;
   if (!r && !st.llm) return <main class="page"><h1>This one needs a language model.</h1><p><a href="#/talk">Other conversations</a></p></main>;
-  return <Conversation key={`${id}${mode}`} id={id} r={r} live={mode === 'live'} canLive={!!st.llm && !!r} onMode={() => setMode(mode === 'live' ? 'authored' : 'live')} />;
+  return <Conversation key={`${id}${mode}`} id={id} r={r} topic={topic} live={mode === 'live'} canLive={!!st.llm && !!r} onMode={() => setMode(mode === 'live' ? 'authored' : 'live')} />;
 }
 
-function Conversation({ id, r, live, canLive, onMode }: { id: string; r?: Rehearsal; live: boolean; canLive: boolean; onMode: () => void }) {
-  const l = useLearner(), topic = r ? '' : sessionStorage.getItem('open-talk') ?? 'A friendly chat with someone new.';
+function Conversation({ id, r, topic, live, canLive, onMode }: { id: string; r?: Rehearsal; topic: string; live: boolean; canLive: boolean; onMode: () => void }) {
+  const l = useLearner(), margin = useMarginOpen(), recording = useCapture();
   const [typed, setTyped] = useState(false);
   const [log, setLog] = useState<Entry[]>([]), [state, setState] = useState<TalkState | null>(null), [over, setOver] = useState(false), [busy, setBusy] = useState(false), [help, setHelp] = useState(false), [voice, setVoice] = useState<string | null | undefined>(undefined), [trouble, setTrouble] = useState('');
-  const end = useRef<HTMLDivElement>(null), who = r?.who ?? 'jiwoo', alive = useRef(true), latest = useRef(log); latest.current = log;
+  const pending = useRef(false), assisted = useRef(false), who = r?.who ?? 'jiwoo', alive = useRef(true), latest = useRef(log); latest.current = log;
   const setting = r ? `${r.title}. ${r.blurb} You are ${r.id === 'cafe' ? 'the barista' : r.id === 'shop' ? 'the shopkeeper' : 'a friend or new acquaintance'}.` : topic;
   const push = (...e: Entry[]) => setLog((x) => [...x, ...e]);
   const saySeries = async (ls: Line[], rate = 1) => { for (const x of ls) { const p = await play(x.ko, x.who, rate); if (p === 'stopped' || !alive.current) return; } };
 
   const liveTurn = async (turns: Turn[], spoken: boolean) => {
+    if (pending.current) return null;
+    pending.current = true;
     setBusy(true); setTrouble('');
-    const reply = await converse(setting, turns, l.phrases.slice(0, 4).map((p) => p.ko), spoken);
+    const reply = await converse(setting, turns, [], spoken);
+    pending.current = false;
     if (!alive.current) return null;
     setBusy(false);
     if (!reply) { setTrouble(lastTrouble || 'No reply this time.'); return null; }
@@ -64,16 +71,31 @@ function Conversation({ id, r, live, canLive, onMode }: { id: string; r?: Rehear
     if (reply.finished) setOver(true);
     return reply;
   };
+  const position = (s: TalkState, guide: boolean) => {
+    setState(s); setHelp(guide); assisted.current = guide;
+    change(x => ({ ...x, rehearsal: saveTalk(id, r!, s, guide) }));
+  };
+  const start = (resume: boolean) => {
+    const saved = resume && resumeTalk(id, r!, learner().rehearsal);
+    const s = saved || openTalk(r!).state;
+    position(s, !!(saved && learner().rehearsal?.help) || modelNeeded(learner(), r!.moments[s.at]));
+    setVoice(undefined); setOver(false);
+    setLog([{ line: s.last!, hidden: learner().prefs.earsFirst }]);
+    void play(s.last!.ko, s.last!.who);
+  };
   useEffect(() => {
     alive.current = true;
     if (live) void liveTurn([], false);
-    else { const o = openTalk(r!); setState(o.state); setLog([{ line: o.line, hidden: learner().prefs.earsFirst }]); void play(o.line.ko, o.line.who); }
-    return () => { alive.current = false; stop(); };
+    else start(true);
+    return () => { alive.current = false; stop(); closeMargin(); };
   }, []);
-  useEffect(() => { if (log.length > 1) requestAnimationFrame(() => end.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })); }, [log.length, over]);
+  useEffect(() => { if (log.length > 1) window.scrollTo(0, 0); }, [log.length]);
+  useEffect(() => { if (margin) assisted.current = true; }, [margin]);
 
   const moment = !live && state ? r!.moments[state.at] : undefined;
-  const send = async (text: string, how: How | 'tap', helped = help) => {
+  const send = async (text: string, how: How | 'tap', helped = help || assisted.current) => {
+    if (busy || pending.current || over) return;
+    stop(); closeMargin();
     if (how !== 'tap') setTyped(how === 'type');
     setVoice(undefined);
     if (live) {
@@ -90,58 +112,102 @@ function Conversation({ id, r, live, canLive, onMode }: { id: string; r?: Rehear
     else if (item && how !== 'tap' && (t.kind === 'moved' || (t.kind === 'repeat' && item !== 'and-you'))) noteDown({ item, skill: how, cue: `talk:${id}:${state!.at}`, ok: true, help: helped ? 'text' : 'none', open: true, verdict: j?.verdict ?? 'fine', by: 'course' });
     const says = t.says, rate = t.kind === 'repeat' && t.slow ? 0.72 : 1;
     push({ line: { who: 'you', ko: text, en: '' }, mine: true, how, j }, ...says.map((line) => ({ line, hidden: l.prefs.earsFirst && !(t.kind === 'repeat' && t.meaning) })));
-    setState(t.state); if (t.kind === 'moved') { setHelp(false); setOver(t.end); }
-    if (t.kind === 'puzzled' && t.state.misses > 1) setHelp(true);
+    if (t.kind === 'moved') {
+      if (l.drafts[`talk:${id}:${state!.at}`]) setDraft(`talk:${id}:${state!.at}`, '');
+      position(t.state, modelNeeded(learner(), r!.moments[t.state.at])); setOver(t.end);
+    } else if (t.kind === 'puzzled') position(t.state, true);
+    else setState(t.state);
     void saySeries(says, rate);
   };
-  const models = moment ? moment.on.flatMap((b) => withName(b.expect as Expect, l.prefs.name || '벤', l.prefs.displayName || (l.prefs.name ? undefined : 'Ben')).models.slice(0, 1)).slice(0, 4) : [];
-  const noted = log.filter((e) => e.mine && e.j && e.j.verdict !== 'fine' && e.j.better);
+  const branches = moment ? [...moment.on].sort((a,b) => Number(!a.item) - Number(!b.item)) : [];
+  const models = branches.flatMap(b => withName(b.expect as Expect, l.prefs.name || '벤', l.prefs.displayName || (l.prefs.name ? undefined : 'Ben')).models)
+    .filter((m, i, all) => all.findIndex(x => m.ko === x.ko) === i).slice(0, 5);
+  const noted = log.filter(e => e.mine && e.j && e.j.verdict !== 'fine' && e.j.better);
+  const active = log.at(-1), earlier = log.slice(0, -1), lastMine = log.findLast(e => e.mine);
+  const showHelp = () => { if (state) position(state, true); };
+  const use = (m: Line) => void send(m.ko, 'tap', true);
+  const title = r?.title ?? 'Open conversation';
   return (
-    <main class="page scene talk">
-      <div class="strip"><Cloth name={r?.id ?? 'own'} w={120} h={900} size={62} bold={0.42} /><p class="ko vertical" lang="ko" aria-hidden="true">{r?.own ?? '이야기'}</p></div>
-      <div class="script">
-        <header><h1>{r?.title ?? 'About anything'}</h1>{!r && <p class="aside">{topic}</p>}
-          <p class="aid"><button class="link" aria-pressed={l.prefs.earsFirst} onClick={() => setPrefs({ earsFirst: !l.prefs.earsFirst })}>{l.prefs.earsFirst ? 'Show words as they speak' : 'Hide words until I ask'}</button>
-            {canLive && <button class="link" onClick={onMode}>{live ? 'Use the scripted version' : 'Let it go anywhere (uses the language model)'}</button>}</p></header>
-        <div class="so-far">{log.map((e, i) => <Spoken key={i} e={e} />)}</div>
-        <div class="now">
-          {busy && <p class="wait">Thinking of a reply</p>}
-          {trouble && <p class="trouble" role="status">{trouble} {log.length ? <button class="link" onClick={() => { const turns = latest.current.map((e) => ({ who: e.mine ? 'learner' as const : 'them' as const, ko: e.line.ko })); void liveTurn(turns, false); }}>Try again</button> : null} {r && <button class="link" onClick={onMode}>Use the scripted version</button>}</p>}
-          {over ? (
-            <section class="finish"><h2>That was a whole conversation.</h2>
-              {noted.length > 0 ? <><p>They followed you. If you’re curious, {noted.length === 1 ? 'one thing' : 'a couple of things'} could be smoother:</p><ul class="models">{noted.slice(0, 2).map((e, i) => <li key={i}><Play text={e.j!.better!} who="you" /><div><Ko line={{ who: 'you', ko: e.j!.better!, en: '' }} /><span class="en">You said: <span class="ko">{e.line.ko}</span></span></div></li>)}</ul></> : <p>Next time it may take a different turn.</p>}
-              <div class="ways"><a class="btn" href="#/">Done</a><a class="link" href="#/talk">Other conversations</a></div></section>
-          ) : (log.length > 0 && (
-            <section class="step reply">
-              {moment?.ask && <p class="asked"><Mixed text={moment.ask} /></p>}
-              {voice !== undefined ? (
-                <div class="verdict"><p>I can’t turn speech into text here. Which was closest to what you said?</p>{voice && <PlayBack url={voice} />}
-                  {models.length ? <Ways models={models} onUse={(m) => void send(m.ko, 'tap', true)} /> : null}<div class="ways"><button class="link" onClick={() => setVoice(undefined)}>Try again, or type it</button></div></div>
-              ) : (
-                <Answer id={`talk:${id}`} key={log.length} busy={busy} onSend={(t, h) => void send(t, h)} onVoice={setVoice} autoFocus resumeTyping={typed}
-                  examples={(canSelect) => help && models.length > 0 && <Ways models={models} onUse={canSelect ? (m) => void send(m.ko, 'tap', true) : undefined} />}
-                  afterActions={(canSelect) => l.phrases.length > 0 && <Carry onUse={canSelect ? (ko) => void send(ko, 'tap', true) : undefined} />}>
-                  {moment && !help && <button type="button" class="link" onClick={() => setHelp(true)}>Show me a way</button>}
-                  <button type="button" class="link" onClick={() => void send('다시 한번 말씀해 주세요.', 'tap', true)}>Ask them to repeat</button>
-                </Answer>
-              )}
-            </section>
-          ))}
-        </div>
-        <div ref={end} class="end" />
+    <main class="page scene lesson talk">
+      <header class="setting">
+        <Cloth name={r?.id ?? 'own'} w={88} h={64} size={23} bold={0.48} />
+        <h1>{title}</h1>
+        {!over && <a class="link leave" href="#/"><Icon name="pause" />{live ? 'End chat' : 'Pause here'}</a>}
+      </header>
+      <div class="exchange">
+        {topic && <p class="situation">{topic}</p>}
+        {live && <p class="hint">Live conversation with a language model. This chat ends when you leave.</p>}
+        {active && <div class="active-turn" aria-live="polite" key={log.length}>
+          {earlier.at(-1) && !earlier.at(-1)!.mine && <p class="ack">{earlier.at(-1)!.line.en}</p>}
+          <Spoken e={active} />
+          {lastMine?.j?.why && lastMine !== active && !over && <p class="hint"><Mixed text={lastMine.j.why} /></p>}
+        </div>}
+        {busy && <p class="wait" role="status">Thinking of a reply</p>}
+        {trouble && <div class="trouble" role="status"><p>{trouble}</p>
+          <div class="ways"><button class="btn" onClick={() => {
+            const turns = latest.current.map(e => ({ who: e.mine ? 'learner' as const : 'them' as const, ko: e.line.ko }));
+            void liveTurn(turns, lastMine?.how === 'say');
+          }}>Try again</button>
+          {r ? <button class="link" onClick={onMode}>Back to guided conversation</button> : <a class="link" href="#/talk">Choose another conversation</a>}</div>
+        </div>}
+        {over ? (
+          <section class="finish"><h2>A good place to stop.</h2>
+            {noted.length > 0 && <><p>Another way to say it</p><ul class="models">{noted.slice(0, 2).map((e, i) =>
+              <li key={i}><Play text={e.j!.better!} who="you" /><div><Ko line={{ who: 'you', ko: e.j!.better!, en: '' }} /><span class="en">You said “<span class="ko">{e.line.ko}</span>”</span></div></li>)}</ul></>}
+            <div class="ways"><a class="btn" href="#/">Back home</a><a class="link" href="#/talk">Other conversations</a></div>
+          </section>
+        ) : active && !busy && !trouble && !active.mine && (
+          <section class="step reply">
+            <p class="asked"><Mixed text={moment?.ask || 'Answer in Korean.'} /></p>
+            {voice !== undefined ? (
+              <div class="verdict"><p>I can’t transcribe that here. {models.length ? 'Which was closest to what you said?' : 'You can type your reply.'}</p>
+                {voice && <PlayBack url={voice} />}
+                {models.length > 0 && <Ways models={models} onUse={use} />}
+                <div class="ways"><button class="link" onClick={() => { setTyped(true); setVoice(undefined); }}>Type instead</button>
+                  <button class="link" onClick={() => { setTyped(false); setVoice(undefined); }}>Try the mic again</button></div>
+              </div>
+            ) : (
+              <Answer id={`talk:${id}:${state?.at ?? 'open'}`} key={`${log.length}/${state?.at}`} transient={live}
+                onSend={(t, h) => void send(t, h)} onVoice={setVoice} autoFocus resumeTyping={typed}
+                examples={canSelect => help && models.length > 0 && <Ways models={models.slice(0, 1)} onUse={canSelect ? use : undefined} />}
+                afterActions={canSelect => <>
+                  {help && models.length > 1 && <details class="other-replies"><summary>Other ways to answer</summary>
+                    <Ways models={models.slice(1)} onUse={canSelect ? use : undefined} /></details>}
+                  {l.phrases.length > 0 && <Carry onUse={canSelect ? ko => void send(ko, 'tap', true) : undefined} onRead={() => { assisted.current = true; }} />}
+                </>}>
+                {moment && !help && <button type="button" class="link" onClick={showHelp}>Show me a way</button>}
+              </Answer>
+            )}
+          </section>
+        )}
+        {!recording && !busy && !over && active && !active.mine && <details class="other-replies">
+          <summary>Ask them to repeat</summary>
+          <Ways models={[{ ko:'다시 한번 말씀해 주세요.', en:'Could you say that again?', who:'you' }]} />
+          <button class="link" onClick={() => void send('다시 한번 말씀해 주세요.', 'tap', true)}>Ask for me</button>
+        </details>}
+        {earlier.length > 0 && !recording && <details key={`earlier-${log.length}`} class="earlier" onToggle={e => { if (e.currentTarget.open) assisted.current = true; }}>
+          <summary>Earlier lines</summary>
+          {earlier.map((e, i) => <Spoken key={i} e={e} />)}
+        </details>}
+        {!recording && !busy && !over && <div class="ways talk-options">
+          {!live && log.length > 0 && <button class="link" onClick={() => { stop(); start(false); window.scrollTo(0,0); }}>Start over</button>}
+          {canLive && !trouble && <button class="link" onClick={onMode}>{live ? 'Back to guided conversation' : 'Start a live version with AI'}</button>}
+        </div>}
       </div>
     </main>
   );
 }
-function Carry({ onUse }: { onUse?: (ko: string) => void }) {
+
+function Carry({ onUse, onRead }: { onUse?: (ko: string) => void; onRead: () => void }) {
   const l = useLearner();
-  return <div class="carry"><p>{onUse ? 'Send a saved phrase' : 'Hear a saved phrase'}</p>{l.phrases.slice(0, 4).map((p) =>
-    onUse ? <button type="button" class="chip" key={p.id} title={p.en} onClick={() => onUse(p.ko)}><span class="ko" lang="ko">{p.ko}</span></button>
-      : <Play key={p.id} text={p.ko} label={p.ko} />
-  )}</div>;
+  return <details class="other-replies saved-replies" onToggle={e => { if (e.currentTarget.open) onRead(); }}>
+    <summary>My saved phrases</summary>
+    <div class="carry"><Ways models={l.phrases.map(p => ({ ko: p.ko, en: p.en, who: 'you' }))} onUse={onUse && (line => onUse(line.ko))} /></div>
+  </details>;
 }
 function Spoken({ e }: { e: Entry }) {
   const [open, setOpen] = useState(!e.hidden);
-  if (e.mine) return <div class="yours"><Said example={e.how === 'tap'} line={e.line} plain />{e.j?.why && <p class="nudge"><Mixed text={e.j.why} />{e.j.better && !e.j.why.includes(e.j.better.replace(/[.?!]$/, '')) && <> <span class="ko">{e.j.better}</span></>}{e.j.by === 'model' && ' (from the language model)'}</p>}</div>;
-  return <div class="theirs"><Said line={e.line} veil={!open} plain />{open ? (e.line.en && hasHangul(e.line.ko) && <Reveal label="In English"><p class="en in">{e.line.en}</p></Reveal>) : <button class="link reveal" onClick={() => setOpen(true)}>Show the words</button>}</div>;
+  if (e.mine) return <div class="yours"><Said example={e.how === 'tap'} line={e.line} plain />{e.j?.why && <p class="nudge"><Mixed text={e.j.why} />{e.j.by === 'model' && ' (from the language model)'}</p>}</div>;
+  return <div class="theirs"><Said line={e.line} veil={!open} plain={!hasHangul(e.line.ko)} />
+    {!open && <button class="link reveal" onClick={() => setOpen(true)}>Show the words</button>}</div>;
 }

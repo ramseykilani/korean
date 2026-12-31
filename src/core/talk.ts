@@ -1,5 +1,5 @@
 /** Runs an authored conversation. Pure: the caller supplies chance and keeps the state. */
-import type { Expect, Judgement, Line } from './types.ts';
+import type { Expect, Judgement, Learner, Line, RehearsalPlace } from './types.ts';
 
 export interface TalkBranch { item?: string; expect: Expect; go: string | ((s: Record<string, string | boolean | undefined>, chance: (p: number) => boolean) => string); set?: Record<string, string | boolean | undefined>; ack?: Line[] }
 export interface TalkMoment { say: Line[]; ask: string; on: TalkBranch[]; back?: Line; end?: boolean }
@@ -24,6 +24,30 @@ const one = <T,>(list: T[], rnd: () => number) => list[Math.floor(rnd() * list.l
 export function openTalk(map: TalkMap, rnd: () => number = Math.random): { state: TalkState; line: Line } {
   const line = one(map.moments[map.start].say, rnd);
   return { state: { at: map.start, vars: {}, last: line, misses: 0 }, line };
+}
+
+/** The next line and branching choices can be reconstructed from the course.
+ * Never serialize the transcript or a live discussion to resume a rehearsal. */
+export function saveTalk(id: string, map: TalkMap, state: TalkState, help: boolean, touched = Date.now()): RehearsalPlace | undefined {
+  const m = map.moments[state.at];
+  if (!m || m.end) return;
+  const line = m.say.findIndex(l => l.ko === state.last?.ko);
+  if (line >= 0) return { id, at: state.at, line, vars: state.vars, help, touched };
+}
+export function resumeTalk(id: string, map: TalkMap, saved?: RehearsalPlace): TalkState | undefined {
+  if (!saved || saved.id !== id || !Object.hasOwn(map.moments, saved.at)) return;
+  const m = map.moments[saved.at], last = m.say[saved.line];
+  if (last && !m.end) return { at: saved.at, vars: saved.vars, last, misses: 0 };
+}
+
+/** Don't assume every visitor already knows how to order a drink. Support
+ * comes back after a miss. Having a model in view affects the whole turn. */
+export function modelNeeded(l: Learner, moment: TalkMoment) {
+  if (moment.end) return false;
+  return !moment.on.some(b => b.item && (['say', 'type'] as const).some(s => {
+    const e = l.evidence[b.item!]?.[s];
+    return e && e.said !== 'more' && (e.said === 'know' || (e.last !== 'missed' && (e.solo > 0 || e.helped > 0)));
+  }));
 }
 
 export function takeTurn(map: TalkMap, kit: TalkKit, state: TalkState, answer: string, o: { spoken?: boolean; rnd?: () => number } = {}): TalkTurn {

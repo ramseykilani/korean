@@ -3,10 +3,14 @@ import { ITEMS, SCENES, sceneById } from '../../course/en-ko/index.ts';
 import { mediaById } from '../../course/en-ko/media.ts';
 import { nextScene, outsideReadiness, sceneState } from '../../core/select.ts';
 import { openingTurn } from '../../core/guide.ts';
+import { resumeReview } from '../../core/review.ts';
+import { resumeTalk } from '../../core/talk.ts';
+import { rehearsalById } from '../../course/en-ko/rehearsals.ts';
 import { EXCHANGES } from '../../course/en-ko/exchanges.ts';
 import { DAY } from '../../core/evidence.ts';
 import { change, dismissSuggested, openScene, useLearner } from '../state.ts';
 import { go } from '../route.ts';
+import { submitIdea } from './own.tsx';
 import { Cloth } from '../cloth.tsx';
 import { Ko, Play } from '../parts.tsx';
 
@@ -27,7 +31,12 @@ export function Home() {
   // Give an outside suggestion time to happen. Opening media is itself a choice.
   const showSug = !!sug && (!topic || l.today!.at < sug.at) && (!!sugMedia || !!(sugScene && now - sug.at >= DAY / 12));
   const sugLabel = sugMedia ? sugMedia.title : sugScene ? sugScene.title : '';
-  const returnFirst = showSug && !cur;
+  const last = Math.max(0, ...Object.values(l.scenes).map(p => p.touched), topic ? l.today!.at : 0, showSug ? sug!.at : 0);
+  const review = l.review && l.review.touched > last && resumeReview(l, ITEMS, l.review.from) ? l.review : undefined;
+  const r = l.rehearsal && l.rehearsal.touched > Math.max(last, review?.touched ?? 0) ? rehearsalById(l.rehearsal.id) : undefined;
+  const talk = r && resumeTalk(r.id, r, l.rehearsal) ? r : undefined;
+  const paused = talk || review;
+  const returnFirst = showSug && !cur && !paused;
 
   const pickTopic = (id: string) => {
     const off = topic === id;
@@ -39,7 +48,20 @@ export function Home() {
   return (
     <main class="page home">
       <h1 class="sr">Home</h1>
-      {lead ? (
+      {paused ? (
+        <section class="lead-card">
+          <Cloth name={talk?.id ?? 'practice'} w={300} h={380} size={70} />
+          <div>
+            <p class="over">Pick up where you left off</p>
+            <h2>{talk?.title ?? 'Review'}</h2>
+            <p>{talk?.blurb ?? 'Come back to the phrase you were working on.'}</p>
+            <div class="ways">
+              <a class="btn" href={talk ? `#/talk/${talk.id}` : review?.from ? `#/practice/from/${review.from.kind}/${review.from.id}` : '#/practice'}>{talk ? 'Resume conversation' : 'Resume review'}</a>
+              {lead && <button class="link" onClick={() => { openScene(lead.id); go(`scene/${lead.id}`); }}>{cur ? 'Resume lesson' : 'Begin lesson'}</button>}
+            </div>
+          </div>
+        </section>
+      ) : lead ? (
         <section class="lead-card">
           <Cloth name={lead.id} w={300} h={380} size={70} />
           <div>
@@ -90,7 +112,7 @@ export function Home() {
 function Say() {
   const [v, set] = useState('');
   return (
-    <form class="other say" onSubmit={(e) => { e.preventDefault(); if (v.trim()) change((l) => ({ ...l, drafts: { ...l.drafts, idea: v.trim() } })); go('own'); }}>
+    <form class="other say" onSubmit={(e) => { e.preventDefault(); submitIdea(v); }}>
       <Cloth name="own" w={90} h={90} size={30} />
       <span><label for="idea"><b>Say something of your own</b></label>
         <span class="type-row"><input id="idea" value={v} onInput={(e) => set(e.currentTarget.value)} placeholder="I want to talk about philosophy" autocomplete="off" /><button class="btn small">In Korean</button></span></span>

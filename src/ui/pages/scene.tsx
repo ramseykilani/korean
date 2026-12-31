@@ -58,6 +58,7 @@ function Player({ s }: { s: S }) {
   };
   const reviewing = useRef<HTMLElement>(null);
   const history = useRef<HTMLDetailsElement>(null);
+  const [consultedAt, setConsultedAt] = useState<number>();
   useEffect(() => {
     if (revisit != null) { reviewing.current?.focus({ preventScroll: true }); window.scrollTo(0, 0); }
     else if (history.current?.open) {
@@ -99,10 +100,11 @@ function Player({ s }: { s: S }) {
             {step.kind === 'reply' && after && !echo && <div class="prompt-line recap">
               <Play text={after.ko} who={after.who} /><span><Speaker line={after} /> {after.en}</span>
             </div>}
-            <Active lesson={s.id} step={step} next={next} after={after} repeat={repeat} echo={echo} />
+            <Active lesson={s.id} step={step} next={next} after={after} repeat={repeat} echo={echo} consulted={consultedAt === at} />
           </> : <Finish s={s} />}
         </div>
-        {!exchange && past.some((x) => x.kind !== 'aside') && <details ref={history} class="earlier" key={`history-${at}`} hidden={!!review || recording}>
+        {!exchange && past.some((x) => x.kind !== 'aside') && <details ref={history} class="earlier" key={`history-${at}`} hidden={!!review || recording}
+          onToggle={e => { if (e.currentTarget.open) setConsultedAt(at); }}>
           <summary>{step ? 'Earlier lines' : 'Review the conversation'}</summary>
           {past.map((x, i) => <Past key={i} step={x} log={place.log.find((g) => g.step === i)}
             onPractise={() => repeatLine(i)} />)}
@@ -124,7 +126,7 @@ function Past({ step, log, onPractise }: { step: Step; log?: TurnLog; onPractise
   return <div class="yours"><Said example={log.how === 'tap'} line={{ who: 'you', ko: log.ko, en: log.en ?? '' }} />{j?.better && j.verdict !== 'fine' && <p class="nudge"><Mixed text={`Smoother: ${j.better}`} /></p>}{practise}</div>;
 }
 
-function Active({ lesson, step, next, after, repeat, echo }: { lesson: string; step: Step; repeat: boolean; next: (log?: Omit<TurnLog, 'step'>) => void; after?: Line; echo?: ReturnType<typeof echoedLine> }) {
+function Active({ lesson, step, next, after, repeat, echo, consulted }: { lesson: string; step: Step; repeat: boolean; next: (log?: Omit<TurnLog, 'step'>) => void; after?: Line; echo?: ReturnType<typeof echoedLine>; consulted: boolean }) {
   const went = useRef(false), place = useLearner().scenes[lesson];
   const start = (followup: string) => rememberLesson(lesson, { followup });
   const once = (log?: Omit<TurnLog, 'step'>) => { if (went.current) return; went.current = true; next(log); };
@@ -134,7 +136,7 @@ function Active({ lesson, step, next, after, repeat, echo }: { lesson: string; s
     <div class="ways"><button class="btn" onClick={() => once()}>Next line <Icon name="next" /></button><NoteButton note={step.note} /></div></>;
   if (step.kind === 'catch') return <Catch lesson {...step} resume={place?.followup} onTry={start} skill="hear" onDone={once} />;
   if (step.kind === 'read') return <Catch lesson {...step} resume={place?.followup} onTry={start} skill="read" onDone={once} />;
-  return <Reply {...step} repeat={repeat} echo={echo?.line} note={echo?.note ?? step.note} sample={place?.sample} onBorrow={(sample) => rememberLesson(lesson, { sample })} after={echo?.line ?? after} focus onDone={once} onSkip={() => once()} />;
+  return <Reply {...step} repeat={repeat} consulted={consulted} echo={echo?.line} note={echo?.note ?? step.note} sample={place?.sample} onBorrow={(sample) => rememberLesson(lesson, { sample })} after={echo?.line ?? after} focus onDone={once} onSkip={() => once()} />;
 }
 
 function Finish({ s }: { s: S }) {

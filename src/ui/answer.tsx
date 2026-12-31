@@ -23,6 +23,7 @@ interface Props {
   autoFocus?: boolean;
   only?: How;
   resumeTyping?: boolean;
+  transient?: boolean;
   onPass?: () => void;
   onPieces?: () => void;
   examples?: (canSelect: boolean) => ComponentChildren;
@@ -30,8 +31,8 @@ interface Props {
   children?: ComponentChildren;
 }
 
-export function Answer({ id, busy, onSend, onVoice, onFirst, onInterrupt, autoFocus, only, resumeTyping, onPass, onPieces, examples, afterActions, children }: Props) {
-  const [text, setText] = useState(() => learner().drafts[id] ?? '');
+export function Answer({ id, busy, onSend, onVoice, onFirst, onInterrupt, autoFocus, only, resumeTyping, transient, onPass, onPieces, examples, afterActions, children }: Props) {
+  const [text, setText] = useState(() => transient ? '' : learner().drafts[id] ?? '');
   // Being able to read Hangul tells us nothing about wanting to type.
   const [mode, setMode] = useState<Mode>(() => only === 'say' ? 'speak' : only === 'type' || text || resumeTyping ? 'type' : thisVisit);
   const choose = (next: Mode) => { if (!only) thisVisit = next; setMode(next); };
@@ -48,7 +49,7 @@ export function Answer({ id, busy, onSend, onVoice, onFirst, onInterrupt, autoFo
   }, [rec]);
   useEffect(() => { if (rec !== 'on') return; let raf = 0; const t = () => { meter.current?.style.setProperty('--level', String(mic.current?.level ?? 0)); raf = requestAnimationFrame(t); }; t(); return () => cancelAnimationFrame(raf); }, [rec]);
 
-  const send = () => { const t = text.trim(); if (!t || busy || mic.current) return; setDraft(id, ''); onSend(t, 'type'); };
+  const send = () => { const t = text.trim(); if (!t || busy || mic.current) return; if (!transient) setDraft(id, ''); onSend(t, 'type'); };
   const failed = (why: 'denied' | 'nomic' | 'silent') => { release(); onInterrupt?.(); setRec('idle'); setTrouble(why); if (mode === 'speak' && why !== 'silent') choose('quiet'); };
   const end = async (m: Mic) => {
     if (mic.current !== m || !m.onQuiet) return;
@@ -79,7 +80,7 @@ export function Answer({ id, busy, onSend, onVoice, onFirst, onInterrupt, autoFo
       {trouble && <p class="trouble" role="status">{trouble === 'denied' ? 'The microphone is blocked for this page.' : trouble === 'nomic' ? 'No microphone is available.' : 'Nothing came through. Try again when you’re ready.'}</p>}
       {typing && rec === 'idle' && (
         <div class="type-row">
-          <HangulField id={`a-${id}`} label="Your answer in Korean" value={text} onChange={(v) => { setText(v); setDraft(id, v); }} onEnter={send} onFirst={onFirst} autoFocus={autoFocus || !trouble} />
+          <HangulField id={`a-${id}`} label="Your answer in Korean" value={text} onChange={(v) => { setText(v); if (!transient) setDraft(id, v); }} onEnter={send} onFirst={onFirst} autoFocus={autoFocus || !trouble} />
           <button type="button" class="btn" disabled={!text.trim() || busy} onClick={send}>Send reply</button>
         </div>
       )}

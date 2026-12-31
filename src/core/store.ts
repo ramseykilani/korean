@@ -11,6 +11,23 @@ export const storageKey = (course: string) => `yourself-in:${course}:v1`;
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 
+function places(x: Record<string, unknown>): Pick<Learner, 'review' | 'rehearsal'> {
+  const r = x.review, s = x.rehearsal, skills = ['hear', 'read', 'say', 'type'];
+  const saved: Pick<Learner, 'review' | 'rehearsal'> = {};
+  if (isObj(r) && typeof r.item === 'string' && typeof r.cue === 'string' && typeof r.touched === 'number'
+    && skills.includes(String(r.skill)) && (r.focus === 'mix' || skills.includes(String(r.focus)))) {
+    saved.review = { item: r.item, cue: r.cue, skill: r.skill as Skill, focus: r.focus as Skill | 'mix', touched: r.touched };
+    const f = r.from;
+    if (isObj(f) && (f.kind === 'media' || f.kind === 'outside') && typeof f.id === 'string') saved.review.from = { kind: f.kind, id: f.id };
+  }
+  if (isObj(s) && typeof s.id === 'string' && typeof s.at === 'string' && typeof s.touched === 'number'
+    && typeof s.line === 'number' && Number.isInteger(s.line) && isObj(s.vars)) {
+    const vars = Object.fromEntries(Object.entries(s.vars).filter(([,v]) => typeof v === 'boolean' || typeof v === 'string')) as Record<string, boolean | string>;
+    saved.rehearsal = { id: s.id, at: s.at, line: s.line, vars, help: s.help === true, touched: s.touched };
+  }
+  return saved;
+}
+
 /** Accepts only a record for this course. Knowledge must never move between languages by accident. */
 export function parseLearner(raw: unknown, course: string): { ok: true; learner: Learner } | { ok: false; why: string } {
   let x = raw;
@@ -22,6 +39,8 @@ export function parseLearner(raw: unknown, course: string): { ok: true; learner:
   const learner: Learner = {
     ...base,
     ...(isObj(x.introductions) ? { introductions: Object.fromEntries(Object.entries(x.introductions).filter(([, t]) => typeof t === 'number' && Number.isFinite(t))) as Record<string, number> } : {}),
+    ...(isObj(x.forms) ? { forms: Object.fromEntries(Object.entries(x.forms).filter(([, t]) => typeof t === 'number' && Number.isFinite(t))) as Record<string, number> } : {}),
+    ...places(x),
     created: typeof x.created === 'number' ? x.created : base.created,
     updated: typeof x.updated === 'number' ? x.updated : base.updated,
     evidence: {}, scenes: obj(x.scenes, {}), drafts: obj(x.drafts, {}), pace: obj(x.pace, {}), shownOutside: obj(x.shownOutside, {}),
@@ -46,7 +65,7 @@ export function parseLearner(raw: unknown, course: string): { ok: true; learner:
   return { ok: true, learner };
 }
 
-export const isBlank = (l: Learner) => !Object.keys(l.evidence).length && !Object.keys(l.introductions ?? {}).length && !Object.keys(l.scenes).length && !l.phrases.length && !l.interests.length;
+export const isBlank = (l: Learner) => !l.review && !l.rehearsal && !Object.keys(l.drafts).length && !Object.keys(l.evidence).length && !Object.keys(l.introductions ?? {}).length && !Object.keys(l.scenes).length && !l.phrases.length && !l.interests.length;
 
 /** Two copies of the same record: the newer one wins, but an empty one never replaces a real one. */
 export function newer(a: Learner | null, b: Learner | null): Learner | null {
@@ -63,10 +82,15 @@ export function merge(a: Learner, b: Learner): Learner {
   const chief = (now.epoch ?? 0) !== epoch || ((old.epoch ?? 0) === epoch && isBlank(now)) ? old : now, gone = { ...old.gone, ...now.gone };
   const out: Learner = { ...chief, updated: Math.max(old.updated, now.updated), evidence: {}, scenes: {}, phrases: [], shownOutside: {} };
   delete out.introductions;
+  delete out.forms;
   for (const l of [old, now]) {
     for (const [id, at] of Object.entries(l.introductions ?? {})) if (counts(l, at)) {
       out.introductions ??= {};
       out.introductions[id] = Math.max(at, out.introductions[id] ?? 0);
+    }
+    for (const [id, at] of Object.entries(l.forms ?? {})) if (counts(l, at)) {
+      out.forms ??= {};
+      out.forms[id] = Math.max(at, out.forms[id] ?? 0);
     }
     for (const [item, row] of Object.entries(l.evidence)) for (const [skill, e] of Object.entries(row) as [Skill, Evidence][]) {
       const kept = out.evidence[item]?.[skill];
