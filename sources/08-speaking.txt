@@ -1,0 +1,1 @@
+I'm a little confused about how the user interface works when it's asking me to speak into the mic or not. I clicked the Continue button and I didn't realize that that meant I skipped the Use the Mic button, and I'd rather do the Use the Mic button.

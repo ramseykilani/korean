@@ -94,6 +94,8 @@ npm run dev
 
 - [Listening without context and random guesses](sources/06-guessing.txt)
 - [Names, reading support and too many choices](sources/07-first-use.txt)
+- [Accidentally skipping the microphone](sources/08-speaking.txt)
+- [Where to look after hello](sources/09-attention.txt)
 
 The messages are transcriptions of visible user text, including the backslashes. Chat interface labels and attachment metadata are excluded. The essay is a direct copy of the supplied file.
 
