@@ -18,12 +18,12 @@ export function You({ note }: { note?: string }) {
   const groups = [...SCENES.map((s) => ({ id: s.id, title: s.title })), { id: 'letters', title: 'The letters' }].map((g) => ({ ...g, items: ITEMS.filter((i) => i.scene === g.id && (all || met(l, i.id))) })).filter((g) => g.items.length);
   return (
     <main class="page you">
-      <header class="page-head"><h1>You</h1><p>What the app thinks you can do, and how it behaves. Change anything that’s wrong.</p></header>
+      <header class="page-head"><h1>Progress and settings</h1><p>What the app thinks you can do, and how it behaves. Change anything that’s wrong.</p></header>
       <Account note={note} />
       <section class="split"><header><h2>What you know</h2><p>Four small patches for each thing: by ear, by eye, aloud, and typed. Filled means you’ve shown it. Half means it isn’t sure.</p>
         <p><button class="link" onClick={() => setAll(!all)}>{all ? 'Only what I’ve met' : 'Show the whole course'}</button></p></header>
         <div>
-          {!groups.length && <p>Nothing yet. If you already know some Korean, <a href="#/scenes">mark the scenes you don’t need</a>, or just begin and let it work it out.</p>}
+          {!groups.length && <p>Nothing yet. If you already know some Korean, <a href="#/scenes">choose a lesson you’re curious about</a>, or just begin and let it work it out.</p>}
           {groups.map((g) => <details key={g.id} open={!all && groups.length < 4}><summary>{g.title}</summary><table class="known"><tbody>{g.items.map((i) => <Row key={i.id} id={i.id} />)}</tbody></table></details>)}
         </div>
       </section>
@@ -55,19 +55,17 @@ const ago = (t: number, now: number) => { const d = Math.floor((now - t) / DAY);
 function Settings() {
   const l = useLearner(), p = l.prefs, [name, setName] = useState(p.name ?? '');
   const suggested = !hasHangul(name) ? nameInHangul(name) : null;
-  const Toggle = ({ k, label, about }: { k: 'roman' | 'sounds' | 'timing' | 'earsFirst' | 'outside'; label: string; about: string }) => <label class="opt"><input type="checkbox" checked={p[k]} onChange={(e) => setPrefs({ [k]: e.currentTarget.checked })} /><span><b>{label}</b><span>{about}</span></span></label>;
-  const Pick = <K extends 'theme' | 'typing' | 'voice' | 'reads' | 'speak'>({ k, label, opts }: { k: K; label: string; opts: [typeof p[K], string][] }) => <fieldset class="pick"><legend>{label}</legend>{opts.map(([v, t]) => <label key={v}><input type="radio" name={k} checked={p[k] === v} onChange={() => setPrefs(k === 'reads' && v === 'yes' ? { reads: 'yes', roman: false } : { [k]: v })} /><span>{t}</span></label>)}</fieldset>;
+  const Toggle = ({ k, label, about }: { k: 'sounds' | 'timing' | 'earsFirst' | 'outside'; label: string; about: string }) => <label class="opt"><input type="checkbox" checked={p[k]} onChange={(e) => setPrefs({ [k]: e.currentTarget.checked })} /><span><b>{label}</b><span>{about}</span></span></label>;
+  const Pick = <K extends 'theme' | 'typing' | 'voice' | 'speak'>({ k, label, opts }: { k: K; label: string; opts: [typeof p[K], string][] }) => <fieldset class="pick"><legend>{label}</legend>{opts.map(([v, t]) => <label key={v}><input type="radio" name={k} checked={p[k] === v} onChange={() => setPrefs({ [k]: v })} /><span>{t}</span></label>)}</fieldset>;
   return (
     <section class="split"><header><h2>How it behaves</h2></header><div>
-      <div class="field"><label for="name">Your name in Korean</label><div class="type-row"><input id="name" value={name} onInput={(e) => { setName(e.currentTarget.value); setPrefs({ name: e.currentTarget.value.trim() || undefined }); }} />{suggested && <button class="chip" onClick={() => { setName(suggested); setPrefs({ name: suggested }); }}>Use <span class="ko">{suggested}</span></button>}</div></div>
+      <div class="field"><label for="name">Your name in Korean</label><div class="type-row"><input id="name" value={name} onInput={(e) => { setName(e.currentTarget.value); setPrefs({ name: e.currentTarget.value.trim() || undefined, displayName: undefined }); }} />{suggested && <button class="chip" onClick={() => { setName(suggested); setPrefs({ name: suggested, displayName: name.trim() }); }}>Use <span class="ko">{suggested}</span></button>}</div></div>
       <fieldset><legend>Interests</legend><div class="chips">{TOPICS.map(([id, t]) => <button key={id} class="chip" aria-pressed={l.interests.includes(id)} onClick={() => change((x) => ({ ...x, interests: x.interests.includes(id) ? x.interests.filter((i) => i !== id) : [...x.interests, id] }))}>{t}</button>)}</div><p class="hint">These steer what’s suggested. They never count as knowing something.</p></fieldset>
-      <Pick k="reads" label="Hangul" opts={[['no', 'I can’t read it yet'], ['some', 'I’m getting there'], ['yes', 'I can read it']]} />
       <Pick k="typing" label="Typing Korean" opts={[['app', 'My normal keys, turned into Hangul here'], ['system', 'My computer’s own Korean keyboard']]} />
       <Pick k="voice" label="Voice for your own lines" opts={[['high', 'Higher'], ['low', 'Lower']]} />
       <p class="line-row"><Play text="반갑습니다." who="you" label="Hear it" /></p>
       {browserListens && <Pick k="speak" label="When you speak" opts={[['recognize', 'Let the browser turn it into text'], ['record', 'Only record, so I can compare by ear']]} />}
       {browserListens && <p class="hint">Browser speech recognition may send your voice to the browser’s maker (Google, for Chrome). Recording for comparison stays on this page and is dropped when you move on.</p>}
-      <Toggle k="roman" label="Romanization" about="Latin letters under the Korean. Useful for a week or two." />
       <Toggle k="sounds" label="As it sounds" about="Shows the spoken version in brackets when it differs from the spelling." />
       <Toggle k="earsFirst" label="Listen first in conversations" about="Hides what people say until you ask to see it." />
       <Toggle k="timing" label="Notice hesitation" about="Compares how quickly you begin with your own usual pace, to tell “got it” from “worked it out”. Interruptions are ignored, and nothing is ever shown as a time." />

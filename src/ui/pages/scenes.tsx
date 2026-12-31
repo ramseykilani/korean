@@ -11,7 +11,7 @@ export function Scenes() {
   const know = (id: string, on: boolean) => change((x) => ITEMS.filter((i) => i.scene === id).reduce((a, i) => declare(a, i.id, skillsOf(i), on ? 'know' : undefined), x));
   return (
     <main class="page scenes">
-      <header class="page-head"><h1>Scenes</h1><p>Each one is a small situation you could find yourself in. They build on each other from top to bottom, and you can start anywhere.</p></header>
+      <header class="page-head"><h1>Choose a lesson</h1><p>Each one is a small situation you could find yourself in. They build on each other from top to bottom, and you can start anywhere.</p></header>
       <section class="part"><header><h2>The letters</h2><p class="ko" lang="ko">한글</p><p>Reading, and why words don’t always sound the way they’re spelled. Skip it if you already read Hangul.</p></header>
         <div class="swatches"><a class="swatch" href="#/letters"><Cloth name="letters" w={260} h={120} size={40} /><b>Reading Hangul</b><span class="ko" lang="ko">가나다</span><span>Six short pages, in any order</span></a></div></section>
       {PARTS.map((p) => (

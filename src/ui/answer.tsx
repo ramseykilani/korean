@@ -1,6 +1,7 @@
 /** Where the learner speaks or types. It knows nothing about right and wrong. */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { handlesScript } from '../core/support.ts';
 import { learner, setDraft, useLearner } from './state.ts';
 import { HangulField } from './input.tsx';
 import { Icon } from './parts.tsx';
@@ -21,9 +22,9 @@ interface Props {
 }
 
 export function Answer({ id, busy, onSend, onVoice, onFirst, autoFocus, only, children }: Props) {
-  const { prefs } = useLearner();
+  const l = useLearner();
   const [text, setText] = useState(() => learner().drafts[id] ?? '');
-  const [typing, setTyping] = useState(only === 'type' || (only !== 'say' && prefs.reads !== 'no') || !!text);
+  const [typing, setTyping] = useState(only === 'type' || (only !== 'say' && (handlesScript(l) || l.prefs.reads !== 'no')) || !!text);
   const [rec, setRec] = useState<'idle' | 'starting' | 'on' | 'working'>('idle'), [trouble, setTrouble] = useState<'' | 'denied' | 'nomic' | 'silent'>('');
   const mic = useRef<Mic | null>(null), meter = useRef<HTMLSpanElement>(null), alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; mic.current?.cancel(); }; }, []);
@@ -57,7 +58,7 @@ export function Answer({ id, busy, onSend, onVoice, onFirst, autoFocus, only, ch
       <div class="ways">
         {only !== 'type' && (rec === 'on'
           ? <button type="button" class="mic on" onClick={end}><span class="meter" ref={meter} /><Icon name="stop" fill />Done</button>
-          : <button type="button" class="mic" disabled={rec !== 'idle' || busy} onClick={begin}><Icon name="mic" />{rec === 'working' ? 'Listening back' : 'Speak'}</button>)}
+          : <button type="button" class="mic" disabled={rec !== 'idle' || busy} onClick={begin}><Icon name="mic" />{rec === 'working' ? 'Listening back' : 'Use mic'}</button>)}
         {!typing && only !== 'say' && <button type="button" class="link" onClick={() => setTyping(true)}>Type instead</button>}
         {children}
       </div>

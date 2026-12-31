@@ -3,6 +3,7 @@ import { useState } from 'preact/hooks';
 import type { Line } from '../core/types.ts';
 import { hasHangul, pronounce, romanize } from '../lang/ko/index.ts';
 import { play, playKey, stop, usePlaying } from './audio.ts';
+import { needsPronunciation } from '../core/support.ts';
 import { useLearner } from './state.ts';
 import { showWord } from './margin.tsx';
 
@@ -16,21 +17,21 @@ export const Icon = ({ name, fill }: { name: keyof typeof PATHS & string; fill?:
 );
 
 /** Hear a line. Press again while it plays to stop. */
-export function Play({ text, who, rate = 1, label, quietIfNone, class: cls }: { text: string; who?: string; rate?: number; label?: string; quietIfNone?: boolean; class?: string }) {
+export function Play({ text, who, rate = 1, label, quietIfNone, onUnavailable, class: cls }: { text: string; who?: string; rate?: number; label?: string; quietIfNone?: boolean; onUnavailable?: () => void; class?: string }) {
   const on = usePlaying(playKey(text, who)), [none, setNone] = useState(false);
   if (none && quietIfNone) return null;
   return (
     <button type="button" class={`play ${on ? 'on' : ''} ${label ? 'with-label' : ''} ${cls ?? ''}`} title={none ? 'No Korean voice is available for this on your browser' : undefined}
       aria-label={label ?? (on ? 'Stop' : `Hear: ${text}`)} disabled={none}
-      onClick={async (e) => { e.stopPropagation(); if (on) return stop(); setNone((await play(text, who, rate)) === 'none'); }}>
+      onClick={async (e) => { e.stopPropagation(); if (on) return stop(); if ((await play(text, who, rate)) === 'none') { setNone(true); onUnavailable?.(); } }}>
       <Icon name={on ? 'stop' : rate < 1 ? 'slow' : 'play'} fill={on || rate >= 1} />{label && <span>{none ? 'No voice for this' : label}</span>}
     </button>
   );
 }
 
 /** Korean text where every word can be opened. */
-export function Ko({ line, help = true, class: cls }: { line: Line; help?: boolean; class?: string }) {
-  const { prefs } = useLearner();
+export function Ko({ line, help = true, item, guide, class: cls }: { line: Line; help?: boolean; item?: string; guide?: boolean; class?: string }) {
+  const l = useLearner(), { prefs } = l;
   const said = pronounce(line.ko);
   return (
     <span class={`ko-line ${cls ?? ''}`}>
@@ -40,7 +41,7 @@ export function Ko({ line, help = true, class: cls }: { line: Line; help?: boole
           : w))}
       </span>
       {help && prefs.sounds && said !== line.ko && <span class="as-sounds ko">[{said}]</span>}
-      {help && prefs.roman && <span class="roman">{romanize(line.ko)}</span>}
+      {help && (guide ?? needsPronunciation(l, item)) && <span class="roman">{romanize(line.ko, true)}</span>}
     </span>
   );
 }

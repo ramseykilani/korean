@@ -18,6 +18,7 @@ import { fakeGoogle, hostedEnv, MemoryKV } from '../tests/standins.ts';
 import { DAY } from '../src/core/evidence.ts';
 import { fresh, storageKey } from '../src/core/store.ts';
 import { ITEMS, SCENES } from '../src/course/en-ko/index.ts';
+import { transfers } from '../src/course/en-ko/guides.ts';
 import { fillName } from '../src/lang/ko/index.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -35,8 +36,8 @@ const front = createServer((q, r) => void router.fetch(toRequest(q), { TARGET: h
 await new Promise<void>((r) => front.listen(0, '127.0.0.1', () => r()));
 const home = `http://localhost:${(front.address() as AddressInfo).port}/korean/`;
 const kv = new MemoryKV(), google = await fakeGoogle(), inner = await serve({}, createHosted({ ...hostedEnv(kv), APP_URL: home, LLM_PROVIDER: 'fixture' }, google.urls)), hosted = { at: inner.url, url: home, close: () => { inner.close(); front.close(); } };
-const quiet = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-const talking = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+const quiet = await chromium.launch({ channel: process.env.E2E_CHANNEL || undefined, args: ['--autoplay-policy=no-user-gesture-required'] });
+const talking = await chromium.launch({ channel: process.env.E2E_CHANNEL || undefined, args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 
 type Ctx = { p: any; c: any; url: string; ok: (cond: unknown, what: string) => void; saved: () => Promise<any>; seed: (l: object) => Promise<void>; type: (t: string) => Promise<void> };
 const list: [string, (x: Ctx) => Promise<void>, { url?: string; browser?: any; context?: object }?][] = [];
@@ -54,34 +55,126 @@ test('first visit: start mid-rotation, finish a scene without typing, notes clos
   await p.waitForFunction(() => !/Korean/.test(document.querySelector('.tongue')!.textContent!));
   ok((await box()) === at0, 'nothing moves while the headline turns');
   await p.click('text=Start learning Korean');
-  await p.waitForSelector('.choice');
+  await p.waitForSelector('.teaching');
+  ok(!(await p.locator('.choice').count()) && /Hello!/.test(await p.locator('.translation').innerText()), 'a greeting is heard and explained before any quiz');
+  ok(!(await p.locator('.top nav a:visible').count()) && !/romanization|I can read Hangul/i.test(await p.locator('main').innerText()), 'no navigation wall or reading decision');
   ok(!(await p.locator('textarea, input:not(#lookup)').count()), 'no prompt, test or form stands in the way');
   let reloaded = false;
   for (let i = 0; i < 60 && !(await p.locator('.finish').count()); i++) {
-    if (await p.locator('.choice:not(:disabled)').count()) {
-      const right = ({ 'What just happened?': 'She said hello', 'What did she tell you?': 'Her name', 'Now she’s asking you something. What is it?': 'Your name', 'How does she feel about that?': 'Pleased to meet you', 'You may not know every word. What would he want to know?': 'Your name' } as any)[(await p.locator('.now .asked').innerText()).trim()];
-      await p.click(`.choice:has-text("${right}")`); await p.waitForTimeout(1200);
+    if (await p.locator('.current .forward .btn').count()) {
+      await p.click('.current .forward .btn');
+    } else if (await p.locator('.choice').count()) {
+      await p.click('.explain');
+      ok(/Seoyeon/.test(await p.locator('.translation').innerText()), 'a new example has a direct path to its meaning');
     } else if (await p.locator('.name-ask').count()) await p.click('.name-ask button:has-text("Maya")');
     else if (await p.locator('.use').count()) {
       if (!reloaded) {
         await p.click('.mic'); await p.waitForSelector('.trouble');
         ok(/blocked|No microphone/.test(await p.locator('.trouble').innerText()), 'a refused microphone is explained and nothing breaks');
-        const before = await p.locator('.so-far').innerText();
+        const before = await p.locator('.prompt-line').innerText();
         await p.reload(); await p.waitForSelector('.use'); reloaded = true;
-        ok((await p.locator('.so-far').innerText()) === before, 'reopening mid-scene returns to the same place');
+        ok((await p.locator('.prompt-line').innerText()) === before, 'reopening mid-scene returns to the same place');
       }
       await p.click('.use >> nth=0');
-    } else await p.waitForTimeout(150);
+    } else if (await p.locator('.current > .ways .btn').count()) await p.click('.current > .ways .btn');
+    else if (await p.locator('.reply .answer').count()) await p.click('text=Show me a way');
+    else await p.waitForTimeout(150);
   }
   ok(await p.locator('.finish').count(), 'the scene finishes');
   ok(!(await p.locator('.margin .note').count()), 'grammar notes stayed closed throughout');
   const s = await saved();
-  ok(s.evidence.hello.hear?.solo === 1 && !s.evidence.hello.type, 'hearing was recorded as hearing, not as writing');
-  ok(s.evidence.nice.say.last === 'helped', 'using a shown phrase counts as supported, not mastered');
+  ok(s.introductions.hello && s.introductions.im && s.introductions.nice, 'encounters are available to revisit');
+  ok(Object.keys(s.evidence).length === 0, 'listening, asking for meaning or using a model reports no speaking, reading, hearing or typing ability');
   await p.goto(url); ok(await p.locator('.lead-card').count(), 'returning goes to the desk, not the landing page');
   ok(!/\b(streak|XP|points|level up|overdue|due)\b/i.test(await p.locator('body').innerText()), 'no streaks, points or due counts');
   ok(outside.length === 0, `no request leaves this computer (${outside[0] ?? 'none'})`);
 }, { context: { permissions: [] } });
+
+test('an old interrupted lesson stays readable and the menu explains the tools', async ({ p, url, ok, seed, saved }) => {
+  await seed(reader({ current: 'hello', scenes: { hello: { at: 7, touched: 1, log: [{ step: 5, ko: '저는 예요.', how: 'say' }] } } }));
+  await p.goto(`${url}#/scene/hello`);
+  await p.waitForSelector('.current .reply');
+  ok(/Nice to meet you/.test(await p.locator('.prompt-line').innerText()), 'only the relevant exchange is shown by default');
+  ok(await p.locator('.current .models .roman').count(), 'an old toggle does not remove help before readiness');
+  await p.click('.earlier summary');
+  const log = await p.locator('.earlier').innerText();
+  ok(!log.includes('저는 예요') && log.includes('name was missing'), 'a dropped name is never taught back as valid Korean');
+  await p.click('.menu-trigger');
+  ok(await p.locator('#destinations a span:visible').count() >= 8, 'each destination gets a plain explanation');
+  await p.keyboard.press('Escape');
+  ok(!(await p.locator('#destinations').isVisible()), 'Esc closes the menu');
+  await p.click('.menu-trigger');
+  await p.click('#destinations a[href="#/you"]');
+  await p.waitForSelector('.page h1');
+  ok(!/I can read Hangul|Hide romanization|Show romanization/i.test(await p.locator('body').innerText()), 'no reading self-assessment in settings');
+  await p.click('.mark'); await p.click('.lead-card .btn'); await p.waitForSelector('.reply');
+  ok((await saved()).scenes.hello.at === 7, 'opening the menu, settings or home keeps the position');
+  await p.click('.earlier summary'); await p.click('text=Start this lesson again');
+  await p.waitForSelector('.teaching');
+  ok((await saved()).scenes.hello.at === 0, 'a fresh walkthrough remains available');
+}, { context: { viewport: { width: 1920, height: 1000 }, colorScheme: 'dark' } });
+
+test('names, pause during an extra example, guessing and a missing name', async ({ p, url, ok, saved }) => {
+  await p.goto(url); await p.click('.start .btn');
+  await p.click('.teaching .btn'); await p.click('.use');
+  const name = await p.locator('.notice').innerText();
+  ok(['지우', 'ji-u', 'Jiwoo'].every((w) => name.includes(w)), 'Korean, pronunciation and English spelling are connected');
+  await p.click('.teaching .btn'); await p.waitForSelector('.choice');
+  await p.click('.leave'); await p.click('.lead-card .btn'); await p.waitForSelector('.choice');
+  ok((await saved()).scenes.hello.followup === 'hello.3', 'an optional example survives a pause');
+  await p.click('.choice:has-text("Seoyeon")');
+  ok((await p.locator('.meaning').innerText()).includes('seo-yeo-ni-e-yo'), 'the changed sound in a new name is explained');
+  await p.click('.guessed'); await p.waitForSelector('.teaching');
+  ok(!(await saved()).evidence.im, 'a correct guess is still just an encounter');
+  await p.click('.teaching .btn'); await p.fill('#yourname', '   ');
+  ok(await p.locator('.name-ask .btn').isDisabled(), 'a name made entirely of spaces cannot advance');
+  await p.fill('#yourname', 'Ramsey'); await p.click('.name-ask .btn');
+  const answer = await p.locator('.reply').innerText();
+  ok(['램지', 'raem-ji', 'I’m Ramsey.'].every((w) => answer.includes(w)), 'the name keeps both spellings');
+  await p.click('text=Type instead'); await p.fill('.hangul-field input', '저는 예요.'); await p.keyboard.press('Enter');
+  await p.waitForSelector('.verdict.wrong');
+  ok((await saved()).scenes.hello.at === 5, 'a dropped name stays on the same turn with a repair');
+  await p.click('text=Show me a way'); await p.click('.use');
+  ok((await saved()).evidence.im.type.solo === 0, 'using a supplied example never claims an independent introduction');
+});
+
+test('no sound or blocked playback cannot produce listening credit', async ({ p, c, url, ok, seed, saved }) => {
+  await c.addInitScript(() => { HTMLMediaElement.prototype.play = () => Promise.reject(new Error('no output')); });
+  await seed(reader({ current: 'hello', scenes: { hello: { at: 3, touched: 1, log: [], followup: 'hello.3' } } }));
+  await p.goto(`${url}#/scene/hello`); await p.waitForSelector('.meaning');
+  ok(!await p.locator('.choice').count() && /Seoyeon/.test(await p.locator('.translation').innerText()), 'a silent exercise gives the meaning instead of a guessing game');
+  await p.click('.forward .btn');
+  ok(!(await saved()).evidence.im, 'no listening observation is recorded');
+});
+
+test('every lesson is usable without guessing, typing or recording', async ({ p, c, url, ok, seed, saved }) => {
+  await c.addInitScript(() => { HTMLMediaElement.prototype.play = function () { setTimeout(() => this.dispatchEvent(new Event('ended')), 5); return Promise.resolve(); }; });
+  for (const s of SCENES) {
+    await seed({ ...fresh('en-ko'), current: s.id, scenes: { [s.id]: { at: 0, log: [], touched: 1 } } });
+    await p.goto(`${url}#/scene/${s.id}`);
+    await p.waitForSelector('.current');
+    for (const st of s.steps) {
+      if (st.kind === 'aside') continue;
+      if (st.kind === 'line') { await p.click('.current > .ways .btn'); continue; }
+      if (st.kind === 'catch' || st.kind === 'read') {
+        await p.click('.teaching .forward .btn');
+        if (transfers[st.id]) { await p.click('.explain'); await p.click('.forward .btn'); }
+        continue;
+      }
+      await p.waitForSelector('.reply');
+      if (await p.locator('.name-ask').count()) {
+        await p.click('.sample-names button:has-text("Ben")');
+        await p.reload(); await p.waitForSelector('.models');
+      }
+      if (!(await p.locator('.use').count())) await p.click('text=Show me a way');
+      await p.locator('.use').first().click();
+    }
+    await p.waitForSelector('.finish');
+    const l = await saved();
+    ok(l.scenes[s.id].finished && !Object.keys(l.evidence).length && !l.prefs.name, s.id + ' completes without claiming any proficiency or adopting borrowed names');
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), s.title + ' fits the screen');
+  }
+}, { context: { viewport: { width: 1280, height: 720 } } });
 
 test('reduced motion: the headline is Korean and still', async ({ p, url, ok }) => {
   await p.goto(url); const a = await p.locator('.tongue').innerText(); await p.waitForTimeout(2600);
@@ -113,7 +206,7 @@ test('typing Hangul on ordinary keys, lookup, and an abandoned answer', async ({
   await p.waitForSelector('.verdict.wrong');
   ok(/먹고 갈게요/.test(await p.locator('.verdict').innerText()), 'honouring yourself gets a reason and a repair');
   await p.click('text=Have another go'); await p.fill('.hangul-field input', '먹고 갈게요'); await p.keyboard.press('Enter');
-  await p.waitForSelector('.said.mine');
+  await p.waitForSelector('.earlier .said.mine', { state: 'attached' });
   const e = (await saved()).evidence.stay.type;
   ok(e.missed === 1 && e.helped === 1, 'the repair counts, as something done with help');
 });
@@ -121,13 +214,13 @@ test('typing Hangul on ordinary keys, lookup, and an abandoned answer', async ({
 test('same answer, with and without help, leads to different practice', async ({ p, c, url, ok }) => {
   const run = async (help: boolean) => {
     const q = await c.newPage(); await q.goto(url);
-    await q.evaluate(([k, l]: any) => localStorage.setItem(k, l), [KEY, JSON.stringify(reader({ current: 'coffee', scenes: { coffee: { at: 2, log: [], touched: 1 } } }))]);
+    await q.evaluate(([k, l]: any) => localStorage.setItem(k, l), [KEY, JSON.stringify(reader({ current: 'coffee', evidence: { juseyo: { say: solo(4, 0) } }, scenes: { coffee: { at: 2, log: [], touched: 1 } } }))]);
     await q.reload(); await q.goto(`${url}#/scene/coffee`); await q.waitForSelector('.hangul-field input');
     if (help) await q.click('text=Show me a way');
-    await q.fill('.hangul-field input', '커피 하나 주세요'); await q.keyboard.press('Enter'); await q.waitForSelector('.said.mine');
+    await q.fill('.hangul-field input', '커피 하나 주세요'); await q.keyboard.press('Enter'); await q.waitForSelector('.earlier .said.mine', { state: 'attached' });
     // One day later.
     await q.evaluate(([k, d]: any) => { const l = JSON.parse(localStorage.getItem(k)!); for (const r of Object.values<any>(l.evidence)) for (const e of Object.values<any>(r)) e.at -= d; localStorage.setItem(k, JSON.stringify(l)); }, [KEY, DAY]);
-    await q.reload(); await q.goto(`${url}#/practice`); await q.click('.chip:has-text("Writing")'); await q.waitForTimeout(200);
+    await q.reload(); await q.goto(`${url}#/practice`); await q.click('.review-options summary'); await q.click('.chip:has-text("Writing")'); await q.waitForTimeout(200);
     const text = await q.locator('.now').innerText(); await q.close(); return text;
   };
   const alone = await run(false), helped = await run(true);
@@ -197,17 +290,17 @@ test('back after a year: no wall, no guilt, and the record can be corrected, sav
 });
 
 test('the copy on this computer reaches a second browser', async ({ p, url, ok }) => {
-  await p.goto(url); await p.click('text=Start learning Korean'); await p.waitForSelector('.choice'); await p.waitForTimeout(1100);
+  await p.goto(url); await p.click('text=Start learning Korean'); await p.waitForSelector('.teaching'); await p.click('.forward .btn'); await p.waitForTimeout(1100);
   const other = await quiet.newContext(), q = await other.newPage(); await q.goto(url); await q.waitForSelector('.lead-card, .landing');
   ok(await q.locator('.lead-card').count(), 'it picks up where the first left off'); await other.close();
 }, { url: disk.url });
 
 test('speaking with nothing to transcribe: hear yourself beside the model', async ({ p, url, ok, seed, saved }) => {
-  await seed(reader({ current: 'here', scenes: { here: { at: 2, log: [], touched: 1 } }, prefs: { speak: 'record' } }));
+  await seed(reader({ current: 'here', scenes: { here: { at: 2, log: [], touched: 1 } }, prefs: { speak: 'record' }, evidence: { stay: { type: solo(4, 0) } } }));
   await p.goto(`${url}#/scene/here`); await p.click('.mic'); await p.waitForSelector('.mic.on'); await p.waitForTimeout(600); await p.click('.mic.on');
   await p.waitForSelector('.side'); ok((await p.locator('.side .play').count()) >= 2, 'your take and the model are side by side');
   await p.click('.side .play >> nth=0'); await p.waitForSelector('.side .play.on'); ok(true, 'your recording plays');
-  await p.click('text=Close enough'); await p.waitForSelector('.said.mine');
+  await p.click('text=Close enough'); await p.waitForSelector('.earlier .said.mine', { state: 'attached' });
   const e = (await saved()).evidence.stay.say; ok(e.solo === 1 && e.hold < 3, 'counted as speech, a little more cautiously');
   await p.goto(`${url}#/talk/cafe`); await p.click('.mic'); await p.waitForSelector('.mic.on'); await p.waitForTimeout(500); await p.click('.mic.on');
   await p.waitForSelector('text=Which was closest'); await p.click('.use >> nth=0'); await p.waitForFunction(() => document.querySelectorAll('.theirs').length > 1); ok(true, 'a conversation can be spoken this way too');
@@ -270,8 +363,24 @@ for (const part of [0, 1, 2, 3, 4]) test(`every scene plays through to the end, 
     await seed(reader({ current: s.id, scenes: { [s.id]: { at: 0, log: [], touched: 1 } }, prefs: { name: '벤' } }));
     await p.goto(`${url}#/scene/${s.id}`); await p.reload();
     for (const st of s.steps) {
-      if (st.kind === 'catch' || st.kind === 'read') { await p.click(`.now .choice:not(:disabled):has-text("${st.choices.find((x) => x.right)!.en}") >> nth=0`); await p.waitForTimeout(1120); }
-      if (st.kind === 'reply') { await p.waitForFunction((a: string) => document.querySelector('.now .asked')?.textContent === a, st.ask); await p.fill('.now .hangul-field input', fillName(st.expect.models[0].ko, '벤')); await p.keyboard.press('Enter'); }
+      if (st.kind === 'catch' || st.kind === 'read') {
+        await p.waitForSelector('.current .teaching');
+        ok((await p.locator('.teaching .translation').innerText()) === st.line.en, st.id + ' has meaning before any choices');
+        await p.click('.current .forward .btn');
+        const variant = transfers[st.id];
+        if (variant) {
+          await p.getByRole('button', { name: variant.options[0], exact: true }).click();
+          await p.waitForSelector('.meaning');
+          ok((await p.locator('.translation').innerText()) !== st.line.en, st.id + ' uses a different line for transfer');
+          await p.click('.current .forward .btn');
+        }
+      }
+      if (st.kind === 'line') await p.click('.current > .ways .btn');
+      if (st.kind === 'reply') {
+        await p.waitForFunction((a: string) => document.querySelector('.current .asked')?.textContent === a, st.ask);
+        await p.fill('.current .hangul-field input', fillName(st.expect.models[0].ko, '벤'));
+        await p.keyboard.press('Enter');
+      }
     }
     await p.waitForSelector('.finish'); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), s.title);
   }
@@ -296,7 +405,7 @@ test('outside learning return path, calibrated invitations, and mid-session curi
   await p.goto(url);
   await p.waitForSelector('.return-card');
   await p.click('.return-card .btn');
-  await p.waitForSelector('.page.practice .step');
+  await p.waitForSelector('.page.practice .step, .page.practice .teaching');
   ok(/Around /.test(await p.locator('h1').innerText()), 'optional unfamiliar exchange opens around the suggested media');
 
   // 3. Dismissing a return suggestion works cleanly without penalty; mid-session topic curiosity reaches across the course without erasing paused scene progress.
@@ -308,6 +417,7 @@ test('outside learning return path, calibrated invitations, and mid-session curi
   await p.click('.return-card button:has-text("Not now")');
   ok((await p.locator('.return-card').count()) === 0, 'return suggestion can be dismissed cleanly');
   ok((await evidence()) === beforeEv, 'dismissing a return suggestion never alters skill evidence');
+  await p.click('.home .interests summary');
   await p.click('.today .chip:has-text("ideas")');
   await p.waitForSelector('.lead-card h2:has-text("I see it a little differently")');
   const after = await saved();
@@ -323,9 +433,17 @@ test('outside learning return path, calibrated invitations, and mid-session curi
 test('keyboard only, and every control has a name', async ({ p, url, ok, seed }) => {
   await p.goto(url); await p.waitForSelector('.start .btn'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab');
   for (let i = 0; i < 12 && (await p.evaluate(() => document.activeElement?.textContent)) !== 'Start learning Korean'; i++) await p.keyboard.press('Tab');
-  await p.keyboard.press('Enter'); await p.waitForSelector('.choice');
-  const n = await p.locator('.choice').evaluateAll((l: Element[]) => l.findIndex((x) => x.textContent!.includes('She said hello')) + 1);
-  await p.keyboard.press(String(n)); await p.waitForSelector('.reply'); ok(true, 'a scene can be started and answered from the keyboard');
+  await p.keyboard.press('Enter'); await p.waitForSelector('.teaching');
+  const press = async (sel: string) => {
+    for (let i = 0; i < 24 && !await p.evaluate((s: string) => document.activeElement?.matches(s), sel); i++) await p.keyboard.press('Tab');
+    ok(await p.evaluate((s: string) => document.activeElement?.matches(s), sel), 'keyboard reaches ' + sel);
+    await p.keyboard.press('Enter');
+  };
+  await press('.forward .btn'); await p.waitForSelector('.reply');
+  await press('.use'); await p.waitForSelector('.teaching');
+  await press('.forward .btn'); await p.waitForSelector('.choice');
+  const n = await p.locator('.choice').evaluateAll((l: Element[]) => l.findIndex((x) => x.textContent!.includes('Seoyeon')) + 1);
+  await p.keyboard.press(String(n)); await p.waitForSelector('.meaning'); ok(true, 'a lesson can be started and answered from the keyboard');
   await seed(reader());
   for (const r of ['', 'scenes', 'talk', 'own', 'elsewhere', 'you', 'letters/lt-cons', 'practice', 'practice/from/media/kitchen']) {
     await p.goto(`${url}#/${r}`); await p.waitForTimeout(150);
@@ -338,7 +456,9 @@ test('keyboard only, and every control has a name', async ({ p, url, ok, seed })
 if (remote) list.splice(0, list.length, ...list.filter(([name, , o]) => !o?.url && !name.startsWith('signed in')));
 let failed = 0;
 const lines: string[] = [];
-await Promise.all(list.map(async ([name, f, o = {}]) => {
+// Cap simultaneous pages so the suite can run beside other desktop work.
+const batch = remote ? 3 : 7;
+for (let i = 0; i < list.length; i += batch) await Promise.all(list.slice(i, i + batch).map(async ([name, f, o = {}]) => {
   const notes: string[] = []; let bad = false;
   const c = await (o.browser ?? quiet).newContext({ viewport: { width: 1440, height: 900 }, ...o.context }), p = await c.newPage(); p.setDefaultTimeout(12000);
   p.on('pageerror', (e: Error) => { bad = true; notes.push(`   ✗ page error: ${e.message.slice(0, 200)}`); });

@@ -1,0 +1,118 @@
+/* A quiet header on every page. Routes stay linkable and keyboard accessible. */
+.top nav { position:relative; justify-self:start; overflow:visible }
+.menu-trigger { display:inline-flex; align-items:center; gap:.5rem; padding:.5rem .25rem; font-weight:500; color:var(--soft) }
+.menu-trigger .icon { width:1rem }
+.menu-trigger[aria-expanded=true] .icon { transform:rotate(180deg) }
+#destinations { position:absolute; z-index:6; top:calc(100% + .55rem); left:-1rem; width:24rem; padding:.55rem; background:var(--sheet); border:1px solid var(--line); border-radius:.45rem; box-shadow:0 .5rem 2rem rgb(7 15 37 / .15); overflow-y:auto; max-height:calc(100dvh - 5rem) }
+#destinations a { display:block; white-space:normal; border:0; padding:.5rem .85rem; border-radius:var(--r); line-height:1.45 }
+#destinations a b { font-weight:500; color:var(--ink) }
+#destinations a span { font-size:.89rem; display:block }
+#destinations a:hover, #destinations a:focus-visible, #destinations a[aria-current] { background:var(--wash) }
+.body.wide .page.home { margin-inline:auto; width:100%; max-width:62rem; padding-top:clamp(2.6rem, 9vh, 7.5rem) }
+.home .interests { border-top:1px solid var(--line); margin-top:2rem; padding:.95rem 0 0 }
+.home .interests summary { color:var(--indigo); cursor:pointer; width:fit-content; font-weight:500 }
+.home .interests .say { max-width:37rem; margin-top:1rem }
+.home .interests .today { margin-top:1.3rem }
+@media (min-width:1220px) {
+  .margin-open .body.wide:has(.page:is(.scene,.practice)) { padding-right:27rem }
+  .margin-open .body.wide .page:is(.scene,.practice) { gap:2.5rem; grid-template-columns:minmax(10rem, 2fr) minmax(0, 5fr) }
+}
+
+/* The setting stays in view. The current exchange never chases a growing log. */
+.body.wide .page:is(.scene,.practice) {
+  display:grid; grid-template-columns:minmax(12rem, 16rem) minmax(0, 39rem); justify-content:center; align-items:start;
+  gap:clamp(2rem, 6vw, 5.6rem); max-width:65rem; width:100%; margin:0 auto;
+  padding:clamp(2.6rem, 9vh, 7.5rem) 0 4rem 2.2rem
+}
+.setting .cloth { width:100%; height:auto; aspect-ratio:32/17; display:block; border-radius:3px; margin-bottom:1.6rem }
+.setting h1 { font-size:1.78rem; line-height:1.24; letter-spacing:-.025em }
+.setting p { margin-top:.7rem; color:var(--soft); line-height:1.55; text-wrap:pretty }
+.setting .leave { display:inline-flex; align-items:center; gap:.4rem; margin-top:1.6rem; font-size:.94rem }
+.setting .leave .icon { width:1.05rem }
+.review-options { margin-top:1.25rem; font-size:.95rem; color:var(--indigo); grid-column:1 / -1 }
+.review-options summary { cursor:pointer; width:fit-content }
+.review-options .chips { margin-top:.6rem }
+.practice .now { margin-top:0 }
+.current:focus { outline:0 }
+.current > .finish { margin:0; padding:0; border-top:0 }
+.current > .said { padding-top:0 }
+.prompt-line { border-bottom:1px solid var(--line); padding-bottom:1rem; margin-bottom:.1rem }
+.prompt-line .said { padding:0; grid-template-columns:1fr auto; gap:.4rem 1rem }
+.prompt-line .said .who { grid-column:1/-1; padding:0; font-weight:500; color:var(--soft) }
+.prompt-line .said .again { opacity:1 }
+.prompt-line .said .en { margin-top:.35rem }
+.earlier { border-top:1px solid var(--line); margin-top:2.25rem; padding:.8rem 0 }
+.earlier summary { cursor:pointer; color:var(--soft); width:fit-content; font-size:.96rem }
+.earlier summary:hover { color:var(--ink) }
+.earlier[open] summary { margin-bottom:1rem }
+.earlier .link.why { font-size:.9rem; margin-left:5.6rem }
+.earlier .aside { margin-top:1.6rem; font-size:.98rem }
+.earlier > .link:last-child { margin-top:1.3rem }
+
+/* One example can be heard, read, understood and explored without leaving it. */
+.speaker { display:block; margin:0 0 .55rem; color:var(--soft); font-weight:500 }
+.speaker [lang=ko] { padding-left:.35rem; font-size:.93rem; font-weight:400 }
+.lesson-line > .ko-line > .ko, .transcript > .ko-line > .ko { font-size:clamp(1.9rem, 3vw, 2.55rem); line-height:1.44; font-weight:500; letter-spacing:-.018em }
+.lesson-line .roman, .step .models .roman, .prompt-line .roman { font-size:1.02rem; color:var(--soft); margin-top:.25rem; overflow-wrap:anywhere }
+.translation { color:var(--ink); margin-top:.65rem; font-size:1.28rem }
+.sound-row { display:flex; gap:.5rem; align-items:center; margin:1.25rem 0; flex-wrap:wrap }
+.sound-row .play { font-size:.94rem; font-weight:500 }
+.sound-row .play + .play { border-color:transparent; background:transparent }
+.sound-row .play + .play:hover { border-color:var(--line-2) }
+.lesson-line > .play { margin:1rem 0 }
+.notice { display:flex; gap:1.2rem; align-items:baseline; padding:1rem 1.25rem; background:var(--sheet); border-left:3px solid var(--jade); border-radius:var(--r); margin:1.4rem 0 .75rem }
+.noticing { flex:none; max-width:45%; overflow-wrap:anywhere }
+.noticing b { font-size:1.2rem; font-weight:550; display:block }
+.noticing span { display:block; font-size:.93rem; color:var(--soft) }
+.notice p { font-size:1rem; line-height:1.55; color:var(--soft) }
+.lesson-line .why { font-size:.93rem }
+.lesson-line .ways.forward, .lesson-line .ways.assist { margin-top:1.6rem; padding-left:0 }
+.step.catch.lesson-line { padding:0 }
+.listen-for { margin-bottom:1.25rem; max-width:36rem; color:var(--soft) }
+.ear { display:flex; align-items:center; margin:.2rem 0 }
+.ear .veil { height:3.5rem }
+.meaning { margin:.95rem 0 }
+.meaning p + p { margin-top:.5rem }
+.meaning b { font-weight:500 }
+.step.reply > .asked:first-child { margin-top:1rem }
+.reply .name-bridge, .reply-guide { color:var(--soft); margin:.3rem 0 1.1rem; overflow-wrap:anywhere }
+.sample-audio { display:flex; flex-wrap:wrap; align-items:center; gap:.8rem; margin:.8rem 0; color:var(--soft); font-size:.94rem }
+.sample-audio p { flex:1; min-width:12rem }
+.sample-names { display:flex; flex-wrap:wrap; gap:.55rem }
+.reply .models li { padding:1.1rem .2rem; gap:1rem }
+.reply .models .ko-line > .ko { font-size:1.48rem }
+.reply .models .en { margin-top:.25rem; font-size:1rem }
+.step .alternate { display:block; margin:-.65rem 0 1.2rem; font-size:.94rem }
+.reply .models .use { color:var(--on-indigo); background:var(--indigo); border-color:var(--indigo); font-weight:500; border-radius:var(--r); padding:.55rem .95rem }
+.reply .models .use:hover { color:var(--on-indigo); background:var(--indigo-deep) }
+@media (max-width:1120px) {
+  .body.wide .page:is(.scene,.practice) { padding-left:1.4rem; gap:3rem; grid-template-columns:minmax(11rem, 2fr) minmax(0, 5fr) }
+}
+@media (max-width:860px) {
+  .body.wide .page:is(.scene,.practice) { grid-template-columns:minmax(0, 39rem); gap:1.55rem; padding-top:1.6rem }
+  .setting { display:grid; grid-template-columns:1fr auto; align-items:center; gap:.55rem .9rem; border-bottom:1px solid var(--line); padding-bottom:1rem }
+  .setting .cloth { width:100%; height:.8rem; grid-column:1/-1; margin-bottom:.4rem; object-fit:cover }
+  .setting h1 { font-size:1.35rem }
+  .setting p { grid-area:3/1/4/-1; font-size:.96rem; margin:0 }
+  .setting .leave { margin:0 }
+}
+@media (max-width:760px) {
+  .top { display:flex; gap:1rem; flex-wrap:wrap; position:relative }
+  .top nav { position:static; order:initial }
+  .lookup { flex:1; min-width:8rem; margin-left:auto; max-width:17rem }
+  #destinations { top:calc(100% - .2rem); max-height:68dvh; max-width:calc(100vw - 2rem); left:1rem }
+  .body.wide .page:is(.scene,.practice) { padding-left:1rem }
+  .body.wide .margin.is-open { top:0; max-width:100%; padding:1rem; z-index:9 }
+  .earlier .link.why { margin-left:0 }
+  .notice { gap:.55rem; flex-direction:column; padding:.9rem 1rem }
+  .noticing { display:flex; align-items:baseline; gap:.5rem; flex-wrap:wrap; max-width:100% }
+  .reply .models li { grid-template-columns:auto minmax(0, 1fr); gap:.85rem }
+  .reply .models .use { grid-column:2; justify-self:start }
+  .name-ask .type-row { flex-wrap:wrap }
+}
+@media (max-width:480px) {
+  .top { gap:.5rem .7rem }
+  .top .mark { font-size:1.04rem; gap:.4rem }
+  .lookup { min-width:6rem }
+  .top .lookup input { font-size:.9rem }
+}

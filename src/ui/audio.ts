@@ -12,7 +12,7 @@ export const clipsReady = fetch(`${DIR}/index.json`).then((r) => r.json()).then(
 export type Played = 'ended' | 'stopped' | 'blocked' | 'none';
 let element: HTMLAudioElement | null = null;
 let finish: ((p: Played) => void) | null = null;
-let playing = '';
+let playing = '', request = 0;
 const subs = new Set<() => void>();
 const set = (k: string) => { playing = k; subs.forEach((f) => f()); };
 export function usePlaying(key: string): boolean {
@@ -32,6 +32,7 @@ const browserVoice = () => (typeof speechSynthesis === 'undefined' ? undefined :
 export const canSay = (text: string, who?: string) => !!clipFor(text, who) || live().tts || !!browserVoice();
 
 export function stop() {
+  request++;
   element?.pause(); element = null;
   if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
   const f = finish; finish = null; f?.('stopped'); set('');
@@ -50,15 +51,23 @@ export async function playUrl(url: string, key: string, rate = 1): Promise<Playe
 }
 
 export async function play(text: string, who?: string, rate = 1): Promise<Played> {
+  const ticket = ++request;
   await clipsReady;
+  if (ticket !== request) return 'stopped';
   const key = playKey(text, who), clip = clipFor(text, who);
   if (clip) return playUrl(clip, key, rate);
   if (live().tts) {
     try {
       const r = await fetch('api/speak', { method: 'POST', headers: { 'content-type': 'application/json', 'x-access-code': accessCode() }, body: JSON.stringify({ text }) });
-      if (r.ok) { const url = URL.createObjectURL(await r.blob()); const p = await playUrl(url, key, rate); URL.revokeObjectURL(url); return p; }
+      if (r.ok) {
+        const blob = await r.blob();
+        if (ticket !== request) return 'stopped';
+        const url = URL.createObjectURL(blob);
+        try { return await playUrl(url, key, rate); } finally { URL.revokeObjectURL(url); }
+      }
     } catch { /* fall through to the browser */ }
   }
+  if (ticket !== request) return 'stopped';
   const v = browserVoice();
   if (!v) return 'none';
   stop();

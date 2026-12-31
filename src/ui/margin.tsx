@@ -27,7 +27,7 @@ export function LookupField() {
     <form class="lookup" role="search" onSubmit={(e) => e.preventDefault()}>
       <label for="lookup" class="sr">Look up Korean or English</label>
       <Icon name="search" />
-      <input id="lookup" type="search" autocomplete="off" spellcheck={false} placeholder="Look up any word" value={query}
+      <input id="lookup" type="search" autocomplete="off" spellcheck={false} placeholder="Look up a word" value={query}
         onFocus={() => { if (query) { shown = { kind: 'search' }; open = true; tell(); } }}
         onInput={(e) => { query = e.currentTarget.value; shown = query.trim() ? { kind: 'search' } : null; open = !!query.trim(); tell(); }}
         onKeyDown={(e) => { if (e.key === 'Escape') { closeMargin(); e.currentTarget.blur(); } }} />
@@ -66,12 +66,12 @@ export function LineRow({ line }: { line: Line }) {
 }
 
 function WordView({ token, line }: { token: string; line?: Line }) {
-  const g = analyze(token), l = useLearner();
+  const g = analyze(token);
   const word = g?.base ?? token;
   return (
     <div class="word" key={token + line?.ko}>
       <div class="word-head"><h2 class="ko" lang="ko">{token}</h2><Play text={word} who="letters" quietIfNone /></div>
-      <Sounds text={token} roman={l.prefs.roman} />
+      <Sounds text={token} roman={true} />
       {g ? <GlossView g={g} /> : <p>This one isn’t in the course dictionary. <Naver q={token} /></p>}
       {g && !g.name && <Uses word={word} not={line?.ko} />}
       {line && <Ask line={line} />}
@@ -81,7 +81,7 @@ function WordView({ token, line }: { token: string; line?: Line }) {
 }
 function Sounds({ text, roman }: { text: string; roman: boolean }) {
   const s = pronounce(text);
-  return s === text && !roman ? null : <p class="sounds">{s !== text && <span class="ko">[{s}]</span>} {roman && <span>{romanize(text)}</span>}</p>;
+  return s === text && !roman ? null : <p class="sounds">{s !== text && <span class="ko">[{s}]</span>} {roman && <span>{romanize(text, true)}</span>}</p>;
 }
 function GlossView({ g }: { g: Gloss }) {
   return (
@@ -166,5 +166,5 @@ function Ask({ line }: { line: Line }) {
 }
 export function KeepButton({ ko, en, idea, source = 'course' }: { ko: string; en: string; idea?: string; source?: 'course' | 'frame' | 'model' | 'own' }) {
   const l = useLearner(), kept = l.phrases.some((p) => p.ko === ko);
-  return <button class="link" disabled={kept} onClick={() => keepPhrase({ ko, en, idea, source })}>{kept ? 'Kept in Your own words' : 'Keep this phrase'}</button>;
+  return <button class="link" disabled={kept} onClick={() => keepPhrase({ ko, en, idea, source })}>{kept ? 'Phrase saved' : 'Keep this phrase'}</button>;
 }

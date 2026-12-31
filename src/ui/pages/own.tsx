@@ -24,7 +24,7 @@ export function Own() {
   };
   return (
     <main class="page own">
-      <header class="page-head"><h1>Your own words</h1><p>What would you like to be able to say? Write it in English, the way you’d say it.</p></header>
+      <header class="page-head"><h1>Say something in Korean</h1><p>What would you like to be able to say? Write it in English, the way you’d say it.</p></header>
       <form class="idea" onSubmit={(e) => { e.preventDefault(); void work(idea); }}>
         <label class="sr" for="own-idea">Your idea in English</label>
         <input id="own-idea" value={idea} onInput={(e) => { setIdea(e.currentTarget.value); setDraft('idea', e.currentTarget.value); }} placeholder="I’m interested in philosophy" autocomplete="off" />

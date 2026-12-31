@@ -4,7 +4,7 @@ import { itemById } from '../../course/en-ko/index.ts';
 import { freshCue } from '../../core/select.ts';
 import { join, pronounce } from '../../lang/ko/index.ts';
 import type { GetCue } from '../../core/types.ts';
-import { learner, setPrefs, useLearner } from '../state.ts';
+import { learner } from '../state.ts';
 import { play, stop } from '../audio.ts';
 import { Catch } from '../steps.tsx';
 import { Play } from '../parts.tsx';
@@ -12,7 +12,7 @@ import { Cloth } from '../cloth.tsx';
 import { Mixed } from '../margin.tsx';
 
 export function Letters({ part }: { part?: string }) {
-  const l = useLearner(), p = LETTER_PARTS.find((x) => x.id === part) ?? LETTER_PARTS[0], i = LETTER_PARTS.indexOf(p), next = LETTER_PARTS[i + 1];
+  const p = LETTER_PARTS.find((x) => x.id === part) ?? LETTER_PARTS[0], i = LETTER_PARTS.indexOf(p), next = LETTER_PARTS[i + 1];
   useEffect(() => () => stop(), [p.id]);
   return (
     <main class="page letters">
@@ -30,8 +30,8 @@ export function Letters({ part }: { part?: string }) {
         {p.builder && <Builder key={p.id} b={p.builder} />}
         {p.flow?.map((f) => <section class="flow" key={f.rule}><h2><Mixed text={f.rule} /></h2><ul>{f.pairs.map(([ko, en]) => <li key={ko}><Play text={ko} who="letters" /><span class="ko" lang="ko">{ko}</span><span class="ko spoken" lang="ko">[{pronounce(ko)}]</span><span class="en">{en}</span></li>)}</ul></section>)}
         <Try key={`try-${p.id}`} item={p.item} />
-        <footer class="ways">{next ? <a class="btn" href={`#/letters/${next.id}`}>{next.title}</a> : <a class="btn" href="#/scenes">On to the scenes</a>}
-          {l.prefs.reads !== 'yes' && <button class="link" onClick={() => setPrefs({ reads: 'yes', roman: false })}>I can read Hangul now</button>}<a class="link" href="#/">Leave it there</a></footer>
+        <footer class="ways">{next ? <a class="btn" href={`#/letters/${next.id}`}>{next.title}</a> : <a class="btn" href="#/scenes">Choose a lesson</a>}
+          <a class="link" href="#/">Leave it there</a></footer>
       </div>
     </main>
   );

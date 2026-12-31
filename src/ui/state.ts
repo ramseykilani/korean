@@ -1,7 +1,8 @@
 /** The learner's record in the browser: saved on every change, mirrored to this computer or to their account when the server allows it. */
 import type { Learner, Observation, Prefs, SavedPhrase, TurnLog } from '../core/types.ts';
 import { fresh, isBlank, merge, newer, parseLearner, storageKey } from '../core/store.ts';
-import { record } from '../core/evidence.ts';
+import { conversationLevel } from '../course/en-ko/assistant.ts';
+import { introduce, record } from '../core/evidence.ts';
 import { judgePace, keepPace } from '../core/pace.ts';
 import { COURSE } from '../course/en-ko/index.ts';
 import { Source, useSource } from './watch.ts';
@@ -164,6 +165,7 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('online', () => { if (synced()) void pull(); });
 
 export const setPrefs = (p: Partial<Prefs>) => change((l) => ({ ...l, prefs: { ...l.prefs, ...p } }));
+export const encounter = (item?: string) => { if (item) change((l) => introduce(l, item)); };
 
 /** Record something that was shown. `kind` groups tasks whose pace can fairly be compared. */
 export function noteDown(o: Observation, kind?: string, ms: number | null = null) {
@@ -177,10 +179,13 @@ export function noteDown(o: Observation, kind?: string, ms: number | null = null
 export const setDraft = (key: string, text: string) => change((l) => { const drafts = { ...l.drafts }; if (text) drafts[key] = text; else delete drafts[key]; return { ...l, drafts }; });
 
 export function openScene(id: string) { change((l) => ({ ...l, current: id, scenes: { ...l.scenes, [id]: l.scenes[id] ? { ...l.scenes[id], touched: Date.now() } : { at: 0, log: [], touched: Date.now() } } })); }
+export function rememberLesson(id: string, stage: { followup: string } | { sample: { ko: string; en: string } }) {
+  change((l) => ({ ...l, scenes: { ...l.scenes, [id]: { ...l.scenes[id], ...stage, touched: Date.now() } } }));
+}
 export function moveScene(id: string, at: number, log?: TurnLog, finished = false) {
   change((l) => {
     const p = l.scenes[id] ?? { at: 0, log: [], touched: 0 };
-    return { ...l, current: finished ? undefined : id, scenes: { ...l.scenes, [id]: { ...p, at, touched: Date.now(), log: log ? [...p.log.filter((x) => x.step !== log.step), log] : p.log, ...(finished ? { finished: Date.now() } : {}) } } };
+    return { ...l, current: finished ? undefined : id, scenes: { ...l.scenes, [id]: { ...p, at, followup: undefined, touched: Date.now(), log: log ? [...p.log.filter((x) => x.step !== log.step), log] : p.log, ...(finished ? { finished: Date.now() } : {}) } } };
   });
 }
 export const restartScene = (id: string) => change((l) => ({ ...l, current: id, scenes: { ...l.scenes, [id]: { at: 0, log: [], touched: Date.now(), finished: l.scenes[id]?.finished } } }));
@@ -199,8 +204,4 @@ export const noteSuggested = (kind: 'media' | 'outside', id: string) => change((
 export const dismissSuggested = () => change((l) => (l.suggested ? { ...l, suggested: { ...l.suggested, dismissed: true } } : l));
 
 /** One line about the learner for a model: what they can do, never what they said or who they are. */
-export function levelLine(l: Learner = state): string {
-  const done = Object.values(l.scenes).filter((s) => s.finished).length;
-  const base = done === 0 ? 'complete beginner, a few set phrases' : done < 5 ? 'beginner: greetings, ordering, simple present sentences' : done < 11 ? 'upper beginner: likes, plans, -고 싶어요, -(으)ㄹ까요' : 'lower intermediate: past tense, reasons with -아서, opinions with -것 같아요';
-  return `${base}. ${l.prefs.reads === 'no' ? 'Cannot read Hangul yet.' : 'Reads Hangul.'}`;
-}
+export const levelLine = (l: Learner = state) => conversationLevel(l);
