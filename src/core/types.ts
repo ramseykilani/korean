@@ -109,6 +109,8 @@ export interface Evidence {
   missed: number;
   last: 'solo' | 'helped' | 'missed';
   cues: string[];
+  /** Successful recognition needs different prompts, not repeated taps on one answer. */
+  recognized?: string[];
   /** The learner said so. Always wins until they say otherwise. */
   said?: 'know' | 'more';
 }
@@ -126,7 +128,15 @@ export interface SavedPhrase {
 }
 
 export interface TurnLog { step: number; ko?: string; en?: string; judgement?: Judgement; how?: 'type' | 'say' | 'pieces' | 'tap' }
-export interface ScenePlace { at: number; log: TurnLog[]; finished?: number; touched: number }
+export interface ScenePlace {
+  at: number;
+  log: TurnLog[];
+  finished?: number;
+  touched: number;
+  /** Keep optional detours and borrowed names in the conversation where they belong. */
+  followup?: string;
+  sample?: { ko: string; en: string };
+}
 
 export interface Prefs {
   reads: 'no' | 'some' | 'yes';
@@ -137,6 +147,7 @@ export interface Prefs {
   timing: boolean;
   theme: 'auto' | 'light' | 'dark';
   name?: string;
+  displayName?: string;
   outside: boolean;
   voice: 'high' | 'low';
   earsFirst: boolean;
@@ -155,6 +166,8 @@ export interface Learner {
   created: number;
   updated: number;
   evidence: Record<string, Partial<Record<Skill, Evidence>>>;
+  /** Encountered on the way through a lesson, without claiming success in any skill. */
+  introductions?: Record<string, number>;
   scenes: Record<string, ScenePlace>;
   current?: string;
   drafts: Record<string, string>;

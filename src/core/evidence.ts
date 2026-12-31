@@ -24,6 +24,7 @@ export function observe(prev: Evidence | undefined, o: Observation, now: number)
     e.hold = Math.max(MIN, Math.min(e.hold * 0.35, 2));
   } else if (o.help === 'none' || o.help === 'replay') {
     e.solo++; e.last = 'solo';
+    if (!o.open) e.recognized = [o.cue, ...(e.recognized ?? []).filter((id) => id !== o.cue)].slice(0, 4);
     let grow = GROW[kind];
     if (o.help === 'replay') grow = 1 + (grow - 1) * 0.75;
     // Slower than this person's own usual pace: right, but not yet easy.
@@ -62,6 +63,7 @@ export function standing(e: Evidence | undefined, now: number): Standing {
   if (!e) return 'new';
   if (e.said === 'know') return 'shown';
   if (e.said === 'more') return 'unsure';
+  if (e.recognized && e.recognized.length < 2) return 'unsure';
   // Old evidence fades to "unsure". It never turns into "forgotten".
   const strong = e.last === 'solo' && (e.hold >= 2.9 || e.solo >= 2) && e.hold >= 2;
   return strong && now - e.at < e.hold * 3 * DAY ? 'shown' : 'unsure';
@@ -72,7 +74,11 @@ export function skillsOf(i: Item): Skill[] {
   return [...(i.get.length ? (['hear', 'read'] as const) : []), ...(i.make.length ? (['type', 'say'] as const) : [])];
 }
 
-export const met = (l: Learner, item: string) => !!l.evidence[item] && Object.keys(l.evidence[item]).length > 0;
+export const met = (l: Learner, item: string) => l.introductions?.[item] != null || (!!l.evidence[item] && Object.keys(l.evidence[item]).length > 0);
+
+/** Exposure makes an item available to revisit, never evidence of reading or speaking. */
+export const introduce = (l: Learner, item: string, at = Date.now()): Learner =>
+  ({ ...l, updated: at, introductions: { ...l.introductions, [item]: at } });
 
 export function record(l: Learner, o: Observation, now = Date.now()): Learner {
   const before = l.evidence[o.item] ?? {};

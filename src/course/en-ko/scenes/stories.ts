@@ -59,7 +59,7 @@ export const scenes: Scene[] = [
         note('…서, because', ['-아서 / -어서 links a reason to what followed: 추워서 안 들어갔어요, “it was cold, so I didn’t go in”. The reason comes first.', 'Notice the 네. She asked “you didn’t, did you?” and you’re agreeing with her. Korean says yes to the question as it was put.'])),
       line(L('jiwoo', '하하, 저도 겨울에는 못 들어가요.', 'Ha, I can’t go in during winter either.')),
     ],
-    outside: 'You can now have an actual conversation: a question, a story, a reason. A language exchange for half an hour would hold no surprises you couldn’t ask about.',
+    outside: 'At a language exchange, ask someone how their weekend was. Listen for one detail you could ask about.',
     media: ['island', 'reply'],
   },
   {
@@ -89,7 +89,7 @@ export const scenes: Scene[] = [
         [trap('당신은 .+', 'understandable', 'Use his name: 도윤 씨는 어떻게 생각해요?', '도윤 씨는 어떻게 생각해요?'), trap('도윤 씨(는)? 뭐 생각해요|도윤 씨(는)? 무엇을 생각해요', 'understandable', 'That asks what’s on his mind this second. For his opinion, 어떻게.', '도윤 씨는 어떻게 생각해요?')], { pieces: ['도윤', '씨는', '어떻게', '생각해요'] })),
       line(L('doyun', '저는 지금 졸린 것 같아요.', 'I think I’m sleepy.')),
     ],
-    outside: 'Disagreeing kindly, in someone else’s language, is a real conversation. If you’ve been waiting to feel ready for a meetup, this was most of it.',
+    outside: 'At a meetup, try sharing one opinion you care about. If you see things differently, you have a gentle way to say so.',
     media: ['long'],
   },
 ];

@@ -7,6 +7,7 @@ import { bare, distance, hasHangul } from './hangul.ts';
 import { pronounce } from './pronounce.ts';
 import { PAIRS, pick } from './particles.ts';
 import { analyze, isNoun } from './lookup.ts';
+import { missingName } from './names.ts';
 
 /** Write patterns with ordinary spaces; they are removed before comparing. */
 export function rx(source: string): RegExp {
@@ -44,6 +45,12 @@ export interface JudgeOptions { spoken?: boolean }
 export function judge(answer: string, expect: Expect, { spoken = false }: JudgeOptions = {}): Judgement {
   const by = 'course' as const;
   const text = answer.trim();
+  if (expect.slot === 'name' && missingName(text)) return {
+    by, verdict: 'wrong', why: spoken
+      ? 'I didn’t catch the name. The microphone may have missed it. Try again or use the example.'
+      : 'Put your name between 저는 and the ending. For example, 저는 마야예요.',
+    better: expect.models[0]?.ko.includes('{') ? '저는 마야예요.' : expect.models[0]?.ko,
+  };
   if (!hasHangul(text)) return { verdict: 'unsure', by, why: 'That isn’t in Hangul yet. The keyboard button under the box lets you type Korean on any keyboard.' };
   const forms = variants(text);
   const exact = [...expect.models.map((m) => bare(m.ko))];

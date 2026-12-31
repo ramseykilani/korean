@@ -4,6 +4,7 @@ import * as first from './scenes/first.ts';
 import * as cafe from './scenes/cafe.ts';
 import * as everyday from './scenes/everyday.ts';
 import * as stories from './scenes/stories.ts';
+import { addReview } from './review.ts';
 import { letterItems } from './letters.ts';
 
 import { COURSE_ID } from './id.ts';
@@ -18,7 +19,7 @@ export const PARTS = [
 ] as const;
 
 export const SCENES: Scene[] = [...first.scenes, ...cafe.scenes, ...everyday.scenes, ...stories.scenes];
-export const ITEMS: Item[] = [...first.items, ...cafe.items, ...everyday.items, ...stories.items, ...letterItems];
+export const ITEMS: Item[] = [...first.items, ...cafe.items, ...everyday.items, ...stories.items, ...letterItems].map(addReview);
 export const sceneById = (id: string) => SCENES.find((s) => s.id === id);
 export const itemById = (id: string) => ITEMS.find((i) => i.id === id);
 

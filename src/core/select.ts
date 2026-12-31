@@ -3,6 +3,7 @@
  * this only runs when someone asks, and it may answer "nothing needs going over".
  */
 import type { GetCue, Item, Learner, MakeCue, SavedPhrase, Scene, Skill } from './types.ts';
+import { handlesScript } from './support.ts';
 import { DAY, evidenceFor, met, reach, skillsOf, standing } from './evidence.ts';
 
 export type Focus = 'mix' | Skill;
@@ -32,15 +33,19 @@ const REACHABLE = 0.72;
 
 export function pickTask(l: Learner, items: Item[], o: PickOptions = {}): Task | null {
   const now = o.now ?? Date.now(), rnd = o.random ?? Math.random, recent = o.recent ?? [], focus = o.focus ?? 'mix';
-  const reads = l.prefs.reads !== 'no';
+  const reads = handlesScript(l, now) || focus === 'read' || focus === 'type' || l.prefs.reads !== 'no';
   const candidates: { item: Item; skill: Skill; score: number }[] = [];
 
+  // Offer a reading opportunity once there's familiar material to read. Waiting
+  // for proven literacy before ever trying a word would trap a new reader.
+  const tryReading = Object.keys(l.introductions ?? {}).length >= 3;
   for (const item of inPlay(l, items)) {
     const back = recent.findIndex((r) => r.item === item.id);
     if (back >= 0 && back < 3) continue;
     for (const skill of skillsOf(item)) {
       if (focus !== 'mix' && skill !== focus) continue;
-      if (skill === 'read' && !reads) continue;
+      const familiar = l.introductions?.[item.id] != null;
+      if (skill === 'read' && !reads && !(tryReading && familiar)) continue;
       if (skill === 'type' && !reads) continue;
       if (skill === 'say' && o.noVoice) continue;
       const e = evidenceFor(l, item.id, skill);
@@ -57,7 +62,8 @@ export function pickTask(l: Learner, items: Item[], o: PickOptions = {}): Task |
         const known = skillsOf(item).some((s) => standing(evidenceFor(l, item.id, s), now) === 'shown');
         need = (known ? 0.62 : 0.4) + (skill === 'hear' ? 0.12 : skill === 'say' ? 0.1 : 0);
         // Reading is the least informative thing to ask of someone who already hears it.
-        if (skill === 'read' && standing(evidenceFor(l, item.id, 'hear'), now) === 'shown') need -= 0.3;
+        if (skill === 'read' && !reads && familiar) need += 0.1;
+        else if (skill === 'read' && standing(evidenceFor(l, item.id, 'hear'), now) === 'shown') need -= 0.3;
         if (need < 0.35 && !o.extra) continue;
       }
       if (skill === o.prefer) need += 0.08;
@@ -69,7 +75,7 @@ export function pickTask(l: Learner, items: Item[], o: PickOptions = {}): Task |
   }
   // Someone's own phrases come back too, as things they once wanted to say.
   const mine = l.phrases.filter((p) => p.source !== 'course' && !recent.some((r) => r.item === `mine:${p.id}`) && now - p.at > 0.02 * DAY);
-  const canMine = reads && focus !== 'hear' && focus !== 'read';
+  const canMine = (reads || focus === 'say' || (o.prefer === 'say' && !o.noVoice)) && focus !== 'hear' && focus !== 'read';
   for (const p of canMine ? mine : []) {
     const skill = focus === 'say' || (focus === 'mix' && o.prefer === 'say' && !o.noVoice) ? 'say' : 'type';
     const e = evidenceFor(l, `mine:${p.id}`, skill);
@@ -99,6 +105,7 @@ const SKILL_WORD: Record<Skill, string> = { hear: 'by ear', read: 'in writing', 
 export function reason(l: Learner, item: Item, skill: Skill, now: number): string {
   const e = evidenceFor(l, item.id, skill);
   if (!e) {
+    if (l.introductions?.[item.id] != null) return 'Here’s a chance to use a phrase you’ve met.';
     const other = skillsOf(item).find((s) => standing(evidenceFor(l, item.id, s), now) === 'shown');
     return other ? `You’ve managed this ${SKILL_WORD[other]}. This tries it ${SKILL_WORD[skill]}.` : `You’ve met this, but not yet ${SKILL_WORD[skill]}.`;
   }
@@ -114,6 +121,7 @@ export function practiceMood(l: Learner, items: Item[], now = Date.now()): 'none
   let n = 0;
   for (const i of inPlay(l, items)) for (const s of skillsOf(i)) {
     const e = evidenceFor(l, i.id, s);
+    if (!e && l.introductions?.[i.id] != null && (s === 'hear' || s === 'say')) n++;
     if (e && !e.said && reach(e, now) < REACHABLE) n++;
     if (e?.said === 'more') n++;
   }
@@ -185,7 +193,7 @@ export function pickOutsideTask(
   o: PickOptions = {},
 ): Task | null {
   const now = o.now ?? Date.now(), rnd = o.random ?? Math.random, recent = o.recent ?? [], focus = o.focus ?? 'mix';
-  const reads = l.prefs.reads !== 'no';
+  const reads = handlesScript(l, now) || focus === 'read' || focus === 'type' || l.prefs.reads !== 'no';
   const sceneSet = new Set(relatedScenes), topicSet = new Set(relatedTopics);
   const pool = items.filter((i) => i.scene !== 'letters' && (sceneSet.has(i.scene) || i.topics?.some((t) => topicSet.has(t))));
   const candidates: { item: Item; skill: Skill; score: number }[] = [];

@@ -11,7 +11,7 @@ export const scenes: Scene[] = [
       aside('A walk after dinner. Jiwoo wants to know who you are, beyond your name and your job.'),
       hear('like.1', 'like-q', L('jiwoo', '뭐 좋아해요?', 'What do you like?'), 'What’s she asking?', ['What you like', 'What you do', 'What you’re eating'],
         note('뭐 좋아해요?', '뭐 is what, 좋아해요 is like. There’s no “you” in it, and none is needed. With a noun it gets specific: 무슨 음악 좋아해요?, “what music do you like?”')),
-      reply('like.2', 'like', 'Tell her something you really like. If you don’t know the word, look it up on the right.', say([['저는 음악을 좋아해요.', 'I like music.'], ['저는 영화를 좋아해요.', 'I like movies.'], ['요리하는 거 좋아해요.', 'I like cooking.'], ['저는 산책하는 걸 좋아해요.', 'I like going for walks.']],
+      reply('like.2', 'like', 'Tell her something you really like. If you don’t know the word, use the word search above.', say([['저는 음악을 좋아해요.', 'I like music.'], ['저는 영화를 좋아해요.', 'I like movies.'], ['요리하는 거 좋아해요.', 'I like cooking.'], ['저는 산책하는 걸 좋아해요.', 'I like going for walks.']],
         [LIKE, '.+(는|은) (걸|거|것을|것)(를)? (정말|진짜|아주|많이|제일)? (좋아해요|좋아합니다)', '.+(이|가) (정말|진짜|제일|너무)? 좋아요', '.+(이요|요)'],
         [trap('.+(을|를) 좋아요', 'understandable', '좋아요 means “is good”, so it takes 이/가: 음악이 좋아요. For “I like”, use 좋아해요: 음악을 좋아해요.', '음악을 좋아해요.'),
           trap('.+(이|가) 좋아해요', 'understandable', 'With 좋아해요, the thing you like takes 을 or 를: 음악을 좋아해요.', '음악을 좋아해요.'),
@@ -32,7 +32,7 @@ export const scenes: Scene[] = [
         note('…고 싶어요', 'Take the verb without 다 and add 고 싶어요. 가다 → 가고 싶어요, 먹다 → 먹고 싶어요, 배우다 → 배우고 싶어요. Nothing changes shape, whatever the verb.', [['한국어를 배우고 싶어요.', 'I want to learn Korean.']])),
       line(L('jiwoo', '좋아요! 같이 가요.', 'Great! Let’s go together.')),
     ],
-    outside: 'Think of one thing you like that nobody in a textbook would mention. Find out how to say it in “Your own words”. That’s the sentence people will remember.',
+    outside: 'Think of one thing you like that nobody in a textbook would mention. Open “Say something in Korean” in the menu and try it there.',
     media: ['reply'],
   },
   {

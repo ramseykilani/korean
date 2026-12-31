@@ -21,6 +21,7 @@ export function parseLearner(raw: unknown, course: string): { ok: true; learner:
   const obj = <T,>(v: unknown, d: T): T => (isObj(v) ? (v as T) : d);
   const learner: Learner = {
     ...base,
+    ...(isObj(x.introductions) ? { introductions: Object.fromEntries(Object.entries(x.introductions).filter(([, t]) => typeof t === 'number' && Number.isFinite(t))) as Record<string, number> } : {}),
     created: typeof x.created === 'number' ? x.created : base.created,
     updated: typeof x.updated === 'number' ? x.updated : base.updated,
     evidence: {}, scenes: obj(x.scenes, {}), drafts: obj(x.drafts, {}), pace: obj(x.pace, {}), shownOutside: obj(x.shownOutside, {}),
@@ -45,7 +46,7 @@ export function parseLearner(raw: unknown, course: string): { ok: true; learner:
   return { ok: true, learner };
 }
 
-export const isBlank = (l: Learner) => !Object.keys(l.evidence).length && !Object.keys(l.scenes).length && !l.phrases.length && !l.interests.length;
+export const isBlank = (l: Learner) => !Object.keys(l.evidence).length && !Object.keys(l.introductions ?? {}).length && !Object.keys(l.scenes).length && !l.phrases.length && !l.interests.length;
 
 /** Two copies of the same record: the newer one wins, but an empty one never replaces a real one. */
 export function newer(a: Learner | null, b: Learner | null): Learner | null {
@@ -61,7 +62,12 @@ export function merge(a: Learner, b: Learner): Learner {
   const counts = (l: Learner, at: number) => (l.epoch ?? 0) === epoch || at > epoch;
   const chief = (now.epoch ?? 0) !== epoch || ((old.epoch ?? 0) === epoch && isBlank(now)) ? old : now, gone = { ...old.gone, ...now.gone };
   const out: Learner = { ...chief, updated: Math.max(old.updated, now.updated), evidence: {}, scenes: {}, phrases: [], shownOutside: {} };
+  delete out.introductions;
   for (const l of [old, now]) {
+    for (const [id, at] of Object.entries(l.introductions ?? {})) if (counts(l, at)) {
+      out.introductions ??= {};
+      out.introductions[id] = Math.max(at, out.introductions[id] ?? 0);
+    }
     for (const [item, row] of Object.entries(l.evidence)) for (const [skill, e] of Object.entries(row) as [Skill, Evidence][]) {
       const kept = out.evidence[item]?.[skill];
       if (counts(l, e.at) && !(item.startsWith('mine:') && gone[item.slice(5)]) && (!kept || e.at >= kept.at)) out.evidence[item] = { ...out.evidence[item], [skill]: e };

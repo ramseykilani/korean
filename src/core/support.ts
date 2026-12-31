@@ -1,0 +1,60 @@
+import { standing } from './evidence.ts';
+import type { Help, Learner, Observation, Skill } from './types.ts';
+
+/** Reading support adapts to what the person could do in writing. Never infer it
+ * from listening, the number of visits, or choosing one of the model replies. */
+export function handlesScript(l: Learner, now = Date.now()): boolean {
+  let count = 0;
+  for (const row of Object.values(l.evidence)) {
+    if ([row.read, row.type].some((e) => e && e.solo > 0 && standing(e, now) === 'shown') && ++count >= 3) return true;
+  }
+  return false;
+}
+
+/** Let the learner see the pronunciation again when an item becomes difficult.
+ * An unfamiliar name is a new sound even in a familiar sentence. */
+export function needsPronunciation(l: Learner, item?: string, now = Date.now()): boolean {
+  const row = item ? l.evidence[item] : undefined;
+  if (row?.read?.last === 'missed' || row?.type?.last === 'missed') return true;
+  if (!handlesScript(l, now)) return true;
+  if (!item) return false;
+  return ![row?.read, row?.type].some((e) => standing(e, now) === 'shown');
+}
+
+/** A simultaneous transcript, an unfinished recording, a reveal or a guess
+ * cannot tell us whether the listener understood by ear. Support can inform a
+ * review without promoting it to unaided knowledge. */
+export function choiceObservation(input: {
+  item?: string; skill: 'hear' | 'read'; cue: string; help: Help; heard: boolean;
+  correct?: boolean; guessed: boolean;
+}): Observation | undefined {
+  const { item, skill, cue, help, heard, correct, guessed } = input;
+  if (!item || guessed || correct === undefined) return;
+  if (skill === 'hear' && (!heard || help === 'text')) return;
+  if (!correct && help !== 'none' && help !== 'replay') return;
+  return { item, skill, cue, ok: correct, help, open: false };
+}
+
+/** The course teaches each expression in context. Unseen variants still deserve
+ * an introduction. Review offers a fresh challenge once there is a foothold. */
+export function teachFirst(l: Learner, item: string | undefined, skill: 'read' | 'hear', inLesson: boolean, now = Date.now()) {
+  if (!item || item.startsWith('lt-')) return false;
+  const evidence = l.evidence[item]?.[skill];
+  if (standing(evidence, now) === 'shown') return false;
+  if (evidence?.last === 'missed' || evidence?.said === 'more') return inLesson || (l.introductions?.[item] ?? 0) <= evidence.at;
+  if (inLesson) return true;
+  return !evidence?.solo && l.introductions?.[item] == null;
+}
+
+export function showReply(l: Learner, item: string | undefined, only?: Skill, repeat = false) {
+  if (!item) return true;
+  const row = l.evidence[item];
+  const skills: Skill[] = only ? [only] : ['say', 'type'];
+  const exposure = l.introductions?.[item];
+  // A later turn can invite recall after an example. The example remains a click away.
+  if (repeat || only) {
+    if (skills.some((s) => row?.[s]?.last === 'missed' && (exposure ?? 0) <= row[s]!.at)) return true;
+    if (repeat || exposure != null || skills.some((s) => !!row?.[s])) return false;
+  }
+  return !skills.some((s) => row?.[s] && (row[s]?.said === 'know' || (row[s]?.last === 'solo' && row[s]?.said !== 'more')));
+}

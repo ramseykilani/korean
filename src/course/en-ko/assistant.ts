@@ -1,6 +1,7 @@
 /** Writes the note a learner can give to an assistant they already use. Built here, from choices they can see. Nothing is sent. */
 import type { AssistantOptions, Learner } from '../../core/types.ts';
 import { standing } from '../../core/evidence.ts';
+import { handlesScript } from '../../core/support.ts';
 import { ITEMS } from './index.ts';
 
 export const DEPTHS: { id: AssistantOptions['depth']; label: string; about: string; example: string }[] = [
@@ -10,7 +11,22 @@ export const DEPTHS: { id: AssistantOptions['depth']; label: string; about: stri
 ];
 const TOPIC: Record<string, string> = { people: 'getting to know people', food: 'food and cooking', travel: 'getting around', interests: 'hobbies and the arts', work: 'work', home: 'everyday life at home', shopping: 'shopping', ideas: 'ideas and conversation' };
 
-export const defaultOptions = (l: Learner): AssistantOptions => ({ depth: 'words', interests: false, phrases: [], reads: l.prefs.reads !== 'no' });
+/** Share only broad capabilities with the live model. A completed lesson or a
+ * profile declaration alone does not tell us what someone could say. */
+export function conversationLevel(l: Learner, now = Date.now()) {
+  const proven = (skill: 'hear' | 'type' | 'say') => ITEMS.filter((i) => {
+    const e = l.evidence[i.id]?.[skill];
+    return i.scene !== 'letters' && e && e.solo > 0 && e.last === 'solo' && standing(e, now) === 'shown';
+  });
+  const voice = proven('say'), typed = proven('type'), ear = proven('hear');
+  const message = voice.length > 8 && ear.length > 8 ? 'Use short everyday exchanges and adapt to each reply.' : 'Start with one short, polite Korean sentence at a time.';
+  const reading = handlesScript(l, now) ? 'Has used written Korean independently.' : 'Offer reading support as needed.';
+  const topics = [...new Set([...voice, ...typed].map((i) => i.can))].slice(0, 2).join(', ');
+  return [message, reading, ear.length ? 'Has understood some spoken phrases.' : 'Listening level uncertain.',
+    voice.length ? 'Has spoken independently.' : 'Speaking level uncertain.', topics && `Practised independently: ${topics}.`].filter(Boolean).join(' ').slice(0, 300);
+}
+
+export const defaultOptions = (l: Learner): AssistantOptions => ({ depth: 'words', interests: false, phrases: [], reads: handlesScript(l) });
 
 /** Phrases someone could choose to share: things kept on purpose, and things shown unaided. Never whole conversations or ideas typed in private. */
 export function shareable(l: Learner, now = Date.now()): { ko: string; en: string }[] {
@@ -21,7 +37,7 @@ export function shareable(l: Learner, now = Date.now()): { ko: string; en: strin
 export function assistantText(l: Learner, o: AssistantOptions): string {
   const say = (['say', 'hear'] as const).map((s) => Object.values(l.evidence).filter((e) => standing(e[s], Date.now()) === 'shown').length);
   const out: string[] = [], hints = o.pronunciation !== false;
-  out.push(`I’m learning Korean${o.reads ? ' and can read Hangul' : ', and I can’t read Hangul comfortably yet'}.`);
+  out.push('I’m learning Korean.');
   if (o.depth === 'korean') {
     out.push('When we’re just talking, reply in simple conversational Korean (해요체) with short sentences and everyday words. Put English in brackets after anything I may not know, and switch to English if I seem lost or ask for it.');
     out.push('When I need real information, answer in English as usual, and use Korean only for a line or two.');

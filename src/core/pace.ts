@@ -27,7 +27,7 @@ export class Stopwatch {
     this.stop?.(); this.stop = undefined;
     return !this.from || this.broken || ms > LONGEST || ms < 0 ? null : ms;
   }
-  interrupt() { this.broken = true; }
+  interrupt() { this.broken = true; this.stop?.(); this.stop = undefined; }
 }
 
 export function judgePace(history: number[] | undefined, ms: number | null): 'usual' | 'slow' | undefined {

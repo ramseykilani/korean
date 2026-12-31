@@ -1,5 +1,6 @@
 /** Course lint: every word explainable, every model accepted by its own checker, every id unique. */
 import { ITEMS, SCENES, PARTS, itemById, CAST } from '../src/course/en-ko/index.ts';
+import { guides, responseHints, transfers } from '../src/course/en-ko/guides.ts';
 import { REHEARSALS } from '../src/course/en-ko/rehearsals.ts';
 import { MEDIA } from '../src/course/en-ko/media.ts';
 import { analyze } from '../src/lang/ko/lookup.ts';
@@ -21,17 +22,35 @@ for (const s of SCENES) {
   id(`scene:${s.id}`);
   if (!PARTS.some((p) => p.id === s.part)) bad(`part of ${s.id}`);
   for (const m of s.media ?? []) if (!MEDIA.some((x) => x.id === m)) bad(`media ${m}`);
+  if (!s.steps.some((st) => 'id' in st && transfers[st.id])) bad(`${s.id}: no opportunity to try a different example`);
   for (const st of s.steps) {
     if ('id' in st) id(st.id);
     if ('item' in st && !itemById(st.item)) bad(`${st.id}: no item ${st.item}`);
     if ('choices' in st) choices(st.choices, st.id);
-    if (st.kind === 'reply') expects(st.expect, st.id);
+    if (st.kind === 'reply') {
+      expects(st.expect, st.id);
+      const hint = responseHints[st.id];
+      if (!st.expect.slot && (!hint?.[0] || !hint[1] || !st.expect.models[0].ko.includes(hint[0]))) bad(`${st.id}: missing or mismatched reply guide`);
+    }
+    if (st.kind === 'catch' || st.kind === 'read') {
+      const g = guides[st.id], other = transfers[st.id];
+      if (!g?.[0] || !g[1] || !st.line.ko.includes(g[0])) bad(`${st.id}: the guide must teach part of this line`);
+      if (other) {
+        const cue = itemById(st.item)?.get.find((c) => c.id === other.cue);
+        if (!cue || cue.look || cue.line.ko === st.line.ko || !cue.line.en || !other.hint || !other.ask || new Set(other.options).size < 2) bad(`${st.id}: invalid follow-up example`);
+      }
+    }
   }
 }
+for (const key of [...Object.keys(guides), ...Object.keys(responseHints), ...Object.keys(transfers)]) if (!ids.has(key)) bad(`unused lesson guide ${key}`);
 for (const i of ITEMS) {
   id(`item:${i.id}`);
   if (i.scene !== 'letters' && !SCENES.some((s) => s.id === i.scene)) bad(`scene of ${i.id}`);
   if (!i.get.length && !i.make.length) bad(`${i.id} has no cues`);
+  if (i.scene !== 'letters' && i.get.length) {
+    const distinct = new Set(i.get.filter((c) => !c.look).map((c) => c.line.ko.replace(/[^가-힣]/g, '')));
+    if (distinct.size < 2) bad(`${i.id}: needs two different listening examples`);
+  }
   i.get.forEach((c) => { id(c.id); choices(c.choices, c.id); });
   i.make.forEach((c) => { id(c.id); expects(c.expect, c.id); });
 }

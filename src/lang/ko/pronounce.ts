@@ -109,12 +109,14 @@ const RR_V: Record<string, string> = { ㅏ: 'a', ㅐ: 'ae', ㅑ: 'ya', ㅒ: 'yae
 const RR_CO: Record<string, string> = { '': '', ㄱ: 'k', ㄴ: 'n', ㄷ: 't', ㄹ: 'l', ㅁ: 'm', ㅂ: 'p', ㅇ: 'ng' };
 
 /** Revised Romanization, from the sound rather than the spelling. Only a bridge while learning the letters. */
-export function romanize(text: string): string {
-  const said = pronounce(text, { tense: false });
-  let out = '', prev = '';
+export function romanize(text: string, syllables = false): string {
+  const said = pronounce(text, { tense: syllables });
+  let out = '', prev = '', linked = false;
   for (const c of said) {
-    if (!isSyllable(c)) { out += c; prev = ''; continue; }
+    if (!isSyllable(c)) { out += c; prev = ''; linked = false; continue; }
     const { on, v, co } = split(c);
+    if (syllables && linked) out += '-';
+    linked = true;
     out += (on === 'ㄹ' && prev === 'ㄹ' ? 'l' : RR_ON[on]) + RR_V[v] + (RR_CO[co] ?? '');
     prev = co;
   }
