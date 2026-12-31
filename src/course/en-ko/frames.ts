@@ -6,7 +6,8 @@ import { attach } from '../../lang/ko/particles.ts';
 import { form, type Verb } from '../../lang/ko/conjugate.ts';
 import { nounFor, verbFor, wordsIn } from '../../lang/ko/lookup.ts';
 import { hasHangul } from '../../lang/ko/hangul.ts';
-import type { Word } from './lexicon.ts';
+import { VERBS, type Word } from './lexicon.ts';
+import { detailedIdea } from './details.ts';
 
 export interface Built { ko: string; en: string; frame: string; slot?: string; slotEn?: string; note?: string; missing?: string }
 interface Frame {
@@ -98,19 +99,22 @@ const looksLikeNounSlot = (s: string) => {
 };
 
 /** "learn taekwondo", "went to busan", "read a book" → verb plus what it's done to. */
-function verbPhrase(text: string): { verb: Verb; noun?: Word; nounEn?: string; to?: boolean; missing?: string } | null {
-  if (/^make (?:\w+ )?friends/.test(text)) return { verb: verbFor('date')!, noun: nounFor('friend')!, nounEn: 'friends' };
+function verbPhrase(text: string): { verb: Verb; past?:boolean; noun?: Word; nounEn?: string; to?: boolean; missing?: string } | null {
+  if (/^make friends$/i.test(text)) return { verb: verbFor('date')!, noun: nounFor('friend')!, nounEn: 'friends' };
   const words = strip(text).split(' ');
   for (let n = Math.min(4, words.length); n > 0; n--) {
-    const verb = verbFor(words.slice(0, n).join(' '), 'v');
+    const english = words.slice(0,n).join(' ').toLowerCase();
+    let verb = verbFor(english, 'v');
     if (!verb) continue;
+    const past = VERBS.find(v => v === verb)?.past?.split(/,\s*/).includes(english);
     let rest = words.slice(n).join(' ');
     const to = /^(?:to|in|at) /.test(rest);
     rest = strip(rest.replace(/^(?:to|in|at|with|for) /, ''));
-    if (!rest) return { verb };
+    if (!rest) return { verb, past };
     const noun = nounFor(rest);
     if (!noun && !looksLikeNounSlot(rest)) return null;
-    return { verb, noun: noun ?? undefined, nounEn: rest, to, missing: noun ? undefined : rest };
+    if (noun && english === 'had' && CUPS.test(noun.ko)) verb = verbFor('drink')!;
+    return { verb, past, noun: noun ?? undefined, nounEn: rest, to, missing: noun ? undefined : rest };
   }
   return null;
 }
@@ -118,6 +122,7 @@ function phrase(vp: NonNullable<ReturnType<typeof verbPhrase>>, id: string): str
   const n = vp.noun?.ko ?? (vp.missing ? '___' : '');
   const v = form(vp.verb, id);
   if (!n) return v;
+  if (vp.verb.dict === '말하다' && n.endsWith('어')) return `${attach(n,'으로/로')} ${v}`;
   const goes = ['가다', '오다', '다니다', '들어가다', '도착하다'].includes(vp.verb.dict);
   // 등산 가다, 캠핑 가다: outings you “go” take no particle.
   if (goes) return ['등산', '산책', '수영', '캠핑', '낚시', '여행', '스키', '구경'].includes(n) ? `${n} ${v}` : `${n}에 ${v}`;
@@ -141,10 +146,29 @@ const fit = (q: string, re: RegExp) => q.match(new RegExp(re.source, 'i'));
 
 /** Best attempt at an English idea. Null when nothing fits: the app then shows near neighbors instead of guessing. */
 export function fromIdea(idea: string): Built | null {
+  const whole = singleIdea(idea);
+  if (whole && !whole.missing) return whole;
+  // Let complete, known ideas travel together. If even one part is
+  // missing, keep the original request available for translation intact.
+  const parts = clean(idea).split(/(?<=[.!?])\s+|,?\s+and\s+(?=i(?:'m| |'d))/i);
+  if (parts.length < 2 || parts.length > 4) return whole;
+  const lines = parts.map(singleIdea);
+  if (!lines.every((l):l is Built => !!l && !l.missing)) return null;
+  const first = lines[0];
+  return { ko:lines.map((l,i)=>i && first.frame === 'intro' ? l.ko.replace(/^저는 /,'') : l.ko).join(' '), en:idea.trim(), frame:first.frame === 'intro' ? 'intro' : 'sequence',
+    slot:first.slot, slotEn:first.slotEn };
+}
+
+function singleIdea(idea:string):Built | null {
   const q = clean(idea);
   if (!q || hasHangul(q)) return null;
   const set = PHRASES.find((p) => fit(q, p.ask));
   if (set) return { ko: set.ko, en: set.en, frame: 'set', note: set.note };
+  const detailed = detailedIdea(q, action => {
+    const part = verbPhrase(action);
+    return part && !part.missing && part.past ? phrase(part,'past') : undefined;
+  });
+  if (detailed) return detailed;
   // "two coffees please"
   const count = fit(q, /^(?:(?:can|could|may) i (?:have|get) |i'?d like |i'?ll have )?(one|two|three|four|five) (.+?)(?:,? please)?$/);
   const counted = count && nounFor(count[2]);
@@ -167,6 +191,13 @@ export function fromIdea(idea: string): Built | null {
     const m = fit(q, f.en);
     if (!m) continue;
     const raw = strip(m[1] ?? m[2] ?? '');
+    if (f.id === 'like' || f.id === 'interest') {
+      const pair = raw.split(/ and /i).map(x=>nounFor(strip(x)));
+      if (pair.length===2 && pair[0] && pair[1]) {
+        const ko = `${attach(pair[0].ko,'과/와')} ${pair[1].ko}`;
+        return { ko:f.build(ko), en:idea.trim(), frame:f.id, slot:ko, slotEn:raw };
+      }
+    }
     const noun = nounFor(raw) ?? nounFor(m[1] ?? m[2] ?? '');
     if (noun) return { ko: f.build(noun.ko), en: f.say(raw), frame: f.id, slot: noun.ko, slotEn: raw, note: f.note };
     const vf = VERB_FRAMES.find((v) => v.id !== 'did' && fit(q, v.en));
@@ -179,8 +210,13 @@ export function fromIdea(idea: string): Built | null {
     const vp = m && verbPhrase(m[1]);
     if (!vp || (f.id === 'did' && vp.missing)) continue;
     const pre = f.id === 'will' && vp.verb.dict === '하다' ? '' : f.pre;
+    const now = f.id === 'did' && !vp.past && !/\b(yesterday|last night)\b/i.test(q);
     const ko = f.id === 'cant' && vp.verb.dict.endsWith('하다') && vp.verb.dict.length > 2 && !vp.noun
-      ? `${vp.verb.dict.slice(0, -2)} 못 해요` : phrase(vp, f.form);
+      ? `${vp.verb.dict.slice(0, -2)} 못 해요` : phrase(vp, now ? 'polite' : f.form);
+    if (f.id === 'did') {
+      const when = /\byesterday\b/i.test(q) ? '어제 ' : /\blast night\b/i.test(q) ? '어젯밤에 ' : /\btoday\b/i.test(q) ? '오늘 ' : '';
+      return {ko:`${when}${ko}.`, en:idea.trim(),frame:now ? 'present' : 'did',slot:vp.noun?.ko,slotEn:vp.nounEn};
+    }
     return { ko: `${pre}${ko}${f.id === 'shall' ? '?' : '.'}`, en: f.say(m![1]), frame: f.id, slot: vp.noun?.ko, slotEn: vp.nounEn, missing: vp.missing };
   }
   return null;

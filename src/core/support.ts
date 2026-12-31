@@ -19,12 +19,14 @@ export function handlesScript(l: Learner, now = Date.now()): boolean {
 
 /** Let the learner see the pronunciation again when an item becomes difficult.
  * An unfamiliar name is a new sound even in a familiar sentence. */
-export function needsPronunciation(l: Learner, item?: string, now = Date.now()): boolean {
+export function needsPronunciation(l: Learner, item?: string, now = Date.now(), cue?:string): boolean {
   const row = item ? l.evidence[item] : undefined;
   if (row?.read?.last === 'missed' || row?.type?.last === 'missed') return true;
   if (!handlesScript(l, now)) return true;
-  if (!item) return false;
-  return ![row?.read, row?.type].some(e => usedInWriting(e,now));
+  // A personal phrase, untracked variant or a newly encountered line has
+  // no evidence of its own. Unrelated spelling successes can't supply it.
+  if (!item) return true;
+  return ![row?.read, row?.type].some(e => usedInWriting(e,now) && (!cue || e?.cues.includes(cue)));
 }
 
 /** A simultaneous transcript, an unfinished recording, a reveal or a guess

@@ -3,7 +3,11 @@ import type { Expect, Judgement, Learner, Line, RehearsalPlace } from './types.t
 
 export interface TalkBranch { lines?: number[]; item?: string; expect: Expect; go: string | ((s: Record<string, string | boolean | undefined>, chance: (p: number) => boolean) => string); set?: Record<string, string | boolean | undefined>; ack?: Line[] }
 export interface TalkMoment { say: Line[]; ask: string; asks?: Record<number, string>; on: TalkBranch[]; back?: Line; end?: boolean }
-export interface TalkMap { start: string; who: string; moments: Record<string, TalkMoment> }
+/** A course can acknowledge details and skip questions already answered.
+ * Only small flags go in vars. The learner's raw answer stays in this turn. */
+export type Follow = (where:string, item:string | undefined, answer:string, next:string, vars:TalkState['vars']) =>
+  { at?:string; ack?:Line } | undefined;
+export interface TalkMap { start: string; who: string; moments: Record<string, TalkMoment>; follow?:Follow }
 export interface TalkKit {
   judge: (answer: string, e: Expect, o?: { spoken?: boolean }) => Judgement;
   landed: (j: Judgement) => boolean;
@@ -70,13 +74,21 @@ export function takeTurn(map: TalkMap, kit: TalkKit, state: TalkState, answer: s
   if (is(kit.repair.english)) return { kind: 'repeat', state, says: [as(kit.english), state.last!], slow: true, meaning: false };
 
   const tries = here.on.map((b) => ({ b, j: kit.judge(answer, b.expect, o) }));
-  const hit = tries.find((t) => t.j.verdict === 'fine') ?? tries.find((t) => kit.landed(t.j));
+  // The full reply the course just offered wins over a permissive match
+  // on the beginning of that reply in a different branch.
+  const key = (s:string) => s.normalize('NFC').replace(/[^\p{L}\p{N}]/gu, '');
+  const whole = key(answer);
+  const hit = tries.find(t => t.j.verdict === 'fine' && t.b.expect.models.some(m => key(m.ko) === whole))
+    ?? tries.find((t) => t.j.verdict === 'fine') ?? tries.find((t) => kit.landed(t.j));
   const askedBack = kit.askBack.test(answer) && here.back;
   if (hit) {
     const vars = { ...state.vars, ...hit.b.set };
-    const at = typeof hit.b.go === 'string' ? hit.b.go : hit.b.go(vars, (p) => rnd() < p);
+    const proposed = typeof hit.b.go === 'string' ? hit.b.go : hit.b.go(vars, (p) => rnd() < p);
+    const follow = map.follow?.(state.at, hit.b.item, answer, proposed, vars);
+    const at = follow?.at ?? proposed;
     const next = map.moments[at], line = one(next.say, rnd);
-    const says = [...(askedBack ? [here.back!] : hit.b.ack ? [one(hit.b.ack, rnd)] : []), line];
+    const ack = askedBack ? here.back : follow?.ack ?? (hit.b.ack ? one(hit.b.ack, rnd) : undefined);
+    const says = ack ? [ack, line] : [line];
     return { kind: 'moved', state: { at, vars, last: line, misses: 0 }, says, judgement: hit.j, item: hit.b.item, end: !!next.end };
   }
   if (askedBack) return { kind: 'repeat', state, says: [here.back!, state.last!], slow: false, meaning: false, item: 'and-you' };

@@ -155,7 +155,7 @@ export interface ScenePlace {
   /** Keep the same support after pausing, without storing another answer. */
   support?: { cue: string; kind: 'hint' | 'prompt' | 'example' };
   /** Most recent return to a familiar phrase. Skipping counts for spacing only. */
-  revisited?: { cue: string; at: number };
+  revisited?: { cue: string; at: number; closing?: Omit<TurnLog,'step'> };
 }
 
 export interface Prefs {
@@ -182,8 +182,13 @@ export interface OutsideSuggestion {
 
 export interface ReviewPlace {
   item: string; cue: string; skill: Skill; focus: Skill | 'mix'; touched: number;
+  intent?: 'first'|'transfer';
   support?: 'hint' | 'example';
   from?: { kind: 'media' | 'outside'; id: string };
+}
+export interface ReviewRound {
+  focus: ReviewPlace['focus']; from?: ReviewPlace['from']; touched: number;
+  recent: Pick<ReviewPlace,'item'|'cue'|'skill'>[];
 }
 /** Only a position in an authored script. No recording, user text or live chat. */
 export interface RehearsalPlace {
@@ -203,6 +208,7 @@ export interface Learner {
   scenes: Record<string, ScenePlace>;
   current?: string;
   review?: ReviewPlace;
+  rounds?: ReviewRound[];
   rehearsal?: RehearsalPlace;
   letters?: { part: string; at: number; cue?: string; touched: number };
   drafts: Record<string, string>;

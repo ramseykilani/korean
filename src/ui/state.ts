@@ -204,13 +204,13 @@ export function moveScene(id: string, at: number, log?: TurnLog, finished = fals
     return { ...l, current: finished && !place.turn ? undefined : id, scenes };
   });
 }
-export function finishTurn(id: string, cue: string) {
+export function finishTurn(id: string, cue: string, log?: Omit<TurnLog,'step'>) {
   change(l => {
     const p = l.scenes[id];
     if (p?.turn?.cue !== cue) return l;
     const touched = Date.now(), closed = p.turn.when === 'closing';
     return { ...l, current: closed ? undefined : id, scenes: { ...l.scenes, [id]: {
-      ...p, turn: undefined, support: undefined, revisited: { cue, at: touched }, touched, ...(closed ? { finished: touched } : {}),
+      ...p, turn: undefined, support: undefined, revisited: { cue, at: touched, closing:closed ? log : undefined }, touched, ...(closed ? { finished: touched } : {}),
     } } };
   });
 }
@@ -227,6 +227,7 @@ export const dropPhrase = (id: string) => change(l => {
   const key = `mine:${id}`, evidence = { ...l.evidence }, drafts = { ...l.drafts };
   delete evidence[key]; delete drafts[key];
   return { ...l, evidence, drafts, review: l.review?.item === key ? undefined : l.review,
+    rounds: l.rounds?.map(r => ({ ...r, recent:r.recent.filter(x => x.item !== key) })),
     phrases: l.phrases.filter(p => p.id !== id), gone: { ...l.gone, [id]: Date.now() } };
 });
 

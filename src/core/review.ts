@@ -1,6 +1,19 @@
-import type { Item, Learner, ReviewPlace, Scene } from './types.ts';
+import type { Item, Learner, ReviewPlace, ReviewRound, Scene } from './types.ts';
 import type { Focus, Task } from './select.ts';
 import { metCue } from './support.ts';
+
+// Going home, changing focus or reloading is still the same sitting. A
+// break opens a new round. Round history never counts as learning evidence.
+export const ROUND_GAP = 90 * 60 * 1000;
+export function reviewRound(l:Learner, from?:ReviewPlace['from'], focus?:Focus, now=Date.now()) {
+  return l.rounds?.find(r => r.from?.kind === from?.kind && r.from?.id === from?.id
+    && (!focus || r.focus === focus) && r.touched <= now && now - r.touched < ROUND_GAP);
+}
+export function rememberRound(l:Learner, round:ReviewRound):Learner {
+  const others = (l.rounds ?? []).filter(r => round.touched - r.touched < ROUND_GAP &&
+    (r.focus !== round.focus || r.from?.id !== round.from?.id || r.from?.kind !== round.from?.kind));
+  return { ...l, review:undefined, rounds:[round,...others].slice(0,10) };
+}
 
 export function bookmark(task: Task, focus: Focus, from?: ReviewPlace['from'], touched = Date.now()): ReviewPlace {
   const item = task.kind === 'mine' ? `mine:${task.phrase.id}` : task.item.id;
@@ -13,7 +26,8 @@ export function resumeReview(l: Learner, items: Item[], from?: ReviewPlace['from
   const b = l.review;
   if (!b || b.from?.kind !== from?.kind || b.from?.id !== from?.id) return;
   const { skill, cue: id } = b;
-  const why = 'Here’s where you left off.';
+  const why = b.intent === 'first' ? 'Listen once, then try saying it.' :
+    b.intent === 'transfer' ? 'The same idea in a new situation.' : 'Here’s where you left off.';
   const item = items.find(i => i.id === b.item);
   if (skill === 'hear' || skill === 'read') {
     const cue = item?.get.find(c => c.id === id);

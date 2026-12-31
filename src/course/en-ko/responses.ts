@@ -31,4 +31,15 @@ export const SHOP = [
   '(혹시)? (우산|옷|신발|가방|모자|재킷|스웨터)(을|를)? (한 개|하나)? 주세요',
 ];
 export const REASON = ['.+(서요|니까요|때문이에요|거든요|기 때문이에요|아서 그래요|어서 그래요)', '그냥요'];
-export const PAST = '.*(았|었|였|했|갔|왔|봤|샀|잤|마셨|만났|먹었|쉬었|놀았|배웠|탔|썼|들었|걸었|만들었|찍었|읽었)(어요|습니다)';
+export const PAST = '.*(았|었|였|했|갔|왔|봤|샀|잤|셨|만났|먹었|쉬었|놀았|배웠|탔|썼|들었|걸었|만들었|찍었|읽었|줬|뒀|됐|웠|렸|냈|쳤|췄|켰|녔)(어요|습니다)';
+
+/** Order details can come in any order before a drink, or as separate
+ * requests after it. Share the same grammar across lessons and role play. */
+export const DRINK = '(아메리카노|라떼|카페라떼|커피|카푸치노|바닐라라떼|디카페인|콜드브루|에스프레소|홍차|녹차|차|핫초코|유자차|레모네이드|주스|물)';
+const milk = '(오트밀크|귀리우유|두유|오트|아몬드밀크|락토프리우유)';
+const temp = '(따뜻한|뜨거운|차가운|시원한|아이스|핫)';
+const size = '(작은|큰|보통|중간|스몰|라지|레귤러|톨)(사이즈(로)?)?';
+const request = '(주세요|주시겠어요|할게요|부탁해요|부탁드려요|부탁합니다|부탁드립니다|마실게요|이요|요)';
+const change = `(우유(는|를)?)? ${milk} (으)?로 (바꿔|변경해|해) (주세요|주실래요|주시겠어요)`;
+const place = '(포장해 주세요|포장이요|가지고 갈게요|여기서 마실게요|먹고 갈게요)';
+export const ORDER_DRINK = `(안녕하세요)?(그럼|네)?(${temp}|${milk}|디카페인|${size}){0,4} ${DRINK} (를|을)? (${size})? (하나|한 잔|두 잔|한 개|두 개|둘|세 잔|네 잔|다섯 잔)? (좀)? (포장해)? ${request} (${change}|${place}){0,2}`;

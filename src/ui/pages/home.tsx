@@ -14,6 +14,7 @@ import { go } from '../route.ts';
 import { submitIdea } from './own.tsx';
 import { Cloth } from '../cloth.tsx';
 import { Ko, Play } from '../parts.tsx';
+import { NextUse } from '../next-use.tsx';
 
 export const TOPICS: [id: string, label: string][] = [['people', 'people'], ['food', 'food'], ['travel', 'getting around'], ['interests', 'what I love'], ['work', 'work'], ['home', 'home life'], ['shopping', 'shops'], ['ideas', 'ideas']];
 
@@ -76,7 +77,7 @@ export function Home() {
           </div>
         </section>
       ) : (
-        <section class="lead-card"><Cloth name="think" w={300} h={380} size={70} /><div><h2>You’ve explored the starter course.</h2><p>Take a familiar idea into a new conversation.</p><div class="ways"><a class={returnFirst ? 'link' : 'btn'} href="#/talk">Have a conversation</a><a class="link" href="#/scenes">Revisit a lesson</a></div></div></section>
+        <section class="lead-card"><Cloth name="think" w={300} h={380} size={70} /><NextUse home secondary={returnFirst} /></section>
       )}
 
       {out && !showSug && (

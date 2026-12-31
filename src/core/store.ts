@@ -11,9 +11,19 @@ export const storageKey = (course: string) => `yourself-in:${course}:v1`;
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 
-function places(x: Record<string, unknown>): Pick<Learner, 'review' | 'rehearsal' | 'letters'> {
+function places(x: Record<string, unknown>): Pick<Learner, 'review' | 'rounds' | 'rehearsal' | 'letters'> {
   const r = x.review, s = x.rehearsal, skills = ['hear', 'read', 'say', 'type'];
-  const saved: Pick<Learner, 'review' | 'rehearsal' | 'letters'> = {};
+  const saved: Pick<Learner, 'review' | 'rounds' | 'rehearsal' | 'letters'> = {};
+  if (Array.isArray(x.rounds)) saved.rounds = x.rounds.slice(0,10).flatMap(round => {
+    if (!isObj(round) || typeof round.touched !== 'number' || !Array.isArray(round.recent) ||
+        !(round.focus === 'mix' || skills.includes(String(round.focus)))) return [];
+    const f = round.from;
+    if (f !== undefined && (!isObj(f) || (f.kind !== 'media' && f.kind !== 'outside') || typeof f.id !== 'string')) return [];
+    const recent = round.recent.slice(0,512).flatMap(v => isObj(v) && typeof v.item === 'string' && typeof v.cue === 'string'
+      && skills.includes(String(v.skill)) ? [{item:v.item, cue:v.cue, skill:v.skill as Skill}] : []);
+    return [{focus:round.focus as Skill | 'mix', touched:round.touched, recent,
+      from: f ? {kind:f.kind as 'media'|'outside',id:f.id as string} : undefined}];
+  });
   const letters = x.letters;
   if (isObj(letters) && typeof letters.part === 'string' && typeof letters.at === 'number' && Number.isInteger(letters.at) && typeof letters.touched === 'number') {
     saved.letters = { part: letters.part, at: letters.at, touched: letters.touched,
@@ -23,6 +33,7 @@ function places(x: Record<string, unknown>): Pick<Learner, 'review' | 'rehearsal
     && skills.includes(String(r.skill)) && (r.focus === 'mix' || skills.includes(String(r.focus)))) {
     saved.review = { item: r.item, cue: r.cue, skill: r.skill as Skill, focus: r.focus as Skill | 'mix', touched: r.touched };
     if (r.support === 'example' || r.support === 'hint') saved.review.support = r.support;
+    if (r.intent === 'first' || r.intent === 'transfer') saved.review.intent = r.intent;
     const f = r.from;
     if (isObj(f) && (f.kind === 'media' || f.kind === 'outside') && typeof f.id === 'string') saved.review.from = { kind: f.kind, id: f.id };
   }

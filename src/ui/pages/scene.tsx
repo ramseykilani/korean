@@ -17,6 +17,8 @@ import { Ko, Icon, Play } from '../parts.tsx';
 import { missingName } from '../../lang/ko/names.ts';
 import { Ask, closeMargin, Mixed } from '../margin.tsx';
 import { REHEARSALS } from '../../course/en-ko/rehearsals.ts';
+import { lessonPath } from '../../course/en-ko/follow.ts';
+import { NextUse } from '../next-use.tsx';
 
 export function ScenePage({ id }: { id: string }) {
   const s = sceneById(id);
@@ -37,7 +39,8 @@ function Player({ s }: { s: S }) {
   // Keep the original step indices, including in existing saved conversations.
   // Stage directions belong to the exchange ahead, never advance on a timer.
   let at = place.at;
-  while (s.steps[at]?.kind === 'aside') at++;
+  const omit = lessonPath(s,place.log);
+  while (s.steps[at]?.kind === 'aside' || omit.has(at)) at++;
   const pair = echoedLine(s.steps[at], s.steps[at + 1]);
   if (pair && teachFirst(l, pair.item, 'hear', true)) at++;
   const step = s.steps[at], echo = echoedLine(s.steps[at - 1], step);
@@ -95,7 +98,7 @@ function Player({ s }: { s: S }) {
             onDone={() => repeatLine(null)} />
         </section>}
         <div class="current" key={screen} ref={panel} tabIndex={-1} hidden={!!review}>
-          {exchange ? <ReturnExchange lesson={s.id} exchange={exchange} turn={turn} done={() => { moved.current = true; closeMargin(); finishTurn(s.id, exchange.reply.id); }} /> : step ? <>
+          {exchange ? <ReturnExchange lesson={s.id} exchange={exchange} turn={turn} done={log => { moved.current = true; closeMargin(); finishTurn(s.id, exchange.reply.id,log); }} /> : step ? <>
             {context?.kind === 'aside' && <p class="situation">{context.text}</p>}
             {step.kind === 'reply' && after && !echo && <div class="prompt-line recap">
               <Play text={after.ko} who={after.who} /><span><Speaker line={after} /> {after.en}</span>
@@ -106,7 +109,7 @@ function Player({ s }: { s: S }) {
         {!exchange && past.some((x) => x.kind !== 'aside') && <details ref={history} class="earlier" key={`history-${at}`} hidden={!!review || recording}
           onToggle={e => { if (e.currentTarget.open) setConsultedAt(at); }}>
           <summary>{step ? 'Earlier lines' : 'Review the conversation'}</summary>
-          {past.map((x, i) => <Past key={i} step={x} log={place.log.find((g) => g.step === i)}
+          {past.map((x, i) => !omit.has(i) && <Past key={i} step={x} log={place.log.find((g) => g.step === i)}
             onPractise={() => repeatLine(i)} />)}
           <button type="button" class="link" onClick={() => { moved.current = true; restartScene(s.id); }}>Start this lesson again</button>
         </details>}
@@ -148,11 +151,11 @@ function Finish({ s }: { s: S }) {
   const tried = p?.log.some(attempted), readiness = outsideReadiness(l, s, ITEMS);
   const used = usefulReply(l,s);
   const talk = tried && (used || readiness !== 'none') ? REHEARSALS.find(r => r.scene === s.id) : undefined;
-  // A specific, usable line, even for someone who has only listened.
-  const one = used?.step ?? s.steps.find(x => x.kind === 'reply' && !x.expect.slot);
-  const actual = used?.log.en && used.log.judgement?.verdict === 'fine'
-    ? { ko:used.log.ko, en:used.log.en, who:'you' } : undefined;
-  const example = actual ?? (one?.kind === 'reply' && !one.expect.slot ? one.expect.models[0] : undefined);
+  const last = p?.revisited?.closing ?? p?.log.findLast(g => g.ko && s.steps[g.step]?.kind === 'reply');
+  const actual = last?.ko && last.how !== 'tap' && last.judgement?.by !== 'self' && !missingName(last.ko);
+  const one = s.steps.find(x => x.kind === 'reply' && !x.expect.slot);
+  const example = last?.ko && !missingName(last.ko) ? { ko:last.ko, en:last.en ?? '', who:'you' }
+    : one?.kind === 'reply' ? one.expect.models[0] : undefined;
   const outside = useRef(tried && l.prefs.outside && !l.shownOutside[s.id]
     ? (readiness === 'spoken' && s.outside || used?.suggestion) : null);
   const m = l.prefs.outside && tried && !outside.current ? rankedMedia(l).find(m => m.after.includes(s.id)) : undefined;
@@ -162,14 +165,14 @@ function Finish({ s }: { s: S }) {
   return (
     <section class="finish">
       <h2>A good place to stop.</h2>
-      {example && <div class="takeaway"><Play text={example.ko} who="you" /><div><Ko line={example} item={one?.kind === 'reply' ? one.item : undefined} /><p>{example.en}</p></div></div>}
+      {example && <><p class="hint recap-label">{actual ? last.how === 'say' ? 'What I heard' : 'Your last reply' : 'An example from this lesson'}</p>
+        <div class="takeaway"><Play text={example.ko} who="you" /><div><Ko line={example} />{example.en && <p>{example.en}</p>}</div></div></>}
       {outside.current && <p class="outside"><Mixed text={outside.current} /></p>}
-      <div class="ways">
+      {next ? <div class="ways">
         {talk ? <a class="btn" href={`#/talk/${talk.id}`}>Talk · {talk.title}</a> :
-          next ? <button class="btn" onClick={() => { openScene(next.scene.id); go(`scene/${next.scene.id}`); }}>Next · {next.scene.title}</button> :
-          <a class="btn" href="#/elsewhere">Use Korean outside the app</a>}
+          <button class="btn" onClick={() => { openScene(next.scene.id); go(`scene/${next.scene.id}`); }}>Next · {next.scene.title}</button>}
         <a class="link" href="#/">Back home</a>
-      </div>
+      </div> : <NextUse />}
       {m && <details class="media-hint"><summary>Something to watch</summary><p><a href={m.search} target="_blank" rel="noreferrer" onClick={() => change((x) => ({ ...x, suggested: { kind: 'media', id: m.id, at: Date.now() } }))}>{m.title}</a> · {m.why}</p>
         <p>Listen for</p><div class="takeaway"><Play text={m.listen[0]} who="jiwoo" /><div><Ko line={{ko:m.listen[0],en:m.listen[1]}} guide /><p>{m.listen[1]}</p></div></div></details>}
     </section>

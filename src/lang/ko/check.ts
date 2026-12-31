@@ -18,7 +18,14 @@ export function rx(source: string): RegExp {
 const OPENERS = /^(?:네|예|아|음|어|저기요|그럼|그러면|그냥|저는|전|제가)+(?=.{2,})/u;
 const variants = (s: string) => {
   const b = bare(s), t = b.replace(OPENERS, '');
-  return t === b ? [b] : [b, t];
+  const forms = t === b ? [b] : [b, t];
+  // A separate polite closing can accompany an otherwise complete reply.
+  // Keep the whole form first, especially when thanks is itself the answer.
+  for (const full of [...forms]) {
+    const core = full.replace(/(?<=[요다까죠])(?:감사합니다|고맙습니다|고마워요|감사해요)$/u, '');
+    if (core !== full) forms.push(core);
+  }
+  return forms;
 };
 const SPEECH_ENDINGS = /(?:요|다|까|죠|네)$/u;
 

@@ -1,5 +1,6 @@
 /** Part two: in a café, and other small transactions. */
 import type { Item, Scene } from '../../../core/types.ts';
+import { ORDER_DRINK } from '../responses.ts';
 import { aside, get, hear, L, line, make, note, read, reply, say, trap } from '../write.ts';
 
 const DRINKS = '(아메리카노|라떼|카페라떼|커피|녹차|차|물|주스|카푸치노|바닐라라떼|디카페인|디카페인커피|홍차|핫초코|에스프레소|레모네이드|유자차|콜드브루)';
@@ -11,8 +12,8 @@ export const scenes: Scene[] = [
       aside('A small café. The person behind the counter looks up.'),
       hear('coffee.1', 'order-q', L('staffA', '어서 오세요. 주문하시겠어요?', 'Welcome. Would you like to order?'), 'What would she like you to do?', ['Order', 'Sit down', 'Wait a moment'],
         note('주문하시겠어요?', ['주문 is an order. 하시겠어요? is a respectful “would you like to?”. Staff also say 주문 도와드릴까요? (“shall I help you order?”) or 뭐 드릴까요? (“what can I get you?”).', '어서 오세요 is “welcome”. It isn’t a question, so you don’t need to answer it.'])),
-      reply('coffee.2', 'juseyo', 'Ask for a coffee.', say([['커피 하나 주세요.', 'One coffee, please.'], ['아메리카노 주세요.', 'An americano, please.'], ['라떼 한 잔 주세요.', 'One latte, please.']],
-        [`${DRINKS}(를|을)? (하나|한 잔|두 잔|둘|두 개)? (좀)? (주세요|주시겠어요|부탁해요|부탁드려요|부탁합니다|부탁드립니다|할게요)`],
+      reply('coffee.2', 'juseyo', 'Order a drink the way you like it.', say([['커피 하나 주세요.', 'One coffee, please.'], ['아메리카노 주세요.', 'An americano, please.'], ['라떼 한 잔 주세요.', 'One latte, please.']],
+        [ORDER_DRINK],
         [trap(`${DRINKS} (하나|한 잔)? (줘|줄래)`, 'register', 'Correct Korean, too casual for someone you don’t know. 주세요 is what you want.', '커피 하나 주세요.'),
           trap(`${DRINKS} (하나|한 잔)? 원해요`, 'understandable', '원해요 is “I want”, but nobody orders with it. 주세요 is the natural way.', '커피 하나 주세요.'),
           trap(`(하나|한 잔) ${DRINKS} 주세요`, 'understandable', 'She’ll get it. Korean puts the thing first, then how many.', '커피 하나 주세요.')], { pieces: ['커피', '하나', '주세요'] }),

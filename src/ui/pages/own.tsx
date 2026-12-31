@@ -3,11 +3,12 @@ import type { SavedPhrase } from '../../core/types.ts';
 import { say } from '../../course/en-ko/write.ts';
 import { attach, hasHangul, judge, nounFor, search } from '../../lang/ko/index.ts';
 import { fromIdea, refill, swaps, type Built } from '../../course/en-ko/frames.ts';
-import { favorite } from '../../course/en-ko/personal.ts';
+import { conversationFor } from '../../course/en-ko/personal.ts';
 import { Reply } from '../steps.tsx';
+import { talkFromPhrase } from './talk.tsx';
 import { go } from '../route.ts';
 import { stop } from '../audio.ts';
-import { dropPhrase, keepPhrase, learner, setDraft, useLearner, useStatus } from '../state.ts';
+import { change, dropPhrase, keepPhrase, learner, setDraft, useLearner, useStatus } from '../state.ts';
 import { lastTrouble, makePhrase, type Phrase } from '../live.ts';
 import { HangulField } from '../input.tsx';
 import { Ko, Play } from '../parts.tsx';
@@ -153,13 +154,23 @@ export function SayMine({ id }: { id: string }) {
 }
 
 function UseMine({ phrase }: { phrase: SavedPhrase }) {
-  const interests = favorite(phrase);
+  const target = conversationFor(phrase), live = useStatus().llm;
+  const [copied, setCopied] = useState(false);
+  const prompt = `Practise a short Korean conversation with me. Choose a situation where my opening line makes sense, answer it naturally, then wait for me. Keep your Korean simple. Add pronunciation and the English meaning below each reply. My opening line is “${phrase.ko}”`;
   return <section class="finish">
     <h2>Saved for another time.</h2>
-    <div class="takeaway"><Play text={phrase.ko} who="you" /><div><Ko line={phrase} /><p>{phrase.en}</p></div></div>
-    <p>{interests ? 'When you’re asked what you like, you can use this reply.' : 'You can bring this into a conversation from “My saved phrases”.'}</p>
+    <div class="takeaway"><Play text={phrase.ko} who="you" /><div><Ko line={phrase} item={`mine:${phrase.id}`} /><p>{phrase.en}</p></div></div>
+    <p>{target ? 'Try these words in a conversation.' : live ? 'Start a conversation with this line. Only the Korean phrase and your new replies go to AI.' : 'Take this line into a conversation with your usual AI. The prompt includes just this phrase and asks for help with pronunciation.'}</p>
     <div class="ways">
-      <a class="btn" href={interests ? '#/talk/table' : '#/talk'}>{interests ? 'Talk about your interests' : 'Choose a conversation'}</a>
+      {target ? <button class="btn" onClick={() => {
+        change(l => ({ ...l, rehearsal:target.place }));
+        go(`talk/${target.place.id}`);
+      }}>{target.label}</button> : live ?
+        <button class="btn" onClick={() => talkFromPhrase(phrase.ko)}>Start with this line in AI chat</button> :
+        <button class="btn" onClick={async () => {
+          try { await navigator.clipboard.writeText(prompt); setCopied(true); }
+          catch { window.prompt('Copy this into your usual AI chat',prompt); }
+        }}>{copied ? 'Copied' : 'Copy a conversation starter'}</button>}
       <a class="link" href="#/">Back home</a>
     </div>
   </section>;

@@ -38,10 +38,11 @@ function marked(text: string, start: number, length: number, offset = 0) {
 }
 
 /** Korean text where every word can be opened. */
-export function Ko({ line, help = true, item, guide, focus, class: cls }: { line: Line; help?: boolean; item?: string; guide?: boolean; focus?: string; class?: string }) {
+export function Ko({ line, help = true, item, cue, guide, focus, class: cls }: { line: Line; help?: boolean; item?: string; cue?:string; guide?: boolean; focus?: string; class?: string }) {
   const l = useLearner(), { prefs } = l;
   const said = pronounce(line.ko), at = focus ? line.ko.indexOf(focus) : -1;
-  const roman = help && (guide ?? needsPronunciation(l, item)) ? romanize(line.ko, true) : '';
+  const mine = !item && l.phrases.find(p => p.ko === line.ko);
+  const roman = help && (guide ?? needsPronunciation(l, mine ? `mine:${mine.id}` : item,Date.now(),cue)) ? romanize(line.ko, true) : '';
   // Joined sounds sometimes differ from the word in isolation. Don't mark
   // unrelated letters when the isolated pronunciation isn't in the sentence.
   const sound = focus ? romanize(focus, true) : '';

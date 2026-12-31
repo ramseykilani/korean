@@ -226,3 +226,37 @@
   .lookup { min-width:6rem }
   .top .lookup input { font-size:.9rem }
 }
+
+.my-words { margin:.65rem 0 .3rem }
+.my-words .ways { gap:.5rem 1rem; margin:0 }
+.my-words form { display:grid; grid-template-columns:1fr auto; align-items:end; gap:.65rem; margin:.55rem 0 1rem }
+.my-words form label { min-width:0; font-weight:600 }
+.my-words form input { display:block; width:100%; margin-top:.45rem; font-weight:400 }
+.my-words form > p, .my-words .separate { grid-column:1/-1; margin:0 }
+.my-words .separate { border-left:2px solid var(--soft); padding-left:1rem }
+.talk .last-reply { font-size:.95rem; color:var(--soft); margin-bottom:1rem; overflow-wrap:anywhere }
+.talk .unmatched { margin:.5rem 0 1rem; border-left:2px solid var(--soft); padding-left:1rem }
+.talk .unmatched .link { display:block; margin:.5rem 0; text-align:left }
+.key-guide { display:flex; align-items:center; flex-wrap:wrap; gap:.35rem; margin:.6rem 0 .45rem; color:var(--soft); font-size:.91rem }
+.key-guide kbd { font:600 .86rem var(--ui); padding:.15rem .42rem; border-radius:4px; border:1px solid var(--line-2) }
+.key-guide kbd.used { opacity:.6 }
+.key-guide b { color:var(--ink); font-size:1.2rem; margin-right:.3rem }
+.board .next, .key-guide .next { color:var(--on-indigo); background:var(--indigo); border-color:var(--indigo) }
+.board .next i { color:inherit }
+.board .editing { padding-left:4rem }
+.board .editing button { width:7rem; font-size:.8rem; height:1.8rem }
+@media (min-width:761px) and (max-height:850px) {
+  .answer:has(.board) .board { gap:.2rem; margin-top:.35rem }
+  .answer:has(.board) .board button { height:2rem }
+  .answer:has(.board) .board .editing button { height:1.55rem }
+  .answer:has(.board) .ways { margin-top:.6rem }
+  .body.wide .page:is(.lesson,.practice):has(.type-row) { padding-top:1.2rem }
+  .page:is(.lesson,.practice):has(.type-row) .setting { margin-bottom:1rem; padding-bottom:.6rem }
+  .page:is(.lesson,.practice):has(.type-row) .sound-row { margin:.65rem 0 }
+  .lesson:has(.type-row) .spoken-line + .asked { margin:.6rem 0; padding-top:.6rem }
+  .lesson:has(.type-row) .situation { margin-bottom:.8rem }
+}
+@media (max-width:600px) {
+  .my-words form { grid-template-columns:1fr; justify-items:start }
+  .my-words form label { width:100% }
+}

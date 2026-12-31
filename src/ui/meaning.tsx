@@ -100,7 +100,7 @@ export function ListenLine({ item, line, id, read = false, focus }: { item?: str
   const guide = id ? (guides[id] ?? inBetween[id]) : undefined;
   const firstChange = id && guide?.[2] && !metCue(learner(),item,id);
   return <div class="spoken-line">
-    <Ko line={line} item={item} focus={focus ?? guide?.[0]} guide={!item || id === 'hello.3' || id === 'hello.4' || firstChange ? true : undefined} />
+    <Ko line={line} item={item} cue={id} focus={focus ?? guide?.[0]} guide={!item || id === 'hello.3' || id === 'hello.4' || firstChange ? true : undefined} />
     <p class="translation">{line.en}</p>
     {read ? <Play text={line.ko} who={line.who} label="Hear it" /> : <Sound line={line} audio={audio} replay={listen} />}
   </div>;
@@ -135,7 +135,7 @@ function Check({ id, item, skill, line, ask, choices, look, note, hint, focus, l
   const [answer, setAnswer] = useState<{ choice?: Choice; ms: number | null; heard: boolean; help: Help } | null>(null);
   const [done, setDone] = useState(false);
   const silent = audio === 'none', selected = answer?.choice;
-  const guidedText = !!hint && needsPronunciation(learner(), item);
+  const guidedText = !!hint && needsPronunciation(learner(), item, Date.now(), id);
   const visible = guidedText || read || silent || help === 'text' || !!answer;
   useEffect(() => {
     if (margin && !answer) {

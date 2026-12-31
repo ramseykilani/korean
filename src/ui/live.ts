@@ -26,7 +26,7 @@ export async function checkAnswer(ask: string, heard: string, models: string[], 
   return r && { verdict: r.verdict, why: r.why || undefined, better: r.better || undefined, by: 'model' };
 }
 export interface Phrase { ko: string; en: string; note: string; caution: string; pieces: { ko: string; en: string }[]; variations: { ko: string; en: string }[] }
-export const makePhrase = (idea: string, style = '') => post<Phrase>('phrase', { idea: cut(idea, 400), style, level: levelLine() });
+export const makePhrase = (idea: string, style = '', cancel?: AbortSignal) => post<Phrase>('phrase', { idea: cut(idea, 400), style:cut(style,60), level: levelLine() }, cancel);
 export interface Explanation { question: string; answer: string }
 export const explain = (line: string, english: string, question: string, context: string, selected: string | undefined,
   previous: Explanation | undefined, signal: AbortSignal) => post<{ text: string }>('explain', {

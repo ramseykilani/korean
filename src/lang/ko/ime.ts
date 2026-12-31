@@ -3,7 +3,8 @@
  * without installing anything. It reads physical keys, exactly like a Korean layout.
  * If the operating system's own Korean input is active, the text field leaves it alone.
  */
-import { CODAS, join } from './hangul.ts';
+import { CODAS, isSyllable, join, toJamo } from './hangul.ts';
+import { romanize } from './pronounce.ts';
 
 const PLAIN = 'KeyQㅂ KeyWㅈ KeyEㄷ KeyRㄱ KeyTㅅ KeyYㅛ KeyUㅕ KeyIㅑ KeyOㅐ KeyPㅔ KeyAㅁ KeySㄴ KeyDㅇ KeyFㄹ KeyGㅎ KeyHㅗ KeyJㅓ KeyKㅏ KeyLㅣ KeyZㅋ KeyXㅌ KeyCㅊ KeyVㅍ KeyBㅠ KeyNㅜ KeyMㅡ';
 const SHIFT = 'KeyQㅃ KeyWㅉ KeyEㄸ KeyRㄲ KeyTㅆ KeyOㅒ KeyPㅖ';
@@ -14,6 +15,46 @@ export const LAYOUT_SHIFT: Record<string, string> = { ...LAYOUT, ...parse(SHIFT)
 const isVowel = (j: string) => j >= 'ㅏ';
 const V2: Record<string, string> = { ㅗㅏ: 'ㅘ', ㅗㅐ: 'ㅙ', ㅗㅣ: 'ㅚ', ㅜㅓ: 'ㅝ', ㅜㅔ: 'ㅞ', ㅜㅣ: 'ㅟ', ㅡㅣ: 'ㅢ' };
 const C2: Record<string, string> = { ㄱㅅ: 'ㄳ', ㄴㅈ: 'ㄵ', ㄴㅎ: 'ㄶ', ㄹㄱ: 'ㄺ', ㄹㅁ: 'ㄻ', ㄹㅂ: 'ㄼ', ㄹㅅ: 'ㄽ', ㄹㅌ: 'ㄾ', ㄹㅍ: 'ㄿ', ㄹㅎ: 'ㅀ', ㅂㅅ: 'ㅄ' };
+
+const splitKeys = new Map(Object.entries({...V2,...C2}).map(([keys,j]) => [j,keys]));
+const physical = new Map(Object.entries(LAYOUT_SHIFT).map(([code,j]) => [j,{code,shift:true}]));
+for (const [code,j] of Object.entries(LAYOUT)) physical.set(j,{code,shift:false});
+physical.set(' ',{code:'Space',shift:false});
+export function strokes(text:string) {
+  return [...toJamo(text)].flatMap(j => [...(splitKeys.get(j) ?? j)]);
+}
+
+/** Detect copying the *visible* sound guide, even if a two-set layout has
+ * already composed the letters. Never record a key stream or try to
+ * reverse-transliterate unknown words. Only an exact match can be used. */
+export function copiedSound(model:string | undefined, value:string) {
+  if (!model || !value || /[a-z0-9]/i.test(model)) return false;
+  const sound = romanize(model,true).replace(/[^a-z]/gi,'').toLowerCase();
+  const raw = strokes(value.replace(/[\s\p{P}]/gu,'')).map(j =>
+    physical.get(j)?.code.slice(3) ?? j).join('').toLowerCase();
+  return !!sound && raw === sound && value !== model;
+}
+
+/** Use only the example already on screen. Reconstruct the next key from
+ * composed text, so backspace, paste and a restored draft all work alike.
+ * A consonant may look like the end of the previous syllable until the next
+ * vowel arrives. A text-prefix comparison would lose the learner there. */
+export function typingHint(example:string, value:string) {
+  const clean = (s:string) => s.normalize('NFC').replace(/\p{P}/gu,'').replace(/\s+/g,' ');
+  const target = clean(example).trim();
+  if (!target || [...target].some(c => c !== ' ' && !isSyllable(c))) return;
+  const typed = strokes(clean(value).trimStart());
+  let offset = 0;
+  for (const syllable of target) {
+    const letters = strokes(syllable);
+    const keys = letters.map(j => ({...physical.get(j)!, j}));
+    for (const [index,key] of keys.entries()) {
+      if (offset === typed.length) return { kind:'next' as const, syllable, keys, key, index };
+      if (typed[offset++] !== key.j) return {kind:'different' as const};
+    }
+  }
+  return {kind:offset === typed.length ? 'complete' as const : 'different' as const};
+}
 
 /** Turn a run of keystrokes (jamo) into composed text. */
 export function compose(keys: string[]): string {

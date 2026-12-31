@@ -116,8 +116,16 @@ describe('conversations without a model', () => {
       const here = activeMoment(r,state);
       expect(here.on.length).toBeGreaterThan(0);
       for (const b of here.on) for (const line of withName(b.expect,'벤').models) {
-        const t = takeTurn(r,kit,state,line.ko,{rnd:()=>0});
-        expect(t.kind, `${last.en} → ${line.en}`).toBe('moved');
+        for (const spoken of [false,true]) for (const chance of [0,.99]) {
+          const t = takeTurn(r,kit,state,line.ko,{spoken,rnd:()=>chance});
+          const label = `${last.en} → ${line.en}`;
+          expect(t.kind,label).toBe('moved');
+          // Advancing alone isn't enough. A refusal must not be stored as
+          // acceptance and a route must lead to the right next question.
+          expect(t.item,label).toBe(b.item);
+          if (typeof b.go === 'string') expect(t.state.at,label).toBe(b.go);
+          expect(r.moments[t.state.at].say,label).toContainEqual(t.state.last);
+        }
       }
       expect(takeTurn(r,kit,state,'갑자기 비가 와요.').kind, `${r.id}.${at}`).toBe('puzzled');
     }

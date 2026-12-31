@@ -403,6 +403,121 @@ test('a review draft reopens on the very same prompt after a lesson detour', asy
   ok((await saved()).review.cue === before.review.cue && (await saved()).current === 'coffee', 'the original lesson is still available');
 });
 
+test('walkthrough · bring a custom order through a lesson, saved phrases and the conversation', async ({p,url,ok,seed,saved}) => {
+  const en = 'Can I get an iced decaf latte with oat milk, please?';
+  const ko = '디카페인 아이스 라떼 한 잔 주세요. 우유는 오트 밀크로 바꿔 주세요.';
+  const sent:string[] = [];
+  p.on('request',(r:any) => { if (r.method()==='POST') sent.push(r.postData() ?? ''); });
+  await seed(reader({current:'coffee',scenes:{coffee:{at:2,touched:Date.now(),log:[]}}}));
+  await p.goto(url+'#/scene/coffee');
+  await p.click('text=Say it my way');
+  await p.fill('.my-words input',en);
+  await p.click('.my-words form .btn');
+  ok(await p.locator('.demonstration .ko-line > .ko').innerText()===ko,'the whole idea replaces the demonstration');
+  await p.click('text=Save my phrase');
+  ok((await saved()).phrases[0].ko === ko && !sent.some(t=>t.includes('디카페인') || t.includes(en)), 'a known request needs no provider or automatic personal audio');
+  await startTyping(p); await p.fill('.hangul-field input',ko); await p.keyboard.press('Enter');
+  await p.waitForSelector('.lesson-line');
+  const l = await saved();
+  ok(l.evidence.juseyo.type.helped===1 && !l.evidence.juseyo.type.solo, 'a new example is support');
+  ok((await p.locator('.current').innerText()).includes('더 필요한') && !l.evidence.choose, 'the lesson skips the answered temperature question without inventing credit');
+  await p.goto(url+'#/own/say/'+l.phrases[0].id);
+  await startTyping(p); await p.fill('.hangul-field input',ko); await p.keyboard.press('Enter');
+  await p.click('text=Order it at the café');
+  await p.waitForSelector('.talk .models');
+  ok((await p.locator('.answer > .models').innerText()).includes(ko),'the matching conversation opens with this exact reply');
+  if (await p.locator('.without-mic').isVisible()) await p.click('.without-mic');
+  await p.click('.answer > .models .use');
+  await p.waitForSelector('.last-reply');
+  ok(/oat milk/.test(await p.locator('.active-turn').innerText()) && (await saved()).rehearsal.at==='here','their reply acknowledges the customization and asks a new question');
+  ok(!(await saved()).evidence.juseyo.say,'selecting a phrase earns no speech credit');
+});
+
+test('walkthrough · copied pronunciation, physical keys, alternate answers and quiet recovery', async ({p,url,ok,saved}) => {
+  await p.setViewportSize({width:1366,height:768});
+  await p.goto(url); await p.click('text=Start learning Korean'); await startTyping(p);
+  const field=p.locator('.hangul-field input');
+  await p.evaluate(() => document.fonts.ready);
+  for (const sel of ['.retry-mic','.type-row .btn','.board .next']) {
+    const b=await p.locator(sel).boundingBox();
+    ok(b && b.y+b.height<=768,sel+' is in view');
+  }
+  for (const [key,letter] of [['d','ㅇ'],['k','ㅏ'],['s','ㄴ']]) {
+    ok((await p.locator('.board .next b').innerText())===letter, 'next key is '+letter);
+    await field.press(key);
+  }
+  ok(await field.inputValue()==='안','the first three keys compose the intended syllable');
+  await field.press('Backspace'); ok(await field.inputValue()==='아','backspace undoes a single letter');
+  await field.fill(''); await field.pressSequentially('an-nyeong-ha-se-yo');
+  await p.getByRole('button',{name:'Use Hangul',exact:true}).click();
+  ok(/^안녕하세요/.test(await field.inputValue()) && !(await saved()).evidence.hello,'the learner sees the conversion before submitting');
+  await p.click('text=Send reply'); await p.waitForSelector('.lesson-line');
+  const row = (await saved()).evidence.hello;
+  ok(row.type.helped===1 && !row.type.solo && !row.say,'the conversion counts only as supported writing');
+});
+
+test('walkthrough · a saved review survives reload, next and another visit without restarting', async ({p,url,ok,seed,saved}) => {
+  const errors:string[]=[];
+  p.on('pageerror',(e:Error)=>errors.push(e.message));
+  const review={item:'hello',cue:'hello.m1',focus:'type',skill:'type',touched:Date.now(),support:'example'};
+  await seed(reader({review,introductions:{hello:1,nice:1}})); await p.goto(url+'#/practice'); await p.reload();
+  await p.waitForSelector('.demonstration');
+  const line = await p.locator('.demonstration .ko-line > .ko').innerText();
+  await p.fill('.hangul-field input',line); await p.keyboard.press('Enter');
+  await p.waitForSelector('.after .btn');
+  ok(!(await saved()).review && (await saved()).rounds[0].recent[0].item==='hello','answered state survives clearing the bookmark');
+  await p.click('.after .btn'); await p.waitForSelector('.step.reply');
+  ok((await saved()).review.item==='nice','the next phrase is a different ability');
+  await p.click('text=Something else'); await p.waitForSelector('.now.empty');
+  await p.reload(); await p.waitForSelector('.now.empty');
+  ok(/end of this round/.test(await p.locator('.now.empty').innerText()) && !errors.length,'no inferred mastery or restart on reload');
+  await p.click('text=Start another round'); await p.waitForSelector('.step.reply');
+  ok(!!(await saved()).review,'an explicit new round works');
+});
+
+test('walkthrough · the closing reply stays on screen and survives refresh', async ({p,url,seed,ok}) => {
+  const s=SCENES.find(s=>s.id==='is-there')!;
+  const place={ at:s.steps.length, log:[{step:1,how:'tap',ko:'와이파이 있어요?'}], touched:Date.now(),
+    turn:{cue:'is-there.3',when:'closing',channel:'situation'} };
+  await seed(reader({current:s.id,scenes:{[s.id]:place}}));
+  await p.goto(url+'#/scene/'+s.id);
+  await startTyping(p); await p.fill('.hangul-field input','화장실이 어디예요?'); await p.keyboard.press('Enter');
+  await p.waitForSelector('.finish');
+  for (const stage of ['immediately','reopened']) {
+    if (stage==='reopened') await p.reload();
+    ok((await p.locator('.finish .takeaway .ko-line > .ko').innerText())==='화장실이 어디예요?' && /Your last reply/.test(await p.locator('.recap-label').innerText()),stage+' the museum question is the learner’s actual line');
+  }
+});
+
+test('walkthrough · an all-skipped course leads to a concrete supported reply', async ({p,url,ok,seed,saved}) => {
+  const scenes=Object.fromEntries(SCENES.map(s=>[s.id,{at:s.steps.length,touched:1,finished:1,log:[]}]));
+  await seed(reader({scenes})); await p.goto(url+'#/scene/'+SCENES.at(-1)!.id);
+  await p.waitForSelector('.finish');
+  ok(/Hear it and say it/.test(await p.locator('.finish').innerText()),'finishing the course alone does not prompt a live encounter');
+  await p.click('.finish a[href="#/"]');
+  await p.click('.lead-card .next-use .btn');
+  await p.waitForSelector('.practice .demonstration');
+  ok(await p.locator('.mic').isVisible() && !Object.keys((await saved()).evidence).length,'it opens an actual mic-first example without erasing history or granting evidence');
+});
+
+test('walkthrough · unknown details stay local until the learner chooses a live reply', async ({p,url,ok,seed,saved}) => {
+  const calls:any[]=[];
+  p.on('request',(r:any)=>{if(r.url().endsWith('/api/converse')) calls.push(r.postDataJSON());});
+  await seed(reader({phrases:[{ko:'제 비밀이에요.',en:'A private phrase',source:'own',id:'local',at:1}]}));
+  await p.goto(url+'#/talk/cafe');
+  await startTyping(p);
+  const first=await p.locator('.active-turn .theirs .ko-line > .ko').innerText();
+  const full='아이스 라떼 한 잔 주세요. 친구가 곧 올 거예요.';
+  await p.fill('.hangul-field input',full); await p.keyboard.press('Enter');
+  await p.waitForSelector('.unmatched');
+  ok(/아이스 라떼/.test(await p.locator('.unmatched').innerText()) && !calls.length && !(await saved()).evidence.juseyo,'the known part is offered without acting or scoring');
+  await p.click('text=Continue with AI using');
+  await p.waitForFunction(()=>document.querySelector('.active-turn .theirs') && !document.querySelector('.wait'));
+  ok(calls.length===1 && calls[0].turns.length===2 && calls[0].turns[0].ko===first && calls[0].turns[1].ko===full && !JSON.stringify(calls).includes('비밀'),'only this question and reply go into the live handoff');
+  await p.click('text=Back to guided conversation');
+  ok((await p.locator('.active-turn .theirs .ko-line > .ko').innerText())===first,'the guided bookmark survives the detour');
+}, {url:canned.url});
+
 test('a whole café conversation with no model, including getting lost', async ({ p, url, ok, seed, saved }) => {
   await seed(reader({ scenes: { hello: { at: 19, log: [], finished: 1, touched: 1 } }, evidence: { juseyo: { say: solo(4, 0) } } }));
   await p.goto(`${url}#/talk/cafe`); await p.waitForSelector('.theirs');
@@ -412,7 +527,8 @@ test('a whole café conversation with no model, including getting lost', async (
   await send('다시 한번 말씀해 주세요');
   ok((await p.locator('.active-turn .theirs .ko').innerText()) === first, 'they repeat themselves when asked');
   await send('고양이가 하늘을 날아요');
-  ok(/뭐라고|못 들었/.test(await p.locator('.active-turn .theirs .ko').innerText()), 'and say so when they can’t follow');
+  ok((await p.locator('.active-turn .theirs .ko').innerText()) === first
+    && /guided conversation/.test(await p.locator('.unmatched').innerText()), 'keep the question visible and own a missing response instead of blaming the learner’s hearing');
   await send('아이스 라떼 하나 주세요');
   for (let i = 0; i < 14 && !(await p.locator('.finish').count()); i++) {
     if (await p.getByText('Show me a way', { exact: true }).isVisible()) await p.click('text=Show me a way');

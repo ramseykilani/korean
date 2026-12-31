@@ -30,10 +30,25 @@ Those behaviors made the app sound confident about things it had never observed.
 - [Review](../src/core/review.ts) checks the specific form the learner has seen. [Practice clues](../src/course/en-ko/practice-guides.ts) explain one part of each new example. The [alphabet](../src/ui/pages/letters.tsx) introduces small sound groups and demonstrates both sides of a comparison before asking for a distinction.
 - [Evidence](../src/core/evidence.ts) separates listening, reading, speaking and writing. A course-checked reply to an unaided written message can tell us about reading even if the learner replies aloud. A completed recording is needed for the corresponding listening inference. Self-comparison can inform speaking practice. It cannot verify pronunciation or prove comprehension. [Reading support](../src/core/support.ts) fades locally and returns after difficulty.
 - [Conversation](../src/core/talk.ts) uses the actual question selected, even after a pause. Both the example and the checker use the same branches. A polite ending alone gives no reason to assume the reply fits. [Korean reply patterns](../src/course/en-ko/responses.ts) still accept short contextual answers. The checker can miss a valid alternative, so a route to compare and retry remains important.
-- [Personal examples](../src/course/en-ko/personal.ts) use explicitly saved phrases the course can reconstruct about interests, origin or work. These are examples. They never set a permanent fact about the learner. Opening a live chat does not send the saved phrase list. **Use Korean outside the app → My usual AI chats** gives the learner an editable note to copy.
+- [Personal examples](../src/course/en-ko/personal.ts) use phrases the learner chose to save. Reusing a line never sets a permanent fact about the learner. A guided conversation can open on the particular turn where those words fit. Starting a live chat keeps the saved list private. **Use Korean outside the app → My usual AI chats** gives the learner an editable note to copy.
 - [Outside suggestions](../src/course/en-ko/bridges.ts) connect a demonstrated action with a small real encounter. [Broader suggestions](../src/core/select.ts) require listening and production and distinguish typed from spoken replies. Viewing suggestions draw from nine curated options and rank by topic and evidence. The follow-up is about the subject of the recommendation. The app has no access to what anyone actually watched.
 
 Timing and thresholds are product choices to test. Six hours can make a return exchange eligible. Three different items with sufficient written evidence can start fading pronunciation help. Neither number is a target for the learner. There are no penalties for stopping or staying away.
+
+## Follow the meaning across screens
+
+Start a test with a sentence you want someone else to hear. Write down which detail makes it yours. Try the ordinary example, then put the detail back. A person ordering decaf needs the difference to survive even if either order would have counted as an acceptable request.
+
+| Moment | Check |
+| --- | --- |
+| Finding the words | Can I stay on the current turn and change what I say? [Local composition](../src/course/en-ko/details.ts) can combine familiar parts. If part of the idea is missing, keep the original available. Show where AI is involved. |
+| Saying it | Keep speaking as the main action. In a quiet place I can use the keyboard. Only guide me through keys for an example I already see. Let me check the Hangul before sending it. |
+| Hearing an answer | [The next question](../src/course/en-ko/follow.ts) should make sense in light of what I just said. Try adding a detail that answers two questions at once. If only part fits, give me control of what goes forward. Never discard a correction. |
+| Looking back | Show my actual reply, a transcript with its uncertainty, or a clearly identified example. Keep my work separate from what I copied, revealed or skipped. |
+| Returning | Pause before and after sending. Refresh, change focus and come back. A [review round](../src/core/review.ts) remembers what it already offered. That list affects variety only. It carries no evidence of proficiency. |
+| Leaving | [A next suggestion](../src/course/en-ko/next-use.ts) should reflect what I managed with and without help. Finishing the material can mean I am ready to try speaking for the first time. Stopping now is always fine. |
+
+The same checks apply when writing a new lesson or adding another language. Run `npm run e2e -- walkthrough` after building. The [expression tests](../tests/expression.test.ts) follow several English ideas through Korean, a matching prompt, an answer and a saved place. Try a sentence missing from those tests too. A useful failure is a reply that the software accepted while losing the very thing the learner cared about.
 
 ## How to check the next change
 

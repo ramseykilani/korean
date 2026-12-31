@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { learner, setDraft } from './state.ts';
 import { HangulField } from './input.tsx';
+import { copiedSound } from '../lang/ko/ime.ts';
 import { Icon } from './parts.tsx';
 import { Mic, willRecognize } from './mic.ts';
 import { play, playUrl, setCapture, stop, usePlaying } from './audio.ts';
@@ -20,6 +21,8 @@ interface Props {
   onVoice: (url: string | null) => void;
   onFirst?: () => void;
   onInterrupt?: () => void;
+  model?: string;
+  onPaste?: () => void;
   autoFocus?: boolean;
   only?: How;
   resumeTyping?: boolean;
@@ -31,7 +34,7 @@ interface Props {
   children?: ComponentChildren;
 }
 
-export function Answer({ id, busy, onSend, onVoice, onFirst, onInterrupt, autoFocus, only, resumeTyping, transient, onPass, onPieces, examples, afterActions, children }: Props) {
+export function Answer({ id, busy, onSend, onVoice, onFirst, onInterrupt, autoFocus, only, resumeTyping, transient, onPass, onPieces, examples, afterActions, children, model, onPaste }: Props) {
   const [text, setText] = useState(() => transient ? '' : learner().drafts[id] ?? '');
   // Being able to read Hangul tells us nothing about wanting to type.
   const [mode, setMode] = useState<Mode>(() => only === 'say' ? 'speak' : only === 'type' || text || resumeTyping ? 'type' : thisVisit);
@@ -49,7 +52,15 @@ export function Answer({ id, busy, onSend, onVoice, onFirst, onInterrupt, autoFo
   }, [rec]);
   useEffect(() => { if (rec !== 'on') return; let raf = 0; const t = () => { meter.current?.style.setProperty('--level', String(mic.current?.level ?? 0)); raf = requestAnimationFrame(t); }; t(); return () => cancelAnimationFrame(raf); }, [rec]);
 
-  const send = () => { const t = text.trim(); if (!t || busy || mic.current) return; if (!transient) setDraft(id, ''); onSend(t, 'type'); };
+  const sound = copiedSound(model,text);
+  const edit = (v:string) => { setText(v); if (!transient) setDraft(id,v); };
+  const send = () => {
+    const t = text.trim();
+    if (!t || busy || mic.current) return;
+    if (sound && model) { onPaste?.(); edit(model); return; }
+    if (!transient) setDraft(id, '');
+    onSend(t,'type');
+  };
   const failed = (why: 'denied' | 'nomic' | 'silent') => { release(); onInterrupt?.(); setRec('idle'); setTrouble(why); if (mode === 'speak' && why !== 'silent') choose('quiet'); };
   const end = async (m: Mic) => {
     if (mic.current !== m || !m.onQuiet) return;
@@ -80,13 +91,13 @@ export function Answer({ id, busy, onSend, onVoice, onFirst, onInterrupt, autoFo
       {trouble && <p class="trouble" role="status">{trouble === 'denied' ? 'The microphone is blocked for this page.' : trouble === 'nomic' ? 'No microphone is available.' : 'Nothing came through. Try again when you’re ready.'}</p>}
       {typing && rec === 'idle' && (
         <div class="type-row">
-          <HangulField id={`a-${id}`} label="Your answer in Korean" value={text} onChange={(v) => { setText(v); if (!transient) setDraft(id, v); }} onEnter={send} onFirst={onFirst} autoFocus={autoFocus || !trouble} />
-          <button type="button" class="btn" disabled={!text.trim() || busy} onClick={send}>Send reply</button>
+          <HangulField id={`a-${id}`} label="Your answer in Korean" value={text} model={model} sound={sound} onPaste={onPaste} onChange={edit} onEnter={send} onFirst={onFirst} autoFocus={autoFocus || !trouble} />
+          <button type="button" class="btn" disabled={!text.trim() || busy} onClick={send}>{sound ? 'Use Hangul' : 'Send reply'}</button>
         </div>
       )}
       <div class="ways answer-actions" role="group" aria-label="Your reply">
         {mode === 'quiet' && rec === 'idle' && canType && <button type="button" autoFocus class="btn type-instead" onClick={() => choose('type')}><Icon name="keys" />Type instead</button>}
-        {quiet && rec === 'idle' && onPass && <button type="button" class="link skip-reply" onClick={onPass}>{only === 'type' ? 'Skip writing' : 'Skip speaking'}</button>}
+        {quiet && rec === 'idle' && onPass && <button type="button" class="link skip-reply" onClick={onPass}>{typing ? 'Skip writing' : 'Skip speaking'}</button>}
         {only !== 'type' && (rec === 'on'
           ? <button type="button" class="mic on" autoFocus onClick={() => mic.current?.onQuiet?.()}><span class="meter" ref={meter} /><Icon name="stop" fill />Done speaking</button>
           : <button type="button" class={quiet && canType && rec === 'idle' ? 'link retry-mic' : 'mic'} disabled={rec !== 'idle' || busy} onClick={begin}><Icon name="mic" />{rec === 'starting' ? 'Starting mic…' : rec === 'working' ? 'Listening back…' : trouble ? 'Try mic again' : 'Speak with mic'}</button>)}

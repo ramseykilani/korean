@@ -4,7 +4,7 @@ import { ITEMS, sceneById } from '../../course/en-ko/index.ts';
 import { mediaById } from '../../course/en-ko/media.ts';
 import { afterOuting } from '../../course/en-ko/bridges.ts';
 import { pickOutsideTask, pickTask, type Focus, type Task } from '../../core/select.ts';
-import { bookmark, metForm, resumeReview } from '../../core/review.ts';
+import { bookmark, metForm, rememberRound, resumeReview, reviewRound } from '../../core/review.ts';
 import { DAY, declare } from '../../core/evidence.ts';
 import { change, learner, useLearner } from '../state.ts';
 import { stop, useCapture } from '../audio.ts';
@@ -19,9 +19,13 @@ type Recent = { item: string; cue: string; skill: Skill }[];
 
 export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: string } }) {
   const l = useLearner(), [saved] = useState(() => resumeReview(l, ITEMS, from));
-  const [focus, setFocus] = useState<Focus>(saved ? l.review!.focus : 'mix'), [n, setN] = useState(0), [extra, setExtra] = useState(false), [done, setDone] = useState(false);
+  // Read the resume bookmark exactly once. Completing a reply clears it
+  // before this screen has finished showing the learner what they said.
+  const [focus, setFocus] = useState<Focus>(() => (saved && l.review?.focus) || reviewRound(l,from)?.focus || 'mix');
+  const [n, setN] = useState(0), [extra, setExtra] = useState(false), [done, setDone] = useState(false);
   const recording = useCapture();
-  const recent = useRef<Recent>([]);
+  const [recent, setRecent] = useState<Recent>(() => reviewRound(l,from,focus)?.recent ?? []);
+  const round = useRef(recent);
   const topics = l.today && Date.now() - l.today.at < DAY ? [l.today.topic] : l.interests;
   const source = useMemo(() => {
     if (!from) return null;
@@ -36,19 +40,28 @@ export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: str
     return { title: `Around “${s.title}”`, relatedScenes: [s.id], relatedTopics: s.topics };
   }, [from?.kind, from?.id]);
   const task = useMemo(
-    () => n === 0 && saved ? saved : (n === 0 && source && from && focus === 'mix' ? afterOuting(learner(), from) : undefined) ?? (source
-      ? pickOutsideTask(learner(), source.relatedScenes, source.relatedTopics, ITEMS, { focus, recent: recent.current, extra, prefer: 'say' })
-      : pickTask(learner(), ITEMS, { focus, recent: recent.current, topics, extra, prefer: 'say' })),
+    () => n === 0 && saved ? saved : (n === 0 && !recent.length && !extra && source && from && focus === 'mix' ? afterOuting(learner(), from) : undefined) ?? (source
+      ? pickOutsideTask(learner(), source.relatedScenes, source.relatedTopics, ITEMS, { focus, recent, extra, prefer: 'say' })
+      : pickTask(learner(), ITEMS, { focus, recent, topics, extra, prefer: 'say' })),
     [focus, n, extra, source?.title],
   );
   useEffect(() => () => { stop(); closeMargin(); }, []);
   useEffect(() => {
-    if (task) change(x => ({ ...x, review: { ...bookmark(task, focus, from), ...(task === saved && x.review?.support ? {support:x.review.support} : {}) } }));
+    if (task) change(x => ({ ...x, review: { ...bookmark(task, focus, from), ...(task === saved && x.review ? {support:x.review.support, intent:x.review.intent} : {}) } }));
     else if (learner().review) change(x => ({ ...x, review: undefined }));
     window.scrollTo(0, 0);
   }, [task]);
   const hasMaterial = !!(Object.keys(l.evidence).length || Object.keys(l.introductions ?? {}).length || l.phrases.length);
-  const on = () => { stop(); if (task) recent.current.unshift({ item: task.kind === 'mine' ? `mine:${task.phrase.id}` : task.item.id, cue: task.kind === 'mine' ? 'mine' : task.cue.id, skill: task.skill }); setDone(false); setN(n + 1); closeMargin(); };
+  const mark = () => {
+    if (!task) return;
+    const { item, cue, skill } = bookmark(task,focus);
+    round.current = [{item,cue,skill}, ...recent.filter(x => x.item !== item)];
+    change(x => rememberRound(x,{ focus, from, recent:round.current, touched:Date.now() }));
+  };
+  const on = () => {
+    stop(); if (!done) mark();
+    setRecent(round.current); setDone(false); setN(n + 1); closeMargin();
+  };
   const known = () => { if (task && task.kind !== 'mine') change((x) => declare(x, task.item.id, [task.skill], 'know')); on(); };
   return (
     <main class="page practice">
@@ -59,7 +72,10 @@ export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: str
         <details class="review-options">
           <summary>{focus === 'mix' ? 'Focus on one skill' : FOCUS.find(([f]) => focus === f)?.[1]}</summary>
           <div class="chips" role="group" aria-label="Practice by">{FOCUS.map(([f, label]) => <button key={f} class="chip" aria-pressed={focus === f} onClick={e => {
-            if (f !== focus) { stop(); closeMargin(); setFocus(f); setN(n + 1); setDone(false); }
+            if (f !== focus) {
+              stop(); closeMargin(); setFocus(f); setN(n + 1); setDone(false); setExtra(false);
+              round.current = reviewRound(l,from,f)?.recent ?? []; setRecent(round.current);
+            }
             e.currentTarget.closest('details')!.open = false;
           }}>{label}</button>)}</div>
         </details>
@@ -69,8 +85,8 @@ export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: str
           <div class="now" key={`${n}${focus}${source?.title ?? ''}`}>
             <p class="reason">{task.why}</p>
             <TaskView task={task} resumed={task === saved} outside={!!source && n === 0 && focus === 'mix'} onDone={() => {
-              change(x => ({ ...x, review: undefined }));
-              if (task.kind === 'get') on(); else setDone(true);
+              if (task.kind === 'get') on();
+              else { mark(); setDone(true); }
             }} />
             {!recording && <div class="ways after">
               {done ? <button class="btn" autoFocus onClick={on}>Next phrase</button> : <button class="link" onClick={on}>Something else</button>}
@@ -80,9 +96,12 @@ export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: str
           </div>
         ) : (
           <div class="now empty">
-            <h2>{source ? 'Nothing fresh left around that one.' : hasMaterial ? 'Nothing here needs going over.' : 'Nothing to go over yet.'}</h2>
-            <p>{source ? 'You’ve covered what we have on this ground for now.' : hasMaterial ? 'What you’ve met is still fresh. New ground, or a walk, would do more.' : 'Try a lesson first. You’ll see its phrases here in new situations.'}</p>
-            <div class="ways"><a class="btn" href="#/">Back</a>{(source || hasMaterial) && !extra && <button class="link" onClick={() => setExtra(true)}>Go over things anyway</button>}</div>
+            <h2>{recent.length ? 'That’s a good place to stop.' : source ? 'No more prompts for this topic.' : hasMaterial ? 'Nothing here needs going over.' : 'Nothing to go over yet.'}</h2>
+            <p>{recent.length ? 'You’ve reached the end of this round. You can leave it here.' : source || hasMaterial ? 'There’s nothing lined up for this review right now.' : 'Try a lesson first. You’ll see its phrases here in new situations.'}</p>
+            <div class="ways"><a class="btn" href="#/">Back home</a>{(source || hasMaterial) && (!extra || recent.length > 0) && <button class="link" onClick={() => {
+              round.current = []; setRecent([]); setN(n + 1); setExtra(true);
+              change(x => rememberRound(x,{focus,from,recent:[],touched:Date.now()}));
+            }}>{recent.length ? 'Start another round' : 'Go over things anyway'}</button>}</div>
           </div>
         )}
       </div>

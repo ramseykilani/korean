@@ -41,7 +41,7 @@ export function pickTask(l: Learner, items: Item[], o: PickOptions = {}): Task |
   const tryReading = Object.keys(l.introductions ?? {}).length >= 3;
   for (const item of inPlay(l, items)) {
     const back = recent.findIndex((r) => r.item === item.id);
-    if (back >= 0 && (!o.extra || back < 3)) continue;
+    if (back >= 0) continue;
     for (const skill of skillsOf(item)) {
       if (focus !== 'mix' && skill !== focus) continue;
       const familiar = l.introductions?.[item.id] != null;
@@ -218,7 +218,7 @@ export function pickOutsideTask(
 
   for (const item of pool) {
     const back = recent.findIndex((r) => r.item === item.id);
-    if (back >= 0 && (!o.extra || back < 3)) continue;
+    if (back >= 0) continue;
     const direct = sceneSet.has(item.scene);
     const seenCues = new Set(Object.values(l.evidence[item.id] ?? {}).flatMap((e) => e!.cues));
     for (const skill of skillsOf(item)) {

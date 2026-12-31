@@ -13,7 +13,8 @@ describe('bringing an idea, with no model', () => {
   ])('%s → %s', (en, ko) => expect(fromIdea(en)?.ko).toBe(ko));
   it('keeps the writer’s capitals', () => expect(fromIdea('i’m from Canada')?.en).toBe('I’m from Canada.'));
   it('says what’s missing instead of guessing', () => {
-    expect(fromIdea('Do you have oat milk?')).toMatchObject({ missing: 'oat milk' });
+    expect(fromIdea('Do you have spelt milk?')).toMatchObject({ missing: 'spelt milk' });
+    expect(fromIdea('Do you have oat milk?')?.ko).toBe('혹시 오트 밀크 있어요?');
     expect(fromIdea('I want to disagree politely')).toBeNull();
     expect(fromIdea('Colourless green ideas sleep furiously')).toBeNull();
     expect(fromIdea('I like cooking with garlic because it reminds me of home')).toBeNull();

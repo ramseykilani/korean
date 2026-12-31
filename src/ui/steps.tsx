@@ -10,6 +10,7 @@ import { showReply } from '../core/support.ts';
 import { encounter, noteDown, setPrefs, useLearner, useStatus } from './state.ts';
 import { playKey, stop, useCapture, usePlaying } from './audio.ts';
 import { checkAnswer } from './live.ts';
+import { MyWords, type PersonalLine } from './my-words.tsx';
 import { Answer, PlayBack, type How } from './answer.tsx';
 import { Ko, mixed, Play } from './parts.tsx';
 import { Ask, Mixed, useMarginOpen } from './margin.tsx';
@@ -58,11 +59,16 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
   const l = useLearner(), st = useStatus(), recording = useCapture();
   const [name, setName] = useState(l.prefs.name || sample?.ko || '');
   const [display, setDisplay] = useState(l.prefs.name ? l.prefs.displayName : sample?.en);
-  const saved = useMemo(() => !echo ? personalExample(l.phrases, guideId) : undefined, [l.phrases, guideId, echo]);
+  const [personal, setPersonal] = useState<PersonalLine>();
+  const [saved] = useState(() => {
+    const candidate = !echo && personalExample(l.phrases, guideId,l.prefs.name);
+    return candidate && judge(candidate.ko,raw).verdict === 'fine' ? candidate : undefined;
+  });
+  const selected = personal ?? saved;
   const expect = useMemo(() => {
     const course = withName(raw, name || undefined, display);
-    return saved ? { ...course, models: examples(course.models, saved), pieces: undefined } : course;
-  }, [raw, name, display, saved]);
+    return selected ? { ...course, models: examples(course.models, selected), pieces: undefined } : course;
+  }, [raw, name, display, selected]);
   const [shown, setShown] = useState(() => !!echo || !!rehearsal || !!exampleSeen || ((demonstrate ?? showReply(l, item, only, repeat)) && !l.drafts[id])), [help, setHelp] = useState<Help>(shown || l.drafts[id] ? 'text' : consulted ? 'hint' : 'none'), [pieces, setPieces] = useState<string[] | null>(null);
   const [phase, setPhase] = useState<Phase>({ at: 'open' });
   const [returnToTyping, setReturnToTyping] = useState(false);
@@ -97,10 +103,13 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
   const miss = (how: How) => { if (!missed.current) { missed.current = true; if (item) noteDown({ item, skill: how, cue: id, ok: false, help, open: true }); } };
   const send = async (text: string, how: How) => {
     setReturnToTyping(how === 'type');
-    let j = judge(text, expect, { spoken: how === 'say' });
+    // A translation can be useful even when the authored answers don't
+    // cover it. Never let the translation validate its own relevance.
+    const check = personal ? withName(raw,name || undefined,display) : expect;
+    let j = judge(text, check, { spoken: how === 'say' });
     if (j.verdict === 'unsure' && hasHangul(text) && st.llm) {
       setPhase({ at: 'checking', text });
-      j = (await checkAnswer(ask, after?.ko ?? '', (saved ? raw : expect).models.map((m) => m.ko), text, how === 'say')) ?? j;
+      j = (await checkAnswer(ask, after?.ko ?? '', raw.models.map((m) => m.ko), text, how === 'say')) ?? j;
     }
     if (!mounted.current) return;
     if (j.verdict === 'fine') {
@@ -137,14 +146,21 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
       {phase.at !== 'heard' && <p class="asked"><Mixed text={ask} /></p>}
       {phase.at === 'open' && (
         <>
-          {shown && !echo && <Demonstration line={expect.models[0]} item={item} guideId={guideId} saved={!!saved}
-            name={raw.slot ? name : undefined} display={display} />}
+          {shown && !echo && <Demonstration line={expect.models[0]} item={item} guideId={guideId} saved={!!saved && !personal} own={!!personal}
+            name={raw.slot && !selected ? name : undefined} display={display} />}
           {!shown && repeat && !onStart && <p class="hint recall">Try the reply from earlier. You can always hear it again.</p>}
           {pieces
             ? <Pieces id={id} list={pieces} onSend={(t) => { first(); void send(t, 'type'); }} onBack={() => setPieces(null)} />
             : (
               <Answer id={id} onSend={send} onVoice={(url) => setPhase({ at: 'voice', url })} onFirst={first} autoFocus={focus && !shown}
                 onInterrupt={interrupt}
+                model={shown ? expect.models[0]?.ko : undefined} onPaste={helped}
+                afterActions={() => !echo && !item?.startsWith('mine:') && <MyWords context={ask} line={personal}
+                  fits={ko => {
+                    const v = judge(ko, raw).verdict;
+                    return v === 'fine' || (!!st.llm && v === 'unsure');
+                  }} onHelp={helped}
+                  choose={p => { setPersonal(p); show(); }} />}
                 only={rehearsal || only === 'type' ? only : undefined} resumeTyping={returnToTyping}
                 onPass={!rehearsal && (onSkip || shown) ? pass : undefined}
                 onPieces={!shown && !raw.slot ? () => { if (help === 'none') { setHelp('hint'); onHelp?.('hint'); } setPieces(mixed([...(expect.pieces ?? expect.models[0].ko.replace(/[.?!,]/g, '').split(' '))], id)); } : undefined}>
@@ -204,7 +220,7 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
         <div class="verdict">
           <p>Compare your recording with the example. There’s no automatic feedback on this take.</p>
           <Ko line={expect.models[0]} item={item} />
-          <div class="side">{phase.url && <PlayBack url={phase.url} then={saved || raw.slot || item?.startsWith('mine:') ? undefined : expect.models[0].ko} />}<Play text={expect.models[0].ko} who="you" label="Example" /></div>
+          <div class="side">{phase.url && <PlayBack url={phase.url} then={selected || raw.slot || item?.startsWith('mine:') ? undefined : expect.models[0].ko} />}<Play text={expect.models[0].ko} who="you" label="Example" /></div>
           <div class="ways">
             <button type="button" class="btn" onClick={() => settle(expect.models[0].ko, 'say', { verdict: 'fine', by: 'self' })}>Close enough</button>
             <button type="button" class="link" onClick={() => { show(); reopen(); }}>Once more</button>
@@ -229,12 +245,12 @@ function Verdict({ line, j, heard, children }: { line: Line; j: Judgement; heard
   );
 }
 
-function Demonstration({ line, item, guideId, name, display, saved }: { line: Line; item?: string; guideId: string; name?: string; display?: string; saved?: boolean }) {
+function Demonstration({ line, item, guideId, name, display, saved, own }: { line: Line; item?: string; guideId: string; name?: string; display?: string; saved?: boolean; own?: boolean }) {
   const guide = responseHints[guideId];
   const [missing, setMissing] = useState(false);
   // Play an authored example as part of teaching it. A personal sentence
   // (including a name) only goes to a speech service if the learner asks.
-  const personal = saved || name || item?.startsWith('mine:');
+  const personal = own || saved || name || item?.startsWith('mine:');
   const sample = name && lastCoda(name) ? ['저는 벤이에요.', 'Ben'] : ['저는 마야예요.', 'Maya'];
   return <div class="demonstration models">
     {personal ? <div class="spoken-line">
@@ -244,7 +260,7 @@ function Demonstration({ line, item, guideId, name, display, saved }: { line: Li
       {missing && name && <div class="sample-audio" role="status"><p>There’s no recording for your name. Hear the same introduction with {sample[1]}.</p>
         <Play text={sample[0]} who="you" label={sample[0]} /></div>}
     </div> : <ListenLine line={line} item={item} focus={guide?.[0]} />}
-    {saved ? <p class="reply-guide">You saved this phrase.</p> : name ? <NameBridge name={name} display={display} /> : guide &&
+    {own ? <p class="reply-guide">Try saying your version.</p> : saved ? <p class="reply-guide">You saved this phrase.</p> : name ? <NameBridge name={name} display={display} /> : guide &&
       <p class="reply-guide"><b lang="ko">{guide[0]}</b> <Mixed text={guide[1]} sounds /></p>}
   </div>;
 }
