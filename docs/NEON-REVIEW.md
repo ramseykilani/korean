@@ -82,9 +82,10 @@ Typecheck, content, 205 unit tests and build passed as committed. One of 17 brow
 | **Live site:** signed-out live routes | `401`, and nothing reaches the model |
 | **Live site:** 17 account-free browser scenarios, including backup and restore, offline judging and every scene | Pass |
 | **Live site:** a recorded voice, start to finish | Pass, in Chromium |
-| **Live site:** no-key fallback | Pass. This is how it's running now |
-| **Live site:** Google sign-in, two real accounts, sync through real KV | **Not yet.** Needs the owner's Google client |
-| **Live site:** `glm-5.3-flash` replies | **Not yet.** Needs the owner's key in the project. The endpoint was reached from the function and refused a dummy key cleanly |
+| **Live site:** no-key fallback | Pass. Checked before the key was added |
+| **Live site:** Google sign-in and saving | Pass with the owner's account. The record in KV is filed by account number and holds no address |
+| **Live site:** two real accounts kept apart | **Not yet.** Only one person has signed in. Pass on Cloudflare's runtime with local KV |
+| **Live site:** `glm-5.3-flash` replies | **Partly.** One call answered and was counted against the month: 113 tokens in, 68 out. Its size matches a question about a line. No live conversation, answer check or phrase is on record yet, and no one has judged the Korean |
 
 ### Moving to a path on the owner's site
 
@@ -99,6 +100,6 @@ The app can now live at any path. A small router Worker maps the path to the Pag
 
 ### Remaining
 
-1. Add the Google client, guest list and model key, and deploy again.
-2. Sign in with two real accounts. Check isolation, sync, backup and restore, and erase.
-3. Try live conversation, checking and phrases. Confirm the monthly figure moves under You.
+1. A live conversation under Talk, an answer check and a phrase. Confirm each adds to the month's total.
+2. A second person signs in. Confirm two separate records.
+3. Isoquant's docs don't say whether cached input is included in the token counts it returns. Compare the app's monthly figure with Isoquant's own billing after some real use.
