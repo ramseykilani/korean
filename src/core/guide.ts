@@ -76,5 +76,5 @@ export function openingTurn(l: Learner, destination: Scene, exchanges: Exchange[
 export function understood(x: Exchange, turn: ReturnTurn, reply: Observation | undefined, independent: boolean): Observation | undefined {
   if (!x.prompt || turn.channel === 'situation' || !independent || !reply?.ok || reply.help !== 'none' ||
     reply.by !== 'course' || reply.verdict !== 'fine' || reply.item !== x.reply.item) return;
-  return { item: x.prompt.item, cue: x.prompt.id, skill: turn.channel, ok: true, help: 'none', open: false };
+  return { item: x.prompt.item, cue: x.prompt.id, skill: turn.channel, ok: true, help: 'none', open: false, applied:true };
 }

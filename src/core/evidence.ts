@@ -24,6 +24,7 @@ export function observe(prev: Evidence | undefined, o: Observation, now: number)
     e.hold = Math.max(MIN, Math.min(e.hold * 0.35, 2));
   } else if (o.help === 'none' || o.help === 'replay') {
     e.solo++; e.last = 'solo';
+    if (o.applied && o.help === 'none') e.appliedAt = now;
     if (!o.open) e.recognized = [o.cue, ...(e.recognized ?? []).filter((id) => id !== o.cue)].slice(0, 4);
     let grow = GROW[kind];
     if (o.help === 'replay') grow = 1 + (grow - 1) * 0.75;
@@ -44,6 +45,7 @@ export function observe(prev: Evidence | undefined, o: Observation, now: number)
     e.hold = Math.max(hold, Math.min(e.hold * 0.8, Math.max(hold, 6)));
   }
   e.at = now;
+  if (o.by) e.lastBy = o.by; else delete e.lastBy;
   e.cues = [o.cue, ...e.cues.filter((c) => c !== o.cue)].slice(0, 6);
   // New evidence can overtake "I know this", but only a miss does so.
   if (!o.ok && e.said === 'know') delete e.said;

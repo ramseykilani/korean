@@ -5,7 +5,7 @@ import { learner, setDraft } from './state.ts';
 import { HangulField } from './input.tsx';
 import { Icon } from './parts.tsx';
 import { Mic, willRecognize } from './mic.ts';
-import { playUrl, setCapture, stop, usePlaying } from './audio.ts';
+import { play, playUrl, setCapture, stop, usePlaying } from './audio.ts';
 
 export type How = 'type' | 'say';
 type Mode = 'speak' | 'quiet' | 'type';
@@ -100,13 +100,22 @@ export function Answer({ id, busy, onSend, onVoice, onFirst, onInterrupt, autoFo
         </>}
       </div>
       {rec === 'idle' && !busy && afterActions?.(quiet)}
-      {only !== 'type' && !quiet && !willRecognize() && rec === 'idle' && <p class="hint">You’ll hear your recording alongside the example.</p>}
+      {only !== 'type' && !quiet && !willRecognize() && rec === 'idle' && <p class="hint">You can listen back to your recording.</p>}
     </div>
   );
 }
 
-export function PlayBack({ url }: { url: string }) {
+export function PlayBack({ url, then }: { url: string; then?: string }) {
   const on = usePlaying(url);
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
-  return <button type="button" class={`play with-label ${on ? 'on' : ''}`} onClick={() => (on ? stop() : playUrl(url, url))}><Icon name={on ? 'stop' : 'play'} fill /><span>You</span></button>;
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; URL.revokeObjectURL(url); };
+  }, [url]);
+  const listen = async () => {
+    if (on) { stop(); return; }
+    const heard = await playUrl(url,url);
+    if (then && heard === 'ended' && alive.current) await play(then,'you');
+  };
+  return <button type="button" class={`play with-label ${on ? 'on' : ''}`} onClick={listen}><Icon name={on ? 'stop' : 'play'} fill /><span>{on ? 'Stop' : then ? 'Play both' : 'My recording'}</span></button>;
 }

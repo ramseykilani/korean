@@ -1,7 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
-import type { Skill } from '../../core/types.ts';
+import type { Evidence, Skill } from '../../core/types.ts';
 import { COURSE, ITEMS, SCENES } from '../../course/en-ko/index.ts';
-import { DAY, declare, met, skillsOf, standing } from '../../core/evidence.ts';
+import { DAY, declare, met, skillsOf } from '../../core/evidence.ts';
 import { fresh, parseLearner } from '../../core/store.ts';
 import { hasHangul, nameInHangul } from '../../lang/ko/index.ts';
 import { accessCode, change, lapsed, replaceLearner, setAccessCode, setPrefs, signOut, storageTrouble, syncTrouble, useLearner, useStatus } from '../state.ts';
@@ -10,21 +10,37 @@ import { go } from '../route.ts';
 import { TOPICS } from './home.tsx';
 import { Play } from '../parts.tsx';
 
-const SK: Record<Skill, [word: string, done: string]> = { hear: ['Ear', 'by ear'], read: ['Eye', 'in writing'], say: ['Voice', 'aloud'], type: ['Hand', 'typing'] };
-const STAND = { shown: 'shown', unsure: 'not sure yet', new: 'not seen' };
+const SK: Record<Skill, string> = { hear:'Listening', read:'Reading', say:'Speaking', type:'Writing' };
+function report(e?: Evidence) {
+  if (e?.said === 'know') return 'You marked this as familiar';
+  if (e?.said === 'more') return 'You asked for practice';
+  if (!e) return 'No attempt yet';
+  if (e.last === 'missed') return 'Needs another look';
+  if (e.last === 'helped') return 'Practised with help';
+  if (e.lastBy === 'self') return 'You checked your own reply';
+  if (e.lastBy === 'model') return 'Accepted by AI';
+  if (e.recognized?.length && e.appliedAt !== e.at) return 'Recognized in a choice';
+  return 'Answered independently';
+}
 
 export function You({ note }: { note?: string }) {
   const l = useLearner(), [all, setAll] = useState(false);
   const groups = [...SCENES.map((s) => ({ id: s.id, title: s.title })), { id: 'letters', title: 'The letters' }].map((g) => ({ ...g, items: ITEMS.filter((i) => i.scene === g.id && (all || met(l, i.id))) })).filter((g) => g.items.length);
   return (
     <main class="page you">
-      <header class="page-head"><h1>Progress and settings</h1><p>What the app thinks you can do, and how it behaves. Change anything that’s wrong.</p></header>
+      <header class="page-head"><h1>Progress and settings</h1>
+        <nav class="ways settings-links" aria-label="On this page">
+          {[['progress','Practice history'],['settings','Preferences'],['services','Voice and AI'],['record','Backups and reset']].map(([key,label]) =>
+            <button class="link" key={key} onClick={() => document.getElementById(key)?.focus()}>{label}</button>)}
+        </nav>
+      </header>
       <Account note={note} />
-      <section class="split"><header><h2>What you know</h2><p>Four small patches for each thing: by ear, by eye, aloud, and typed. Filled means you’ve shown it. Half means it isn’t sure.</p>
+      <section class="split"><header><h2 id="progress" tabIndex={-1}>Practice history</h2><p>See what you last tried. You can correct any skill, including things you learned elsewhere.</p>
         <p><button class="link" onClick={() => setAll(!all)}>{all ? 'Only what I’ve met' : 'Show the whole course'}</button></p></header>
         <div>
           {!groups.length && <p>Nothing yet. If you already know some Korean, <a href="#/scenes">choose a lesson you’re curious about</a>, or just begin and let it work it out.</p>}
-          {groups.map((g) => <details key={g.id} open={!all && groups.length < 4}><summary>{g.title}</summary><table class="known"><tbody>{g.items.map((i) => <Row key={i.id} id={i.id} />)}</tbody></table></details>)}
+          {groups.map((g) => <details key={g.id} open={!all && groups.length < 4}><summary>{g.title}</summary>
+            {g.items.map(i => <Row key={i.id} id={i.id} />)}</details>)}
         </div>
       </section>
       <Settings />
@@ -39,16 +55,25 @@ export function You({ note }: { note?: string }) {
 
 function Row({ id }: { id: string }) {
   const l = useLearner(), i = ITEMS.find((x) => x.id === id)!, now = Date.now(), skills = skillsOf(i), row = l.evidence[id] ?? {};
-  const claimed = skills.every((s) => row[s]?.said === 'know'), more = skills.some((s) => row[s]?.said === 'more');
-  const say = (v: 'know' | 'more' | undefined) => change((x) => declare(x, id, skills, v));
-  const label = skills.map((s) => `${SK[s][1]}: ${STAND[standing(row[s], now)]}`).join(', ');
-  const last = Math.max(0, ...Object.values(row).map((e) => e!.at));
-  return (
-    <tr><td><span class="four" role="img" aria-label={label} title={label}>{(['hear', 'read', 'say', 'type'] as Skill[]).map((s) => <i key={s} class={skills.includes(s) ? standing(row[s], now) : 'none'} />)}</span></td>
-      <td><b>{i.can}</b><span class="ko" lang="ko">{i.form}</span></td>
-      <td class="hint">{claimed ? 'You said so' : more ? 'You asked for more' : last ? `Last met ${ago(last, now)}` : ''}</td>
-      <td class="acts">{claimed || more ? <button class="link" onClick={() => say(undefined)}>Undo</button> : <><button class="link" onClick={() => say('know')}>I know this</button><button class="link" onClick={() => say('more')}>More of this</button></>}</td></tr>
-  );
+  const latest = skills.filter(s => row[s]).sort((a,b) => row[b]!.at - row[a]!.at)[0];
+  const when = latest && row[latest]!.at;
+  const caption = latest ? `${SK[latest]} · ${report(row[latest])}` : l.introductions?.[id] ? 'Seen in an example' : 'No attempt yet';
+  return <details class="ability">
+    <summary><span>{i.can} <span class="ko" lang="ko">{i.form}</span></span>
+      <span class="hint">{caption}{when && !row[latest]?.said ? ` · ${ago(when,now)}` : ''}</span>
+    </summary>
+    {skills.map(skill => {
+      const e = row[skill];
+      const mark = (v?: 'know'|'more') => change(x => declare(x,id,[skill],v));
+      return <div class="skill-history" key={skill}>
+        <span><b>{SK[skill]}</b> {report(e)}</span>
+        <div class="ways">{e?.said ? <button class="link" onClick={() => mark()}>Undo</button> : <>
+          <button class="link" onClick={() => mark('know')}>I know this</button>
+          <button class="link" onClick={() => mark('more')}>Practise more</button>
+        </>}</div>
+      </div>;
+    })}
+  </details>;
 }
 const ago = (t: number, now: number) => { const d = Math.floor((now - t) / DAY); return d < 1 ? 'today' : d < 2 ? 'yesterday' : d < 14 ? `${d} days ago` : d < 60 ? `${Math.round(d / 7)} weeks ago` : `${Math.round(d / 30)} months ago`; };
 
@@ -59,7 +84,7 @@ function Settings() {
   const Toggle = ({ k, label, about }: { k: 'sounds' | 'timing' | 'earsFirst' | 'outside'; label: string; about: string }) => <label class="opt"><input type="checkbox" checked={p[k]} onChange={(e) => setPrefs({ [k]: e.currentTarget.checked })} /><span><b>{label}</b><span>{about}</span></span></label>;
   const Pick = <K extends 'theme' | 'typing' | 'voice' | 'speak'>({ k, label, opts }: { k: K; label: string; opts: [typeof p[K], string][] }) => <fieldset class="pick"><legend>{label}</legend>{opts.map(([v, t]) => <label key={v}><input type="radio" name={k} checked={p[k] === v} onChange={() => setPrefs({ [k]: v })} /><span>{t}</span></label>)}</fieldset>;
   return (
-    <section class="split"><header><h2>How it behaves</h2></header><div>
+    <section class="split"><header><h2 id="settings" tabIndex={-1}>Preferences</h2></header><div>
       <div class="field"><label for="name">Your name in Korean</label><div class="type-row"><input id="name" value={name} onInput={(e) => { setName(e.currentTarget.value); setPrefs({ name: e.currentTarget.value.trim() || undefined, displayName: undefined }); }} />{suggested && <button class="chip" onClick={() => { setName(suggested); setPrefs({ name: suggested, displayName: name.trim() }); }}>Use <span class="ko">{suggested}</span></button>}</div></div>
       <fieldset><legend>Interests</legend><div class="chips">{TOPICS.map(([id, t]) => <button key={id} class="chip" aria-pressed={l.interests.includes(id)} onClick={() => change((x) => ({ ...x, interests: x.interests.includes(id) ? x.interests.filter((i) => i !== id) : [...x.interests, id] }))}>{t}</button>)}</div><p class="hint">These steer what’s suggested. They never count as knowing something.</p></fieldset>
       <Pick k="typing" label="Typing Korean" opts={[['app', 'My normal keys, turned into Hangul here'], ['system', 'My computer’s own Korean keyboard']]} />
@@ -106,7 +131,7 @@ function Account({ note }: { note?: string }) {
 function Live() {
   const s = useStatus(), [code, setCode] = useState(accessCode());
   return (
-    <section class="split"><header><h2>Live services</h2><p>Optional. Lessons, voices, lookup, practice and five conversations work without any of them.</p></header><div>
+    <section class="split"><header><h2 id="services" tabIndex={-1}>Live services</h2><p>Optional. Lessons, voices, lookup, practice and five conversations work without any of them.</p></header><div>
       <dl class="status"><div><dt>Language model</dt><dd>{s.llm ?? 'Not connected'}</dd></div><div><dt>Voice for new sentences</dt><dd>{s.tts ? 'Connected' : 'Your browser’s Korean voice, if it has one'}</dd></div><div><dt>Speech to text</dt><dd>{s.stt ? 'Connected' : browserListens && s.stt === false ? 'Your browser’s' : 'None. You can still record and compare.'}</dd></div>
         {s.month && (s.llm || s.tts || s.stt) && <div><dt>Estimated cost this month</dt><dd>${s.month.usd.toFixed(2)} of a ${s.month.limit} limit</dd></div>}</dl>
       {(s.needsCode || code) && <form class="type-row" onSubmit={(e) => { e.preventDefault(); void setAccessCode(code.trim()); }}><label for="code">Access code</label><input id="code" type="password" value={code} onInput={(e) => setCode(e.currentTarget.value)} /><button class="btn small">Save</button></form>}
@@ -123,7 +148,7 @@ function Record() {
   };
   const load = async (f?: File) => { if (!f) return; const r = parseLearner(await f.text(), COURSE.id); if (r.ok) { replaceLearner({ ...r.learner, updated: Date.now() }); setMsg('Restored.'); } else setMsg(r.why); if (file.current) file.current.value = ''; };
   return (
-    <section class="split"><header><h2>Your record</h2><p>{s.disk ? 'Saved in this browser, with a copy in the app’s data folder on this computer.' : s.user ? 'Saved in this browser and in your account. Nobody else who signs in can see it.' : 'Saved in this browser only. Keep a backup if it matters to you.'}</p></header><div>
+    <section class="split"><header><h2 id="record" tabIndex={-1}>Your record</h2><p>{s.disk ? 'Saved in this browser, with a copy in the app’s data folder on this computer.' : s.user ? 'Saved in this browser and in your account. Nobody else who signs in can see it.' : 'Saved in this browser only. Keep a backup if it matters to you.'}</p></header><div>
       {storageTrouble && <p class="trouble">This browser isn’t letting the app save. Download a backup before you close the page.</p>}
       <div class="ways"><button class="btn" onClick={out}>Download a backup</button><button class="link" onClick={() => file.current?.click()}>Restore from a backup</button><input ref={file} type="file" accept="application/json,.json" class="sr" tabIndex={-1} aria-label="Backup file" onChange={(e) => load(e.currentTarget.files?.[0])} /></div>
       {msg && <p role="status">{msg}</p>}

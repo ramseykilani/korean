@@ -4,8 +4,11 @@ import { guides, inBetween, responseHints, transfers } from '../src/course/en-ko
 import { EXCHANGES } from '../src/course/en-ko/exchanges.ts';
 import { REHEARSALS } from '../src/course/en-ko/rehearsals.ts';
 import { MEDIA } from '../src/course/en-ko/media.ts';
+import { mediaReplies } from '../src/course/en-ko/bridges.ts';
+import { contrasts, LETTER_PARTS } from '../src/course/en-ko/letters.ts';
 import { analyze } from '../src/lang/ko/lookup.ts';
 import { judge } from '../src/lang/ko/check.ts';
+import { romanize } from '../src/lang/ko/pronounce.ts';
 import { courseLines } from './lines.ts';
 import type { Choice, Expect } from '../src/core/types.ts';
 
@@ -30,6 +33,7 @@ for (const s of SCENES) {
     if (!x.situation.trim() || (x.prompt && s.steps.indexOf(x.prompt) >= x.step)) bad(x.reply.id + ': a return exchange must reuse an earlier prompt');
   }
   for (const st of s.steps) {
+    if ('line' in st && /\d/.test(romanize(st.line.ko, true))) bad(s.id + ': supply a spoken reading for ' + st.line.ko);
     if (st.kind === 'line') {
       const g = inBetween[st.line.ko];
       if (!g?.[0] || !g[1] || !st.line.ko.includes(g[0])) bad(s.id + ': missing a usable clue for ' + st.line.ko);
@@ -38,6 +42,7 @@ for (const s of SCENES) {
     if ('item' in st && !itemById(st.item)) bad(`${st.id}: no item ${st.item}`);
     if ('choices' in st) choices(st.choices, st.id);
     if (st.kind === 'reply') {
+      if (/[가-힣]/.test(st.ask)) bad(st.id + ': explain the purpose in English and put Korean with its recording');
       expects(st.expect, st.id);
       const hint = responseHints[st.id];
       if (!st.expect.slot && (!hint?.[0] || !hint[1] || !st.expect.models[0].ko.includes(hint[0]))) bad(`${st.id}: missing or mismatched reply guide`);
@@ -75,6 +80,16 @@ for (const r of REHEARSALS) {
       const targets = typeof b.go === 'string' ? [b.go] : [b.go({}, () => true), b.go({}, () => false)];
       for (const t of targets) if (!r.moments[t]) bad(`${r.id}.${k} → ${t}`);
     }
+  }
+}
+for (const m of MEDIA) {
+  const task = itemById(mediaReplies[m.id]);
+  if (!task?.make.length || !m.after.includes(task.scene)) bad(`${m.id}: needs a reply from a related lesson`);
+}
+for (const part of LETTER_PARTS) {
+  const pair = contrasts[part.item]?.map(ko => itemById(part.item)?.get.find(c => c.line.ko === ko));
+  if (!pair || !pair[0] || !pair[1] || pair[0].line.en === pair[1].line.en || pair[0].look !== pair[1].look) {
+    bad(`${part.id}: needs a matched pair of spoken or written examples`);
   }
 }
 const lines = courseLines();

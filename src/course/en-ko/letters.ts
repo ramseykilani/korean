@@ -3,6 +3,11 @@ import type { GetCue, Item, Line } from '../../core/types.ts';
 import { get, L, type Who } from './write.ts';
 
 export interface Letter { j: string; hear: string; like: string; word?: [ko: string, en: string] }
+/** Both sides are demonstrated before the first listening or reading check. */
+export const contrasts: Record<string, [string, string]> = {
+  'lt-vowels':['고기','거기'], 'lt-cons':['카메라','라디오'], 'lt-strong':['방','빵'],
+  'lt-more':['샤워','스웨터'], 'lt-final':['인터넷','콘서트'], 'lt-flow':['없어요','좋아요'],
+};
 export interface LetterPart {
   id: string;
   title: string;

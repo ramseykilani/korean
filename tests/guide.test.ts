@@ -5,6 +5,10 @@ import { outsideReadiness, pickOutsideTask } from '../src/core/select.ts';
 import { fresh, parseLearner } from '../src/core/store.ts';
 import type { Learner, Observation, Scene } from '../src/core/types.ts';
 import { EXCHANGES } from '../src/course/en-ko/exchanges.ts';
+import { handlesScript, needsPronunciation } from '../src/core/support.ts';
+import { afterOuting, rankedMedia, usefulReply } from '../src/course/en-ko/bridges.ts';
+import { MEDIA } from '../src/course/en-ko/media.ts';
+import { romanize } from '../src/lang/ko/index.ts';
 import { ITEMS, SCENES } from '../src/course/en-ko/index.ts';
 
 const T = DAY * 400;
@@ -36,6 +40,9 @@ describe('The path a learner gets without choosing exercises', () => {
     const skipped = through(scene, 'tap');
     expect(plan(skipped)).toBeUndefined();
     expect(outsideReadiness(skipped, scene, ITEMS, T)).toBe('none');
+    expect(usefulReply(skipped, scene, T)).toBeUndefined();
+    expect(usefulReply(through(scene,'say'), scene, T)).toBeUndefined();
+    expect(usefulReply(through(scene,'type','none'),scene,T)?.suggestion).toBeUndefined();
   });
   it('requires actual independent use before claiming someone is ready to speak in the world', () => {
     let l = fresh('en-ko', T);
@@ -73,5 +80,48 @@ describe('The path a learner gets without choosing exercises', () => {
       expect(pick?.kind !== 'mine' && pick?.item.scene).toBe('coffee');
     }
     expect(l.evidence).toEqual({});
+  });
+  it('a learner can become a reader just by replying aloud to different written messages', () => {
+    let l = fresh('en-ko',T), guessed = fresh('en-ko', T);
+    for (const id of ['hello.5','coffee.2','from.2']) {
+      const x = EXCHANGES.find(ex => ex.reply.id === id)!;
+      const answer: Observation = { item:x.reply.item, skill:'say', cue:'r', ok:true, help:'none', open:true, verdict:'fine', by:'course' };
+      const signal = understood(x, {cue:id,when:'opening',channel:'read'}, answer, true)!;
+      expect(handlesScript(l,T)).toBe(false);
+      l = record(l,signal,T);
+      guessed = record(guessed,{ ...signal, applied:false },T);
+    }
+    expect(handlesScript(guessed,T)).toBe(false);
+    expect(handlesScript(l,T)).toBe(true);
+    expect(needsPronunciation(l,'name-q',T)).toBe(false);
+    expect(needsPronunciation(l,'time',T)).toBe(true);
+    expect(needsPronunciation(l,'name-q',T+DAY*35)).toBe(true);
+  });
+  it('invites one small real use for one spoken skill without claiming broader readiness', () => {
+    const hello = SCENES[0], l = through(hello,'say');
+    const later = record(l,{item:'nice',skill:'say',open:true,ok:true,help:'none',cue:'return:hello.7'},T+1);
+    expect(usefulReply(later,hello,T+1)?.suggestion).toMatch(/meet/);
+    expect(outsideReadiness(later,hello,ITEMS,T+1)).toBe('none');
+    expect(usefulReply(later,hello,T+DAY*100)).toBeUndefined();
+  });
+  it('follows today’s curiosity to media and a related active reply with no assumed skill', () => {
+    const l = fresh('en-ko',T);
+    expect(rankedMedia(l,T)[0].level).toBe('gentle');
+    l.today = {topic:'ideas',at:T};
+    expect(rankedMedia(l,T)[0].after).toContain('think');
+    l.today = {topic:'food',at:T};
+    expect(rankedMedia(l,T)[0].after).toContain('coffee');
+    expect(rankedMedia(l,T+2*DAY)[0].level).toBe('gentle');
+    for (const m of MEDIA) {
+      const t = afterOuting(l,{kind:'media',id:m.id},T);
+      expect(t?.kind).toBe('make');
+      if (t?.kind === 'make') expect(m.after).toContain(t.item.scene);
+    }
+    expect(l.evidence).toEqual({});
+  });
+  it('gives a voice to printed numbers without misreading a longer number', () => {
+    expect(romanize('1번 출구',true)).toContain('il-beon');
+    expect(romanize('3,500원',true)).toBe(romanize('삼천오백 원',true));
+    expect(romanize('11번',true)).toContain('11');
   });
 });

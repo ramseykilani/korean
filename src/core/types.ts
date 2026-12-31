@@ -97,6 +97,8 @@ export interface Observation {
   help: Help;
   /** A tap among options can be luck. An open reply cannot. */
   open: boolean;
+  /** A fitting, independent reply to a written or spoken prompt. */
+  applied?: boolean;
   verdict?: Verdict;
   by?: Judgement['by'];
   /** Compared with the learner's own usual pace on the same kind of task. */
@@ -115,6 +117,9 @@ export interface Evidence {
   cues: string[];
   /** Successful recognition needs different prompts, not repeated taps on one answer. */
   recognized?: string[];
+  /** This ability was used to understand a prompt in an open exchange. */
+  appliedAt?: number;
+  lastBy?: Judgement['by'];
   /** The learner said so. Always wins until they say otherwise. */
   said?: 'know' | 'more';
 }
@@ -196,6 +201,7 @@ export interface Learner {
   current?: string;
   review?: ReviewPlace;
   rehearsal?: RehearsalPlace;
+  letters?: { part: string; at: number; cue?: string; touched: number };
   drafts: Record<string, string>;
   phrases: SavedPhrase[];
   interests: string[];

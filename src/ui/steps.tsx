@@ -182,12 +182,13 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
       )}
       {phase.at === 'voice' && (
         <div class="verdict">
-          <p>Listen to your recording and compare it with the example.</p>
+          <p>Compare your recording with the example. There’s no automatic feedback on this take.</p>
           <Ko line={expect.models[0]} item={item} />
-          <div class="side">{phase.url && <PlayBack url={phase.url} />}<Play text={expect.models[0].ko} who="you" label="Example" /></div>
+          <div class="side">{phase.url && <PlayBack url={phase.url} then={raw.slot || item?.startsWith('mine:') ? undefined : expect.models[0].ko} />}<Play text={expect.models[0].ko} who="you" label="Example" /></div>
           <div class="ways">
             <button type="button" class="btn" onClick={() => settle(expect.models[0].ko, 'say', { verdict: 'fine', by: 'self' })}>Close enough</button>
             <button type="button" class="link" onClick={() => { show(); reopen(); }}>Once more</button>
+            {onSkip && <button type="button" class="link" onClick={onSkip}>Skip this reply</button>}
           </div>
         </div>
       )}

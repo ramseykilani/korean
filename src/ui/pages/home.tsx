@@ -6,6 +6,7 @@ import { openingTurn } from '../../core/guide.ts';
 import { resumeReview } from '../../core/review.ts';
 import { resumeTalk } from '../../core/talk.ts';
 import { rehearsalById } from '../../course/en-ko/rehearsals.ts';
+import { LETTER_PARTS } from '../../course/en-ko/letters.ts';
 import { EXCHANGES } from '../../course/en-ko/exchanges.ts';
 import { DAY } from '../../core/evidence.ts';
 import { change, dismissSuggested, openScene, useLearner } from '../state.ts';
@@ -35,7 +36,9 @@ export function Home() {
   const review = l.review && l.review.touched > last && resumeReview(l, ITEMS, l.review.from) ? l.review : undefined;
   const r = l.rehearsal && l.rehearsal.touched > Math.max(last, review?.touched ?? 0) ? rehearsalById(l.rehearsal.id) : undefined;
   const talk = r && resumeTalk(r.id, r, l.rehearsal) ? r : undefined;
-  const paused = talk || review;
+  const letters = l.letters && l.letters.touched > Math.max(last, review?.touched ?? 0, l.rehearsal?.touched ?? 0)
+    ? LETTER_PARTS.find(p => p.id === l.letters?.part) : undefined;
+  const paused = letters || talk || review;
   const returnFirst = showSug && !cur && !paused;
 
   const pickTopic = (id: string) => {
@@ -50,13 +53,13 @@ export function Home() {
       <h1 class="sr">Home</h1>
       {paused ? (
         <section class="lead-card">
-          <Cloth name={talk?.id ?? 'practice'} w={300} h={380} size={70} />
+          <Cloth name={letters?.id ?? talk?.id ?? 'practice'} w={300} h={380} size={70} />
           <div>
             <p class="over">Pick up where you left off</p>
-            <h2>{talk?.title ?? 'Review'}</h2>
-            <p>{talk?.blurb ?? 'Come back to the phrase you were working on.'}</p>
+            <h2>{letters?.title ?? talk?.title ?? 'Review'}</h2>
+            <p>{letters?.lead ?? talk?.blurb ?? 'Come back to the phrase you were working on.'}</p>
             <div class="ways">
-              <a class="btn" href={talk ? `#/talk/${talk.id}` : review?.from ? `#/practice/from/${review.from.kind}/${review.from.id}` : '#/practice'}>{talk ? 'Resume conversation' : 'Resume review'}</a>
+              <a class="btn" href={letters ? `#/letters/${letters.id}` : talk ? `#/talk/${talk.id}` : review?.from ? `#/practice/from/${review.from.kind}/${review.from.id}` : '#/practice'}>{letters ? 'Resume Hangul' : talk ? 'Resume conversation' : 'Resume review'}</a>
               {lead && <button class="link" onClick={() => { openScene(lead.id); go(`scene/${lead.id}`); }}>{cur ? 'Resume lesson' : 'Begin lesson'}</button>}
             </div>
           </div>
@@ -101,6 +104,10 @@ export function Home() {
       <details class="interests">
         <summary>What else are you curious about?</summary>
         <Say />
+        <div class="ways outside-links">
+          <a class="link" href="#/elsewhere/watch">Find something to watch</a>
+          <a class="link" href="#/elsewhere/assistant">Use Korean in my usual AI chats</a>
+        </div>
         <section class="today"><p id="today">In the mood for</p>
           <div role="group" aria-labelledby="today">{TOPICS.map(([id, label]) => <button key={id} class="chip" aria-pressed={topic === id} onClick={() => pickTopic(id)}>{label}</button>)}</div>
           <p class="hint">This changes today’s suggestion. Your place is saved.</p></section>

@@ -18,6 +18,7 @@ import { fakeGoogle, hostedEnv, MemoryKV } from '../tests/standins.ts';
 import { DAY } from '../src/core/evidence.ts';
 import { fresh, storageKey } from '../src/core/store.ts';
 import { ITEMS, SCENES } from '../src/course/en-ko/index.ts';
+import { LETTER_PARTS } from '../src/course/en-ko/letters.ts';
 import { transfers } from '../src/course/en-ko/guides.ts';
 import { fillName } from '../src/lang/ko/index.ts';
 
@@ -187,6 +188,10 @@ test('no sound or blocked playback cannot produce listening credit', async ({ p,
 });
 
 test('every lesson is usable without guessing, typing or recording', async ({ p, c, url, ok, seed, saved }) => {
+  const onScreen = async (selector:string) => {
+    const y = await p.locator(selector).first().evaluate((el:Element) => el.getBoundingClientRect().bottom + scrollY);
+    if (y > 720) throw Error(`Primary action below the desktop viewport (${y}): ${await p.locator('.current').innerText()}`);
+  };
   await c.addInitScript(() => { HTMLMediaElement.prototype.play = function () { setTimeout(() => this.dispatchEvent(new Event('ended')), 5); return Promise.resolve(); }; });
   for (const s of SCENES) {
     await seed({ ...fresh('en-ko'), current: s.id, scenes: { [s.id]: { at: 0, log: [], touched: 1 } } });
@@ -194,10 +199,10 @@ test('every lesson is usable without guessing, typing or recording', async ({ p,
     await p.waitForSelector('.current');
     for (const st of s.steps) {
       if (st.kind === 'aside') continue;
-      if (st.kind === 'line') { await p.click('.current > .ways .btn'); continue; }
+      if (st.kind === 'line') { await onScreen('.current > .ways .btn'); await p.click('.current > .ways .btn'); continue; }
       if (st.kind === 'catch' || st.kind === 'read') {
         if (st.id === 'hello.1') continue; // The greeting and reply share the first screen.
-        await p.click('.teaching .forward .btn');
+        await onScreen('.teaching .forward .btn'); await p.click('.teaching .forward .btn');
         continue;
       }
       await p.waitForSelector('.reply');
@@ -206,6 +211,7 @@ test('every lesson is usable without guessing, typing or recording', async ({ p,
         await p.reload(); await p.waitForSelector('.models');
       }
       if (await p.getByText('Show me a way', { exact: true }).isVisible()) await p.click('text=Show me a way');
+      await onScreen('.reply :is(.mic, .type-instead)');
       await skipSpeaking(p);
     }
     await p.waitForSelector('.finish');
@@ -266,6 +272,40 @@ test('same answer, with and without help, leads to different practice', async ({
   ok(/Nothing here needs going over/.test(alone), 'unaided: it’s left alone');
   ok(/had some help/.test(helped), 'with help: it comes back, and says why');
   await p.close();
+});
+
+test('Hangul teaches both examples, plays their real clips and restores the same question', async ({ p, c, url, ok, saved }) => {
+  await c.addInitScript(() => {
+    const original = HTMLMediaElement.prototype.play;
+    (window as any).heard = [];
+    HTMLMediaElement.prototype.play = function () {
+      this.addEventListener('ended', () => (window as any).heard.push(this.currentSrc), {once:true});
+      return original.call(this);
+    };
+  });
+  for (const part of LETTER_PARTS) {
+    await p.goto(url+'#/letters/'+part.id);
+    await p.waitForFunction((h:string) => document.querySelector('h1')?.textContent === h, part.title);
+    for (let i=0; i<12 && !(await p.locator('.compare-sounds').count()); i++) {
+      if (i === 0) ok(!await p.locator('.choice').count() && await p.locator('main .btn').count() === 1, part.id + ' starts with one next step');
+      if ((await p.locator('.sound-next .btn').innerText()).includes('Hear two words')) await p.evaluate(() => { (window as any).heard = []; });
+      await p.click('.sound-next .btn');
+    }
+    await p.waitForFunction(() => (window as any).heard.length >= 2);
+    ok(await p.evaluate(() => new Set((window as any).heard).size === 2), part.id + ' both recordings reached the end');
+    const pair = await p.locator('.compare-sounds li .en').allTextContents();
+    await p.click('.sound-next .btn'); await p.waitForSelector('.choice');
+    const words = await p.locator('.choice').allTextContents();
+    ok(pair.length === 2 && words.length === 2 && words.every((x:string) => pair.some((meaning:string) => x.includes(meaning))), part.id + ' questions use only words just taught');
+    if (part === LETTER_PARTS[0]) {
+      const here = (await saved()).letters;
+      await p.click('.leave'); await p.waitForSelector('.lead-card'); await p.reload(); await p.click('text=Resume Hangul');
+      await p.waitForSelector('.choice');
+      ok(here.cue === (await saved()).letters.cue, 'the same recording is offered after a pause');
+    }
+    await p.click('.explain'); await p.click('.forward .btn'); await p.waitForSelector('.finish');
+    ok(!(await saved()).letters && !(await saved()).evidence[part.item], 'a reveal gives no independent credit');
+  }
 });
 
 test('a guided conversation keeps the question and draft, then steps back once an order is familiar', async ({ p, url, ok, seed, saved }) => {
@@ -340,7 +380,8 @@ test('an idea in English becomes a phrase, changes subject, and is used on someo
 
 test('the note for an assistant: preview, edits respected, copy, blocked clipboard', async ({ p, c, url, ok, seed }) => {
   await seed(reader({ interests: ['food'], drafts: { idea: 'a private thing' }, prefs: { name: '비밀' } }));
-  await p.goto(url + '#/elsewhere'); const box = p.locator('#assistant-text');
+  await p.goto(url + '#/elsewhere'); await p.click('text=My usual AI chats'); const box = p.locator('#assistant-text');
+  await p.click('.customize summary');
   await p.click('label:has-text("My interests")'); ok(/food and cooking/.test(await box.inputValue()), 'choices change it');
   await p.click('label:has-text("Korean first")'); ok(/reply in simple conversational Korean/.test(await box.inputValue()), 'so does the amount');
   ok(!/private|비밀/.test(await box.inputValue()), 'private text stays out');
@@ -388,8 +429,8 @@ test('mic first, cancel, listen, try again and choose when to move on', async ({
       onresult?: (e: unknown) => void;
       onend?: () => void;
       start() {
-        (window as any).sayHello = () => {
-          this.onresult?.({ results: [[{ transcript: '안녕하세요' }]] });
+        (window as any).sayHello = (transcript = '안녕하세요') => {
+          this.onresult?.({ results: [[{ transcript }]] });
           this.onend?.();
         };
       }
@@ -425,6 +466,29 @@ test('mic first, cancel, listen, try again and choose when to move on', async ({
   const record = await saved();
   ok(record.scenes.hello.at === 3 && record.scenes.hello.log[0].how === 'say', 'one spoken reply moves directly to Jiwoo');
   ok(record.evidence.hello.say.helped === 1 && record.evidence.hello.say.solo === 0 && !record.evidence.hello.hear, 'rehearsing from a visible model is one supported speaking attempt');
+  const speak = async (text:string) => {
+    await p.click('.mic'); await p.waitForSelector('.mic.on');
+    await p.evaluate((s:string) => (window as any).sayHello(s), text);
+    await p.click('.heard .btn');
+  };
+  await p.click('.teaching .forward .btn'); await p.click('.teaching .forward .btn');
+  await p.click('.sample-names button:has-text("Maya")');
+  await speak('저는 마야예요');
+  await p.click('.teaching .forward .btn'); await speak('저도 반가워요');
+  await p.click('.current > .ways .btn'); await p.click('.teaching .forward .btn');
+  ok(!(await p.locator('.demonstration').count()), 'the second introduction makes room for recall');
+  await speak('저는 마야예요');
+  await p.click('.current > .ways .btn'); await p.waitForSelector('.return-turn .mic');
+  const chosen = (await saved()).scenes.hello.turn;
+  ok(chosen.cue === 'hello.7' && chosen.when === 'closing', 'a supported response returns in a new context instead of drilling the introduction again');
+  await p.click('.leave'); await p.waitForSelector('.lead-card'); await p.reload(); await p.click('text=Resume lesson');
+  await p.waitForSelector('.return-turn .mic');
+  ok(!await p.locator('.return-turn .demonstration').count() && (await saved()).scenes.hello.turn.cue === chosen.cue, 'the same recall opportunity survives a reload without revealing the answer');
+  await p.waitForFunction(() => document.querySelector('.return-turn .sound-row button')?.textContent?.includes('Play again'));
+  await speak('저도 반가워요'); await p.waitForSelector('.finish');
+  const after = await saved();
+  ok(!after.scenes.hello.turn && after.scenes.hello.finished && after.evidence.nice.say.solo === 1 && after.evidence.nice.say.helped === 1, 'voice alone reaches a natural stopping point');
+  ok(after.evidence.nice.hear?.solo === 1 && !!after.evidence.nice.hear?.appliedAt && !!after.suggested, 'using a reply after listening is distinct from hearing an example');
 }, { browser: talking, url: plain.url });
 
 test('a missed reply in an old saved lesson can be spoken without changing the current exchange', async ({ p, url, ok, seed, saved }) => {
@@ -607,6 +671,7 @@ test('outside learning return path, calibrated invitations, and mid-session curi
   // Saving may reorder keys, so compare what's recorded and not how it's spelled.
   const evidence = async () => JSON.stringify((await saved()).evidence, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
   const beforeEv = await evidence();
+  await p.getByRole('link',{ name:'Things to watch',exact:true }).click();
   await p.locator('.media article h3 a').first().evaluate((a: HTMLAnchorElement) => { a.addEventListener('click', (e) => e.preventDefault(), { once: true }); });
   await p.locator('.media article h3 a').first().click();
   ok((await evidence()) === beforeEv, 'clicking a media suggestion never changes skill evidence');
@@ -617,7 +682,7 @@ test('outside learning return path, calibrated invitations, and mid-session curi
   ok(/Around /.test(await p.locator('h1').innerText()), 'optional unfamiliar exchange opens around the suggested media');
 
   // 3. Dismissing a return suggestion works cleanly without penalty; mid-session topic curiosity reaches across the course without erasing paused scene progress.
-  await p.goto(`${url}#/elsewhere`);
+  await p.goto(`${url}#/elsewhere/watch`);
   await p.locator('.media article h3 a').first().evaluate((a: HTMLAnchorElement) => { a.addEventListener('click', (e) => e.preventDefault(), { once: true }); });
   await p.locator('.media article h3 a').first().click();
   await p.goto(url);

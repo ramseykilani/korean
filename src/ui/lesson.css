@@ -60,6 +60,32 @@
 .other-replies[open] > summary { margin-bottom:.85rem }
 .talk .earlier { margin-top:1.5rem }
 .talk .talk-options { gap:1.25rem }
+.outside-links { margin:1.2rem 0 0 }
+.elsewhere .page-head { margin-bottom:1.5rem }
+.elsewhere .tabs { margin-bottom:1rem }
+.elsewhere .split { margin-top:1.4rem }
+.elsewhere .customize fieldset { margin-top:1rem }
+.elsewhere .assistant { gap:1rem }
+.elsewhere .assistant textarea { width:100%; height:clamp(10rem,30vh,22rem) }
+.elsewhere .media .listen { color:var(--soft); padding:.55rem 0 }
+.elsewhere .media .listen .ko-line > .ko { color:var(--ink); font-size:1.18rem }
+.letters .letter-grid { grid-template-columns:repeat(auto-fit,minmax(min(10rem,100%),1fr)); margin:1.3rem 0 }
+.letters .letter { min-width:0; padding:1.1rem }
+.letters .glyph { display:flex; align-items:center; gap:.65rem; margin-bottom:.6rem }
+.letters .glyph .icon { color:var(--indigo); width:1rem }
+.letters .letter:has(.glyph.on) { background:var(--wash); box-shadow:inset 0 -3px 0 var(--indigo) }
+.letters .letter .eg { flex-wrap:wrap }
+.letters .sound-next { margin-top:1.6rem }
+.letters .compare-sounds li { padding:1rem 0 }
+.letters .compare-sounds .ko-line > .ko { font-size:1.9rem }
+.letters .earlier .tabs { margin:1.2rem 0 }
+.letters .flow li { grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) }
+@media(max-width:550px) {
+  .letters .letter-grid { grid-template-columns:1fr 1fr }
+  .letters .letter { padding:.75rem }
+  .letters .flow li { gap:.6rem; grid-template-columns:auto 1fr 1fr }
+  .letters .flow .en { grid-column:2/-1 }
+}
 @media(max-height:760px) {
   .body.wide .page:is(.lesson,.practice) { padding-top:1.3rem }
   .page.lesson .setting { margin-bottom:1.1rem; padding-bottom:.75rem }
@@ -148,6 +174,12 @@
 .notice p { font-size:1rem; line-height:1.55; color:var(--soft) }
 .lesson-line .why { font-size:.93rem }
 .lesson-line .ways.forward, .lesson-line .ways.assist { margin-top:1.6rem; padding-left:0 }
+@media(max-height:760px) {
+  .lesson-line .notice { margin:.8rem 0 .5rem; padding:.8rem 1rem }
+  .lesson-line .ways.forward { margin-top:1rem }
+  .lesson-line .spoken-line > .play { margin:.8rem 0 .4rem }
+  .lesson-line .spoken-line > .ko-line > .ko { font-size:clamp(1.8rem,2.75vw,2.3rem) }
+}
 .step.catch.lesson-line { padding:0 }
 .listen-for { margin-bottom:1.25rem; max-width:36rem; color:var(--soft) }
 .ear { display:flex; align-items:center; margin:.2rem 0 }

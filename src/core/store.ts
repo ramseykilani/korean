@@ -11,9 +11,14 @@ export const storageKey = (course: string) => `yourself-in:${course}:v1`;
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 
-function places(x: Record<string, unknown>): Pick<Learner, 'review' | 'rehearsal'> {
+function places(x: Record<string, unknown>): Pick<Learner, 'review' | 'rehearsal' | 'letters'> {
   const r = x.review, s = x.rehearsal, skills = ['hear', 'read', 'say', 'type'];
-  const saved: Pick<Learner, 'review' | 'rehearsal'> = {};
+  const saved: Pick<Learner, 'review' | 'rehearsal' | 'letters'> = {};
+  const letters = x.letters;
+  if (isObj(letters) && typeof letters.part === 'string' && typeof letters.at === 'number' && Number.isInteger(letters.at) && typeof letters.touched === 'number') {
+    saved.letters = { part: letters.part, at: letters.at, touched: letters.touched,
+      ...(typeof letters.cue === 'string' ? {cue:letters.cue} : {}) };
+  }
   if (isObj(r) && typeof r.item === 'string' && typeof r.cue === 'string' && typeof r.touched === 'number'
     && skills.includes(String(r.skill)) && (r.focus === 'mix' || skills.includes(String(r.focus)))) {
     saved.review = { item: r.item, cue: r.cue, skill: r.skill as Skill, focus: r.focus as Skill | 'mix', touched: r.touched };
@@ -65,7 +70,7 @@ export function parseLearner(raw: unknown, course: string): { ok: true; learner:
   return { ok: true, learner };
 }
 
-export const isBlank = (l: Learner) => !l.review && !l.rehearsal && !Object.keys(l.drafts).length && !Object.keys(l.evidence).length && !Object.keys(l.introductions ?? {}).length && !Object.keys(l.scenes).length && !l.phrases.length && !l.interests.length;
+export const isBlank = (l: Learner) => !l.review && !l.rehearsal && !l.letters && !Object.keys(l.drafts).length && !Object.keys(l.evidence).length && !Object.keys(l.introductions ?? {}).length && !Object.keys(l.scenes).length && !l.phrases.length && !l.interests.length;
 
 /** Two copies of the same record: the newer one wins, but an empty one never replaces a real one. */
 export function newer(a: Learner | null, b: Learner | null): Learner | null {

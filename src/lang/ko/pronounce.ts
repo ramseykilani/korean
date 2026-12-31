@@ -110,7 +110,10 @@ const RR_CO: Record<string, string> = { '': '', ㄱ: 'k', ㄴ: 'n', ㄷ: 't', �
 
 /** Revised Romanization, from the sound rather than the spelling. Only a bridge while learning the letters. */
 export function romanize(text: string, syllables = false): string {
-  const said = pronounce(text, { tense: syllables });
+  // Give the actual reading for the two printed numbers taught in the
+  // course. Don't assume other numerals (hours, counters, dates) read alike.
+  const spoken = text.replace(/(^|[^\d,])3,500원/g,'$1삼천오백 원').replace(/(^|[^\d])1번/g,'$1일번');
+  const said = pronounce(spoken, { tense: syllables });
   let out = '', prev = '', linked = false;
   for (const c of said) {
     if (!isSyllable(c)) { out += c; prev = ''; linked = false; continue; }

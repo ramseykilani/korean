@@ -1,12 +1,18 @@
-import { reach, standing } from './evidence.ts';
-import type { Help, Learner, Observation, Skill } from './types.ts';
+import { DAY, reach, standing } from './evidence.ts';
+import type { Evidence, Help, Learner, Observation, Skill } from './types.ts';
+
+// An unaided response to a written message also tells us something about
+// decoding Hangul. Ordinary multiple-choice taps never get this shortcut.
+// Let a separate skill estimate decide when the meaning is secure.
+const usedInWriting = (e: Evidence | undefined, now: number) => !!e && e.solo > 0 && e.last === 'solo'
+  && e.said !== 'more' && (standing(e, now) === 'shown' || (e.appliedAt != null && now - e.appliedAt < 30 * DAY));
 
 /** Reading support adapts to what the person could do in writing. Never infer it
  * from listening, the number of visits, or choosing one of the model replies. */
 export function handlesScript(l: Learner, now = Date.now()): boolean {
   let count = 0;
   for (const row of Object.values(l.evidence)) {
-    if ([row.read, row.type].some((e) => e && e.solo > 0 && standing(e, now) === 'shown') && ++count >= 3) return true;
+    if ([row.read, row.type].some(e => usedInWriting(e,now)) && ++count >= 3) return true;
   }
   return false;
 }
@@ -18,7 +24,7 @@ export function needsPronunciation(l: Learner, item?: string, now = Date.now()):
   if (row?.read?.last === 'missed' || row?.type?.last === 'missed') return true;
   if (!handlesScript(l, now)) return true;
   if (!item) return false;
-  return ![row?.read, row?.type].some((e) => standing(e, now) === 'shown');
+  return ![row?.read, row?.type].some(e => usedInWriting(e,now));
 }
 
 /** A simultaneous transcript, an unfinished recording, a reveal or a guess

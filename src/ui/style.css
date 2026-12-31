@@ -138,8 +138,16 @@ details summary { cursor: pointer; color: var(--indigo); padding: .25rem 0; } .f
 .invites { display: grid; gap: .9rem; } .invites p { color: var(--soft); } .split .media { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 2rem 1.8rem; } .media article { display: grid; gap: .25rem; align-content: start; } .media h3 { font-size: 1.08rem; } .media p { font-size: .97rem; } .media .ko { font-size: 1.05rem; } .media .over { font-size: .9rem; } .listen { display: flex; gap: .7rem; align-items: center; margin-top: .5rem; } .listen .play { width: 2.1rem; height: 2.1rem; } .listen .en { display: block; line-height: 1.3; }
 fieldset { min-width: 0; } legend { font-weight: 600; margin-bottom: .45rem; padding: 0; } .opt { display: flex; gap: .75rem; align-items: flex-start; padding: .3rem 0; } .opt b { font-weight: 500; display: block; } .opt b + span { color: var(--soft); font-size: .95rem; line-height: 1.45; display: block; } .opt i { font-style: normal; } .assistant { display: grid; gap: 1.3rem; } .assistant textarea { line-height: 1.6; resize: vertical; }
 .pick { display: flex; flex-wrap: wrap; gap: 0 1.5rem; } .pick legend { float: left; width: 100%; margin-bottom: 0; } .pick label { display: flex; gap: .5rem; align-items: flex-start; } .field { display: grid; gap: .4rem; } .field label { font-weight: 600; } .field input { max-width: 16rem; font-family: var(--ko); font-size: 1.15rem; } .status { display: grid; } .status div { display: grid; grid-template-columns: 14rem 1fr; gap: 1rem; padding: .5rem 0; border-top: 1px solid var(--line); } .status dt { color: var(--soft); }
-.known { width: 100%; border-collapse: collapse; } .known td { padding: .6rem .8rem .6rem 0; border-top: 1px solid var(--line); vertical-align: middle; } .known td:first-child { width: 2.4rem; } .known b { font-weight: 500; display: block; } .known .ko { color: var(--soft); } .acts { white-space: nowrap; text-align: right; } .acts .link { margin-left: 1rem; font-size: .93rem; } .you summary { font-weight: 500; font-size: 1.05rem; }
-.four { display: grid; grid-template-columns: 1fr 1fr; width: 1.75rem; height: 1.75rem; gap: 2px; } .four i { border: 1px solid var(--line-2); } .four .shown { background: var(--indigo); border-color: var(--indigo); } .four .unsure { background: linear-gradient(135deg, var(--gard) 50%, transparent 50%); border-color: var(--warn-line); } .four .none { border-style: dotted; opacity: .5; }
+.you summary { font-weight:500; font-size:1.05rem; }
+.you h2 { scroll-margin:6rem 0; }
+.you .settings-links { margin-top:1.1rem; }
+.you .ability { padding:.4rem 0; border-top:1px solid var(--line); }
+.you .ability summary { font-size:1rem; }
+.you .ability summary .ko { font-weight:400; margin-left:.65rem; color:var(--soft); }
+.you .ability summary .hint { display:block; margin-left:1.1rem; font-weight:400; }
+.skill-history { display:flex; align-items:baseline; justify-content:space-between; gap:.4rem 1.2rem; padding:.65rem 0; margin-left:1.1rem; flex-wrap:wrap; font-size:.94rem; color:var(--soft); }
+.skill-history b { font-weight:500; color:var(--ink); display:inline-block; min-width:5.3rem; }
+.skill-history .ways { margin:0; }
 
 /* letters */
 .google { display: inline-flex; align-items: center; gap: .75rem; min-height: 2.75rem; padding: .4rem 1.1rem; background: #fff; color: #1f1f1f; border: 1px solid #747775; border-radius: var(--r); font-weight: 500; text-decoration: none; } .google:hover { background: #f6f8fb; }

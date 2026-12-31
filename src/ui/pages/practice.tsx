@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Skill } from '../../core/types.ts';
 import { ITEMS, sceneById } from '../../course/en-ko/index.ts';
 import { mediaById } from '../../course/en-ko/media.ts';
+import { afterOuting } from '../../course/en-ko/bridges.ts';
 import { pickOutsideTask, pickTask, type Focus, type Task } from '../../core/select.ts';
 import { bookmark, metForm, resumeReview } from '../../core/review.ts';
 import { DAY, declare } from '../../core/evidence.ts';
@@ -35,7 +36,7 @@ export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: str
     return { title: `Around “${s.title}”`, relatedScenes: [s.id], relatedTopics: s.topics };
   }, [from?.kind, from?.id]);
   const task = useMemo(
-    () => n === 0 && saved ? saved : (source
+    () => n === 0 && saved ? saved : (n === 0 && source && from && focus === 'mix' ? afterOuting(learner(), from) : undefined) ?? (source
       ? pickOutsideTask(learner(), source.relatedScenes, source.relatedTopics, ITEMS, { focus, recent: recent.current, extra, prefer: 'say' })
       : pickTask(learner(), ITEMS, { focus, recent: recent.current, topics, extra, prefer: 'say' })),
     [focus, n, extra, source?.title],
@@ -67,7 +68,7 @@ export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: str
         {task ? (
           <div class="now" key={`${n}${focus}${source?.title ?? ''}`}>
             <p class="reason">{task.why}</p>
-            <TaskView task={task} onDone={() => {
+            <TaskView task={task} outside={!!source && n === 0 && focus === 'mix'} onDone={() => {
               change(x => ({ ...x, review: undefined }));
               if (task.kind === 'get') on(); else setDone(true);
             }} />
@@ -89,7 +90,7 @@ export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: str
   );
 }
 
-function TaskView({ task, onDone }: { task: Task; onDone: () => void }) {
+function TaskView({ task, outside, onDone }: { task: Task; outside: boolean; onDone: () => void }) {
   const [sent, setSent] = useState<{ ko: string; en: string; example: boolean } | null>(null);
   const [known] = useState(() => metForm(learner(), task, task.kind === 'mine' ? undefined : sceneById(task.item.scene)));
   useEffect(() => () => stop(), []);
@@ -104,7 +105,7 @@ function TaskView({ task, onDone }: { task: Task; onDone: () => void }) {
     <>
       {task.cue.after && <div class="prompt-line recap"><Play text={task.cue.after.ko} who={task.cue.after.who} /><span>{task.cue.after.en}</span></div>}
       {sent ? <Said example={sent.example} line={{ who: 'you', ...sent }} /> : <Reply {...task.cue} item={task.item.id} only={task.skill}
-        demonstrate={known ? undefined : true} focus onDone={finish} />}
+        demonstrate={outside ? false : known ? undefined : true} focus onDone={finish} />}
     </>
   );
 }

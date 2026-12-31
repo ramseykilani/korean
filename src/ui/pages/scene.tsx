@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Line, Scene as S, Step, TurnLog } from '../../core/types.ts';
 import { ITEMS, sceneById, SCENES } from '../../course/en-ko/index.ts';
-import { mediaById } from '../../course/en-ko/media.ts';
+import { rankedMedia, usefulReply } from '../../course/en-ko/bridges.ts';
 import { nextScene, outsideReadiness } from '../../core/select.ts';
 import { attempted } from '../../core/guide.ts';
 import { EXCHANGES } from '../../course/en-ko/exchanges.ts';
@@ -142,12 +142,14 @@ function Active({ lesson, step, next, after, repeat, echo, consulted }: { lesson
 function Finish({ s }: { s: S }) {
   const l = useLearner(), next = nextScene(l, SCENES, ITEMS), p = l.scenes[s.id];
   const tried = p?.log.some(attempted), readiness = outsideReadiness(l, s, ITEMS);
-  const talk = tried && readiness !== 'none' ? REHEARSALS.find(r => r.scene === s.id) : undefined;
+  const used = usefulReply(l,s);
+  const talk = tried && (used || readiness !== 'none') ? REHEARSALS.find(r => r.scene === s.id) : undefined;
   // A specific, usable line, even for someone who has only listened.
-  const one = s.steps.find(x => x.kind === 'reply' && !x.expect.slot);
+  const one = used && !used.step.expect.slot ? used.step : s.steps.find(x => x.kind === 'reply' && !x.expect.slot);
   const example = one?.kind === 'reply' ? one.expect.models[0] : undefined;
-  const outside = useRef(tried && readiness === 'spoken' && l.prefs.outside && s.outside && !l.shownOutside[s.id] ? s.outside : null);
-  const m = l.prefs.outside && tried && !outside.current ? s.media?.map(mediaById).find(Boolean) : undefined;
+  const outside = useRef(tried && l.prefs.outside && !l.shownOutside[s.id]
+    ? (readiness === 'spoken' && s.outside || used?.suggestion) : null);
+  const m = l.prefs.outside && tried && !outside.current ? rankedMedia(l).find(m => m.after.includes(s.id)) : undefined;
   useEffect(() => {
     if (outside.current) change((x) => ({ ...x, shownOutside: { ...x.shownOutside, [s.id]: Date.now() }, suggested: { kind: 'outside', id: s.id, at: Date.now() } }));
   }, []);
@@ -163,7 +165,7 @@ function Finish({ s }: { s: S }) {
         <a class="link" href="#/">Back home</a>
       </div>
       {m && <details class="media-hint"><summary>Something to watch</summary><p><a href={m.search} target="_blank" rel="noreferrer" onClick={() => change((x) => ({ ...x, suggested: { kind: 'media', id: m.id, at: Date.now() } }))}>{m.title}</a> · {m.why}</p>
-        <p><Play text={m.listen[0]} who="jiwoo" /> Listen for <Mixed text={m.listen[0]} /> ({m.listen[1]})</p></details>}
+        <p>Listen for</p><div class="takeaway"><Play text={m.listen[0]} who="jiwoo" /><div><Ko line={{ko:m.listen[0],en:m.listen[1]}} guide /><p>{m.listen[1]}</p></div></div></details>}
     </section>
   );
 }
