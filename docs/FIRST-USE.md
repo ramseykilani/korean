@@ -4,11 +4,20 @@ The owner described [guessing at the first question](../sources/06-guessing.txt)
 
 A useful first minute ends with something the learner can say, understand or notice in the next conversation. Someone who closes the page after the first line should have learned something.
 
+## Who decides what happens next
+
+The learner decides what they came to do. We decide how to teach it. A new learner who follows the most prominent button should end up saying hello, with no detour through a quiz or a choice of teaching methods. The [owner's account of missing the mic](../sources/08-speaking.txt) and [the screen after hello](../sources/09-attention.txt) are examples of what to check.
+
+- **One place to look.** Introduce the situation directly above the exchange when it changes. Lead with one useful phrase and show what it means. When one part changes, draw attention to that part. Keep the explanation of sound changes available for later.
+- **One next step.** The app chooses when to introduce a phrase, ask for a reply or vary a familiar example. A new name in the same sentence is one change. Adding a friend, a second sentence and a new ending at the same time is too much. The [learner should never have to schedule the exercise](../sources/10-guidance.txt).
+- **Speaking comes first.** [Assume a desktop learner can speak](../sources/11-mic-first.txt). Show **Speak with mic**. Ask for permission only on activation. Make it clear when the mic is listening and how to stop or cancel. Keep typing and passing on a turn behind **Without a mic**. If the device or permission fails, offer those alternatives right away. Preserve drafts and deliberate writing practice.
+- **A clear way back.** A skip leaves the learner’s speaking skill unchanged. Let them practise the missed line from the conversation history without replaying the whole lesson. Leave their current question, draft and saved place intact.
+
 ## What a new phrase needs
 
 - Let the learner hear the line, see it written and understand what it means in this situation. Give one concrete thing to listen for. Keep technical explanations available on request.
 - A name needs a sound, a written form and a connection to the spelling in the translation. Explain changes when the next syllable changes what a learner hears. Preserve the spelling someone actually supplied. Use a borrowed name only in that lesson.
-- Offer an example reply and a way to rehearse it without a microphone. On a later turn, leave space to recall it. Keep the example within reach. An optional variation should change something the learner can pick out with the help already offered.
+- Offer an example reply and let the learner say it. On a later turn, leave space to recall it. Keep the example within reach. Choose variations the learner can distinguish using what they’ve already learned.
 - Let the person pause, ask what a line means, review earlier lines or leave without giving an answer. Keep their place and unfinished typing. One destination under Menu should explain each other activity in everyday language.
 - Follow curiosity. Let a person jump into any lesson. Seeing an invitation to go outside gives us no evidence that they went or that they know a phrase.
 

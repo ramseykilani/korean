@@ -4,6 +4,8 @@
 
 No streaks, points, quotas or due cards. Stop anywhere. Come back whenever.
 
+The app guides you through one exchange at a time. When it’s your turn, **Speak with mic** starts recording. Choose **Without a mic** to type or skip a reply. You can pause at any point.
+
 ## Run it
 
 You need [Node.js](https://nodejs.org) 22.18 or newer.
@@ -96,6 +98,8 @@ npm run dev
 - [Names, reading support and too many choices](sources/07-first-use.txt)
 - [Accidentally skipping the microphone](sources/08-speaking.txt)
 - [Where to look after hello](sources/09-attention.txt)
+- [Let the app choose the next exercise](sources/10-guidance.txt)
+- [Speaking by default on desktop](sources/11-mic-first.txt)
 
 The messages are transcriptions of visible user text, including the backslashes. Chat interface labels and attachment metadata are excluded. The essay is a direct copy of the supplied file.
 

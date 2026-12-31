@@ -2,6 +2,14 @@
 
 The [first-use review](docs/FIRST-USE.md) updates this plan after the owner's first walkthrough. Apply it to new and existing lessons. Teach unfamiliar Korean before any recognition question, infer reading support during ordinary use and offer one clear next step. Keep earlier plans as background wherever they differ.
 
+## Guide the learner and lead with speech
+
+The learner chooses what interests them, how long to stay and when to pause. The app chooses the next exercise. Never ask a beginner whether they need extra practice. Put the situation, the phrase and what to do with it in one reading order. Introduce one change at a time.
+
+On desktop, assume the learner can speak. **Speak with mic** is the primary action on reply turns. Only a deliberate click or keyboard activation starts the mic. Never present a general “Continue” that accepts an example or skips a speaking turn. Put typing and skipping behind **Without a mic**, and reveal them automatically when recording is unavailable. Respect an unfinished draft and an explicitly chosen writing exercise. A learner who passes on a reply can practise it later without losing their place.
+
+See the original feedback on [speaking](sources/08-speaking.txt), [attention](sources/09-attention.txt), [curriculum decisions](sources/10-guidance.txt) and [the desktop default](sources/11-mic-first.txt). Check the [first-use scenarios](docs/FIRST-USE.md) before changing these controls.
+
 Build a complete, working desktop web application for an English speaker learning Korean, paired with a bounded starter curriculum so the owner can actually use it end to end before we expand the course.
 
 The goal is simple: **make learning Korean faster, calmer and more effective than juggling existing apps**—a low-friction tool ("the womb that helps you enter into the world") that builds enough comprehension, active phrasing and confidence to enjoy Korean media and talk with real people.

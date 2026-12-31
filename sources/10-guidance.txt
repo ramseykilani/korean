@@ -1,0 +1,5 @@
+Again I don't like what is this idea of optional versus non-optional exercises. The system should guide me through the curriculum.\
+\
+I don't know if I want an extra exercise or not do I? Is that something I should know?\
+\
+The UI didn't make that apparent to me. I literally just clicked Continue by accident because Continue seemed like the button that I should click on.

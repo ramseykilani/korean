@@ -1,0 +1,3 @@
+Also the default should be that you're using the mic and only if you decide not to use the mic then it'll be like hey you can skip using the mic. But let's assume that the person's going to use the mic because that's way better.\
+\
+And especially since this is desktop first hopefully you're at home or something and it just makes for a better experience for you learning.
