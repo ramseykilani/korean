@@ -3,18 +3,20 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Line, Note } from '../core/types.ts';
 import { analyze, form, formsOf, pronounce, romanize, search, type Gloss, type Hit, type Verb } from '../lang/ko/index.ts';
 import { ITEMS, SCENES } from '../course/en-ko/index.ts';
+import { changeFor, teachingContext } from '../course/en-ko/line-context.ts';
 import { fromIdea } from '../course/en-ko/frames.ts';
 import { Ko, Play, Icon } from './parts.tsx';
 import { change, keepPhrase, useLearner, useStatus } from './state.ts';
-import { explain } from './live.ts';
+import { explain, type Explanation } from './live.ts';
+import { useCapture } from './audio.ts';
 import { go } from './route.ts';
 import { Source, useSource } from './watch.ts';
 
-type Shown = { kind: 'note'; note: Note } | { kind: 'word'; token: string; line?: Line } | { kind: 'search' } | null;
+type Shown = { kind: 'note'; note: Note } | { kind: 'word'; token: string; line?: Line; offset?: number } | { kind: 'search' } | null;
 let shown: Shown = null, query = '', open = false;
 const source = new Source(), tell = source.tell;
 export function showNote(note: Note) { shown = { kind: 'note', note }; open = true; tell(); }
-export function showWord(token: string, line?: Line) { shown = { kind: 'word', token, line }; open = true; tell(); }
+export function showWord(token: string, line?: Line, offset?: number) { shown = { kind: 'word', token, line, offset }; open = true; tell(); }
 export function closeMargin() { open = false; shown = null; query = ''; tell(); }
 export function clearNote() { if (shown?.kind === 'note') { shown = null; open = false; tell(); } }
 export function openLookup() { open = true; tell(); setTimeout(() => document.querySelector<HTMLInputElement>('#lookup')?.focus(), 0); }
@@ -38,11 +40,13 @@ export function LookupField() {
 
 export function Margin() {
   useMargin();
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => { if (shown && panel.current) panel.current.scrollTop = 0; }, [shown]);
   return (
-    <aside class={`margin ${open ? 'is-open' : ''}`} aria-label="Notes and lookup" aria-live="polite">
+    <aside ref={panel} class={`margin ${open ? 'is-open' : ''}`} aria-label="Notes and lookup" aria-live="polite">
       {shown && <button class="quiet close" onClick={closeMargin} aria-label="Close notes"><Icon name="close" /></button>}
       {shown?.kind === 'note' && <NoteView note={shown.note} />}
-      {shown?.kind === 'word' && <WordView token={shown.token} line={shown.line} />}
+      {shown?.kind === 'word' && <WordView token={shown.token} line={shown.line} offset={shown.offset} />}
       {shown?.kind === 'search' && <SearchView q={query} />}
     </aside>
   );
@@ -58,23 +62,41 @@ function NoteView({ note }: { note: Note }) {
   );
 }
 /** English prose with Korean set in the Korean face. */
-export function Mixed({ text }: { text: string }) {
-  return <>{text.split(/([가-힣ㄱ-ㅣ][가-힣ㄱ-ㅣ\s~…]*[가-힣ㄱ-ㅣ]|[가-힣ㄱ-ㅣ])/).map((p, i) => (i % 2 ? <span key={i} class="ko" lang="ko">{p}</span> : p))}</>;
+export function Mixed({ text, sounds }: { text: string; sounds?: boolean }) {
+  const seen = new Set<string>();
+  return <>{text.split(/([가-힣ㄱ-ㅣ][가-힣ㄱ-ㅣ\s~…]*[가-힣ㄱ-ㅣ]|[가-힣ㄱ-ㅣ])/).map((p, i, all) => {
+    if (i % 2 === 0) return p;
+    const read = sounds && /[가-힣]/.test(p) && !seen.has(p) && !/^\s*\([a-z]/i.test(all[i + 1] ?? '');
+    seen.add(p);
+    return <span key={i}><span class="ko" lang="ko">{p}</span>{read && <span class="reading"> ({romanize(p, true)})</span>}</span>;
+  })}</>;
 }
 export function LineRow({ line }: { line: Line }) {
   return <div class="line-row"><Play text={line.ko} who={line.who} /><div><Ko line={line} /><span class="en">{line.en}</span></div></div>;
 }
 
-function WordView({ token, line }: { token: string; line?: Line }) {
+function WordView({ token, line, offset }: { token: string; line?: Line; offset?: number }) {
   const g = analyze(token);
   const word = g?.base ?? token;
+  const link = line && changeFor(line, token, offset);
+  const dictionary = <>
+    <Sounds text={token} roman={true} />
+    {g ? <GlossView g={g} /> : <p>This one isn’t in the course dictionary. <Naver q={token} /></p>}
+    {g && !g.name && <Uses word={word} not={line?.ko} />}
+  </>;
   return (
     <div class="word" key={token + line?.ko}>
-      <div class="word-head"><h2 class="ko" lang="ko">{token}</h2><Play text={word} who="letters" quietIfNone /></div>
-      <Sounds text={token} roman={true} />
-      {g ? <GlossView g={g} /> : <p>This one isn’t in the course dictionary. <Naver q={token} /></p>}
-      {g && !g.name && <Uses word={word} not={line?.ko} />}
-      {line && <Ask line={line} />}
+      {link ? <>
+        <div class="word-head"><h2 class="ko" lang="ko">{link.span}</h2><Play text={line.ko} who={line.who} label="Hear the line" /></div>
+        <Sounds text={link.span} roman />
+        <p class="connection"><Mixed text={link.why} sounds /></p>
+        <div class="compare-line"><h3>Compare</h3><LineRow line={link.earlier} /></div>
+      </> : <>
+        <div class="word-head"><h2 class="ko" lang="ko">{token}</h2><Play text={word} who="letters" quietIfNone /></div>
+        {dictionary}
+      </>}
+      {line && <Ask line={line} selected={token} />}
+      {link && <details class="word-alone"><summary>Look up <span class="ko" lang="ko">{token}</span> on its own</summary>{dictionary}</details>}
       {line && !line.ko.includes('○') && <KeepButton ko={line.ko} en={line.en} />}
     </div>
   );
@@ -153,16 +175,62 @@ function HitRow({ h }: { h: Hit }) {
   );
 }
 
-function Ask({ line }: { line: Line }) {
-  const st = useStatus(), [q, setQ] = useState(''), [a, setA] = useState<string | null>(null), [busy, setBusy] = useState(false);
-  const alive = useRef(true); useEffect(() => () => { alive.current = false; }, []);
-  if (!st.llm) return null;
-  return (
-    <form class="ask" onSubmit={async (e) => { e.preventDefault(); if (!q.trim()) return; setBusy(true); const r = await explain(line.ko, line.en, q); if (alive.current) { setBusy(false); setA(r?.text ?? 'No answer this time. Try again in a moment.'); } }}>
-      <label>Ask about this line<input value={q} onInput={(e) => setQ(e.currentTarget.value)} placeholder="Why 에서 and not 에?" /></label>
-      {busy ? <p class="wait">Thinking</p> : a && <p><Mixed text={a} /></p>}
-    </form>
-  );
+/** The question stays beside the line. Only a deliberate submit contacts the
+ * model. Changing lines discards the exchange and cancels a pending answer. */
+export function Ask({ line, selected, onHelp, onFocus }: {
+  line: Line; selected?: string; onHelp?: () => void; onFocus?: () => void;
+}) {
+  const st = useStatus(), recording = useCapture();
+  useMargin();
+  if (!st.llm || !line.ko.trim() || line.ko.includes('○')) return null;
+  // Keep the inline draft intact while a selected word has its own question.
+  const hidden = recording || (!selected && shown?.kind === 'word' && !!shown.line);
+  return <Question key={JSON.stringify([line.ko,line.en,selected])} line={line} selected={selected}
+    hidden={hidden} onHelp={onHelp} onFocus={onFocus} />;
+}
+function Question({ line, selected, hidden, onHelp, onFocus }: {
+  line: Line; selected?: string; hidden: boolean; onHelp?: () => void; onFocus?: () => void;
+}) {
+  const [q, setQ] = useState(''), [last, setLast] = useState<Explanation>(), [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const request = useRef<AbortController | undefined>(undefined), input = useRef<HTMLInputElement>(null);
+  useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => {
+    const form = input.current?.form;
+    if (last && form && !hidden && form.contains(document.activeElement)) form.scrollIntoView({block:'nearest'});
+  }, [last]);
+  const submit = async () => {
+    const question = q.trim();
+    if (!question || request.current || hidden) return;
+    const cancel = request.current = new AbortController();
+    input.current?.focus({preventScroll:true});
+    setBusy(true); setError(false); onHelp?.();
+    const result = await explain(line.ko, line.en, question, teachingContext(line), selected, last, cancel.signal);
+    if (cancel.signal.aborted) return;
+    request.current = undefined;
+    setBusy(false);
+    if (!result?.text.trim()) { setError(true); return; }
+    setLast({ question, answer:result.text.trim() });
+    setQ('');
+  };
+  const label = last ? 'Ask a follow-up' : selected ? 'Ask about this word' : 'Ask about this line';
+  return <form class={`ask ${selected ? 'word-question' : 'inline-question'}`} aria-label="Ask AI about this line" hidden={hidden}
+    onSubmit={e => { e.preventDefault(); void submit(); }}>
+    <div class="question-answer" aria-live="polite">
+      {last && !busy && <div class="answered">
+        <div class="last-question"><span>{last.question}</span>
+          <button type="button" aria-label="Close answer" class="quiet" onClick={() => { setLast(undefined); setError(false); input.current?.focus(); }}><Icon name="close" /></button></div>
+        <p><Mixed text={last.answer} sounds /></p>
+      </div>}
+      {busy && <p class="wait">Reading your question…</p>}
+      {error && <p>Couldn’t get an answer. Your question is still here.</p>}
+    </div>
+    <div class="question-row">
+      <input ref={input} aria-label={label} placeholder={label + '…'} autoComplete="off" maxLength={300}
+        readOnly={busy} onFocus={onFocus} value={q} onInput={e => { setQ(e.currentTarget.value); setError(false); }} />
+      <button type="submit" class="ask-send" disabled={busy || !q.trim()}>{error ? 'Try again' : 'Ask AI'}</button>
+    </div>
+  </form>;
 }
 export function KeepButton({ ko, en, idea, source = 'course' }: { ko: string; en: string; idea?: string; source?: 'course' | 'frame' | 'model' | 'own' }) {
   const l = useLearner(), kept = l.phrases.some((p) => p.ko === ko);

@@ -11,7 +11,7 @@ import { Answer, PlayBack, type How } from '../answer.tsx';
 import { Cloth } from '../cloth.tsx';
 import { Icon, Ko, Play } from '../parts.tsx';
 import { Said, Ways } from '../steps.tsx';
-import { closeMargin, Mixed, useMarginOpen } from '../margin.tsx';
+import { Ask, closeMargin, Mixed, useMarginOpen } from '../margin.tsx';
 
 const kit: TalkKit = { judge, landed, repair: REPAIR, askBack: ASK_BACK, puzzled: PUZZLED, english: ENGLISH };
 
@@ -129,6 +129,7 @@ function Conversation({ id, r, topic, live, canLive, onMode }: { id: string; r?:
     .filter((m, i, all) => all.findIndex(x => m.ko === x.ko) === i), saved).slice(0, 5);
   const noted = log.filter(e => e.mine && e.j && e.j.verdict !== 'fine' && e.j.better);
   const active = log.at(-1), earlier = log.slice(0, -1), lastMine = log.findLast(e => e.mine);
+  const [revealed, setRevealed] = useState<Entry>();
   const showHelp = () => { if (state) position(state, true); };
   const use = (m: Line) => void send(m.ko, 'tap', true);
   const title = r?.title ?? 'Open conversation';
@@ -144,7 +145,7 @@ function Conversation({ id, r, topic, live, canLive, onMode }: { id: string; r?:
         {live && <p class="hint">Live conversation with a language model. This chat ends when you leave.</p>}
         {active && <div class="active-turn" aria-live="polite" key={log.length}>
           {earlier.at(-1) && !earlier.at(-1)!.mine && <p class="ack">{earlier.at(-1)!.line.en}</p>}
-          <Spoken e={active} />
+          <Spoken e={active} onOpen={() => setRevealed(active)} />
           {lastMine?.j?.why && lastMine !== active && !over && <p class="hint"><Mixed text={lastMine.j.why} /></p>}
         </div>}
         {busy && <p class="wait" role="status">Thinking of a reply</p>}
@@ -185,6 +186,8 @@ function Conversation({ id, r, topic, live, canLive, onMode }: { id: string; r?:
             )}
           </section>
         )}
+        {active && !active.mine && !busy && (!active.hidden || revealed === active) && <Ask key={log.length}
+          line={active.line} onHelp={() => { assisted.current = true; }} />}
         {!recording && !busy && !over && active && !active.mine && <details key={`repeat-${log.length}`} class="other-replies"
           onToggle={e => { if (e.currentTarget.open) repeatShown.current = true; }}>
           <summary>Ask them to repeat</summary>
@@ -211,9 +214,9 @@ function Carry({ onUse, onRead }: { onUse?: (ko: string) => void; onRead: () => 
     <div class="carry"><Ways models={l.phrases.map(p => ({ ko: p.ko, en: p.en, who: 'you' }))} onUse={onUse && (line => onUse(line.ko))} /></div>
   </details>;
 }
-function Spoken({ e }: { e: Entry }) {
+function Spoken({ e, onOpen }: { e: Entry; onOpen?: () => void }) {
   const [open, setOpen] = useState(!e.hidden);
   if (e.mine) return <div class="yours"><Said example={e.how === 'tap'} line={e.line} plain />{e.j?.why && <p class="nudge"><Mixed text={e.j.why} />{e.j.by === 'model' && ' (from the language model)'}</p>}</div>;
   return <div class="theirs"><Said line={e.line} veil={!open} plain={!hasHangul(e.line.ko)} />
-    {!open && <button class="link reveal" onClick={() => setOpen(true)}>Show the words</button>}</div>;
+    {!open && <button class="link reveal" onClick={() => { setOpen(true); onOpen?.(); }}>Show the words</button>}</div>;
 }

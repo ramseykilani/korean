@@ -11,7 +11,7 @@ import { dropPhrase, keepPhrase, learner, setDraft, useLearner, useStatus } from
 import { lastTrouble, makePhrase, type Phrase } from '../live.ts';
 import { HangulField } from '../input.tsx';
 import { Ko, Play } from '../parts.tsx';
-import { linesAbout, LineRow, Mixed } from '../margin.tsx';
+import { Ask, linesAbout, LineRow, Mixed } from '../margin.tsx';
 
 type Result = { idea: string; built?: Built; model?: Phrase; trouble?: string };
 
@@ -69,6 +69,7 @@ function FromModel({ idea, p }: { idea: string; p: Phrase }) {
       {now.ko === p.ko && p.note && <p><Mixed text={p.note} /></p>}
       {p.caution && <p class="trouble">{p.caution}</p>}
       <Keep ko={now.ko} en={now.en} idea={idea} source="model" />
+      <Ask line={now} />
       {now.ko === p.ko && p.pieces.length > 1 && <details><summary>What the words mean</summary><dl class="bits">{p.pieces.map((x, i) => <div key={i}><dt class="ko" lang="ko">{x.ko}</dt><dd>{x.en}</dd></div>)}</dl></details>}
       <details><summary>Other ways to say it</summary>
       <ul class="models">{[{ ko: p.ko, en: p.en }, ...p.variations].filter((v) => v.ko !== now.ko).map((v) => <li key={v.ko}><Play text={v.ko} who="you" /><div><Ko line={{ who: 'you', ...v }} /><span class="en">{v.en}</span></div><button class="use" onClick={() => setNow(v)}>Use this version</button></li>)}</ul>
@@ -110,6 +111,7 @@ function FromCourse({ r }: { r: Result }) {
       <p class="en">{b.en}</p>
       {b.note && <p><Mixed text={b.note} /></p>}
       <Keep ko={b.ko} en={b.en} idea={r.idea} source="frame" />
+      <Ask line={{ko: b.ko, en: b.en}} />
       {others.length > 0 && <details><summary>Change what it’s about</summary><div class="chips">{others.map((w) => <button class="chip" key={w.ko} onClick={() => put(w)}><span class="ko" lang="ko">{w.ko}</span> {w.en.split(',')[0]}</button>)}</div></details>}
       <Edit key={b.ko} ko={b.ko} onChange={(ko) => setB({ ...b, ko })} />
       {r.trouble && <p class="hint">{r.trouble} This was built from the course instead.</p>}

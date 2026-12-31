@@ -52,6 +52,12 @@ export function teachFirst(l: Learner, item: string | undefined, skill: 'read' |
   return !evidence?.solo && l.introductions?.[item] == null;
 }
 
+/** A familiar intention can be expressed with language the learner has
+ * never met. Don't hide a first explanation just because the skill is strong. */
+export function metCue(l: Learner, item: string | undefined, cue: string) {
+  return l.forms?.[cue] != null || (!!item && Object.values(l.evidence[item] ?? {}).some(e => e?.cues.includes(cue)));
+}
+
 /** One exercise per turn. Change the context after an independent success,
  * never because someone clicked through an example or used a transcript. */
 export function varyListening(l: Learner, item: string, cue: string, now = Date.now()): boolean {

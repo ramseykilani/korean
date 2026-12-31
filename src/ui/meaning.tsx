@@ -4,14 +4,14 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Choice, Help, Line, Note, TurnLog } from '../core/types.ts';
 import { Stopwatch } from '../core/pace.ts';
-import { choiceObservation, needsPronunciation, teachFirst, varyListening } from '../core/support.ts';
+import { choiceObservation, metCue, needsPronunciation, teachFirst, varyListening } from '../core/support.ts';
 import { CAST, itemById } from '../course/en-ko/index.ts';
 import { guides, inBetween, transfers } from '../course/en-ko/guides.ts';
 import { romanize } from '../lang/ko/index.ts';
 import { clipsReady, play, stop, useCapture, usePlaying, playKey } from './audio.ts';
 import { encounter, learner, noteDown } from './state.ts';
 import { Ko, Play, mixed, Icon } from './parts.tsx';
-import { Mixed, useMarginOpen } from './margin.tsx';
+import { Ask, Mixed, useMarginOpen } from './margin.tsx';
 import { NoteButton } from './note.tsx';
 
 export interface CatchProps {
@@ -67,7 +67,7 @@ export function Notice({ id }: { id: string }) {
   if (!g) return null;
   return <div class="notice">
     <div class="noticing"><b class="ko" lang="ko">{g[0]}</b> <span>{romanize(g[0], true)}</span></div>
-    <p><Mixed text={g[1]} /></p>
+    <p><Mixed text={g[1]} sounds /></p>
   </div>;
 }
 
@@ -79,7 +79,8 @@ export function Catch(props: CatchProps) {
   // detour. Reassess that choice. New saves identify the actual recording.
   const [mode, setMode] = useState(() => {
     if (lesson && cue && props.resume === cue.id) return 'transfer';
-    return props.newForm || teachFirst(learner(), item, skill, !!lesson) ? 'learn' : lesson ? 'familiar' : 'check';
+    const firstChange = lesson && guides[id]?.[2] && !metCue(learner(), item, id);
+    return props.newForm || firstChange || teachFirst(learner(), item, skill, !!lesson) ? 'learn' : lesson ? 'familiar' : 'check';
   });
   // Always hear the character's actual line in context. Choose a comparison
   // only when there is evidence to build on, with one action in either case.
@@ -96,8 +97,10 @@ export function Catch(props: CatchProps) {
  * the same words are also the learner's reply. */
 export function ListenLine({ item, line, id, read = false, focus }: { item?: string; line: Line; id?: string; read?: boolean; focus?: string }) {
   const { audio, listen } = useListen(line, read);
+  const guide = id ? (guides[id] ?? inBetween[id]) : undefined;
+  const firstChange = id && guide?.[2] && !metCue(learner(),item,id);
   return <div class="spoken-line">
-    <Ko line={line} item={item} focus={focus ?? (id ? (guides[id] ?? inBetween[id])?.[0] : undefined)} guide={!item || id === 'hello.3' || id === 'hello.4' ? true : undefined} />
+    <Ko line={line} item={item} focus={focus ?? guide?.[0]} guide={!item || id === 'hello.3' || id === 'hello.4' || firstChange ? true : undefined} />
     <p class="translation">{line.en}</p>
     {read ? <Play text={line.ko} who={line.who} label="Hear it" /> : <Sound line={line} audio={audio} replay={listen} />}
   </div>;
@@ -119,6 +122,7 @@ function Introduction({ id, item, skill, line, note, onDone, comparison, familia
       <button type="button" class="btn" onClick={advance}>{comparison ? 'Listen for a change' : 'Next line'} <Icon name="next" /></button>
       <NoteButton note={note} />
     </div>}
+    {!done && <Ask line={line} />}
   </section>;
 }
 
@@ -203,5 +207,7 @@ function Check({ id, item, skill, line, ask, choices, look, note, hint, focus, l
         {selected && <button class="link guessed" onClick={() => advance(true)}>I was guessing</button>}
       </div>}
     </>}
+    {visible && !done && <Ask line={line} onFocus={() => watch.current.interrupt()}
+      onHelp={() => { if (!answer) setHelp('text'); }} />}
   </section>;
 }

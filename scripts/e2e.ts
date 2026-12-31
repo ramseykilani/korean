@@ -152,6 +152,66 @@ test('after hello, guide one name at a time without an exercise decision', async
   ok((await saved()).evidence.im.type.solo === 0, 'using a supplied example never claims an independent introduction');
 });
 
+test('the explanation arrives before the question and both parts of an ending tell the same story', async ({ p, url, ok, seed, saved }) => {
+  await seed(reader({ current:'hello', scenes:{hello:{at:9,log:[],touched:1}},
+    forms:{ 'hello.4':1 }, evidence:{ 'name-q':{ hear:{ ...solo(30,0), solo:8, cues:['hello.4','name-q.m1'] } } } }));
+  await p.goto(url + '#/scene/hello');
+  await p.waitForSelector('.current .notice');
+  const clue = await p.locator('.current .notice').innerText();
+  ok(/라고 합니다/.test(clue) && /예요/.test(clue) && /more formal/.test(clue), 'the new way of introducing yourself is compared to the old one without a click');
+  ok((await p.locator('.spoken-line .ko mark').allTextContents()).join(' ') === '라고 합니다'
+    && (await p.locator('.spoken-line .roman mark').innerText()) === 'ra-go ham-ni-da', 'the same expression is highlighted across two words in both scripts');
+  for (const word of ['민호라고','합니다']) {
+    await p.locator('.spoken-line .w').filter({hasText:word}).press('Enter');
+    await p.waitForSelector('.margin .connection');
+    ok(await p.locator('.word-head h2').innerText() === '라고 합니다' && /저는 지우예요/.test(await p.locator('.compare-line').innerText()), 'the word ' + word + ' explains the whole phrase and offers the earlier recording');
+    await p.click('.margin .close');
+  }
+  ok((await saved()).scenes.hello.at === 9, 'lookup left the lesson in place');
+  await p.click('.current > .ways .btn');
+  await p.waitForSelector('.teaching .notice');
+  ok(/성함이/.test(await p.locator('.notice').innerText()), 'familiarity with the everyday question cannot suppress the new polite form');
+}, { context:{viewport:{width:1280,height:720}} });
+
+test('ask about the current line without interrupting the lesson or sending learner history', async ({ p, c, url, ok, seed, saved }) => {
+  const requests:any[] = [];
+  let release: (() => void) | undefined;
+  await c.route('**/api/explain', async (route:any) => {
+    const body=route.request().postDataJSON();
+    requests.push(body);
+    if (body.question === 'Lost my connection?' && requests.filter(x => x.question === body.question).length === 1)
+      return route.fulfill({ json:{text:''} });
+    if (body.question === 'One more?') await new Promise<void>(r => { release = r; });
+    await route.fulfill({ json:{text:'라고 합니다 is more formal.'} }).catch(()=>{});
+  });
+  await seed(reader({ current:'hello', scenes:{hello:{at:9,log:[],touched:1}},
+    drafts:{'other':'a private draft'}, phrases:[{ko:'사과 주세요.',en:'private phrase',source:'own',id:'fruit',at:1}] }));
+  await p.goto(url + '#/scene/hello');
+  const field = p.locator('main .inline-question input');
+  await field.fill('What is raggo hamnida?');
+  await p.locator('.spoken-line .w').filter({hasText:'합니다'}).click();
+  ok(requests.length === 0 && await p.locator('.ask:visible').count() === 1, 'opening a word and typing do not spend a request or show two inputs');
+  await p.fill('.margin .ask input','Why hamnida?'); await p.click('.margin .ask-send');
+  await p.waitForSelector('.margin .answered');
+  ok(requests[0].selected === '합니다' && requests[0].context.includes('지우예요') && requests[0].line.includes('민호라고'), 'word question includes the clicked word, current sentence and familiar contrast');
+  await p.click('.margin .close');
+  ok(await field.inputValue() === 'What is raggo hamnida?', 'the inline draft is intact after lookup');
+  await field.press('Enter'); await p.waitForSelector('main .answered');
+  ok(/ra-go ham-ni-da/.test(await p.locator('main .answered').innerText()), 'the Korean in the answer includes a local pronunciation guide');
+  await field.fill('Can I use either?'); await field.press('Enter');
+  await p.waitForFunction(()=>document.querySelector('main .last-question')?.textContent?.includes('Can I use either?'));
+  ok(requests[2]?.previous?.question === 'What is raggo hamnida?' && !requests[2].selected, 'a follow-up includes the previous exchange about this line');
+  ok(!/private draft|private phrase|사과|hello\.8/.test(JSON.stringify(requests)) && !JSON.stringify(await saved()).includes('raggo'), 'no unrelated history went to the model and questions were kept out of progress');
+  await field.fill('Lost my connection?'); await field.press('Enter'); await p.waitForSelector('main .ask-send:has-text("Try again")');
+  ok(await field.inputValue() === 'Lost my connection?' && (await saved()).scenes.hello.at === 9,'a failed question can be retried on the same line');
+  await p.click('main .ask-send'); await p.waitForFunction(()=>document.querySelector('main .last-question')?.textContent?.includes('Lost my connection?'));
+  await field.fill('One more?'); await field.press('Enter'); await p.waitForSelector('main .ask .wait');
+  await p.locator('main .ask').evaluate((f:HTMLFormElement)=>f.requestSubmit());
+  await p.click('.current > .ways .btn'); await p.waitForSelector('.teaching .notice');
+  release?.();
+  ok(requests.length === 6 && !await p.locator('main .answered').count() && await field.inputValue() === '', 'no duplicate call, no stale answer or draft on the next line');
+}, { url:canned.url, context:{viewport:{width:1280,height:720}} });
+
 test('recognition varies one familiar line on its own, including after a pause', async ({ p, c, url, ok, seed, saved }) => {
   await c.addInitScript(() => { HTMLMediaElement.prototype.play = function () { setTimeout(() => this.dispatchEvent(new Event('ended')), 5); return Promise.resolve(); }; });
   for (const s of SCENES) {

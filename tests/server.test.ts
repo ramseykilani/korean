@@ -93,6 +93,28 @@ describe('one swappable model', () => {
     expect(seen[0].body.length).toBeLessThan(6000);
     expect(text + (await (await fetch(`${url}/api/status`)).text())).not.toContain('secret-key');
   });
+  it('answers a question about the expression in context and bounds the follow-up', async () => {
+    const { url } = await start(env()); seen = [];
+    const help = {
+      line: '안녕하세요. 저는 민호라고 합니다.', english: 'Hello. My name is Minho.', selected: '합니다',
+      context: 'Jiwoo introduced herself with 저는 지우예요.',
+      question: 'Why is it hamnida?', previous: {question: 'Why raggo?', answer:'라고 marks the name.'},
+    };
+    reply = { text:'합니다 makes this introduction more formal.' };
+    const target = url + '/api/explain';
+    expect(await (await post(target, {...help, history:['unrelated text'], account:'unused'})).json()).toEqual(reply);
+    const messages = JSON.parse(seen[0].body).messages;
+    expect(messages).toHaveLength(2);
+    expect(messages[0].content).toMatch(/beginner/);
+    expect(JSON.parse(messages[1].content)).toEqual(help);
+    for (const invalid of [{question:' '}, {question:'x'.repeat(301)}, {selected:'x'.repeat(101)},
+      {context:'x'.repeat(701)}, {previous:{question:'why?',answer:'x'.repeat(701)}}]) {
+      expect((await post(target, {...help, ...invalid})).status).toBe(400);
+    }
+    expect(seen).toHaveLength(1);
+    // A tab open during a deploy can still submit the old three-field form.
+    expect((await post(target, {line:help.line, english:help.english, question:help.question})).status).toBe(200);
+  });
   it('treats a badly shaped reply as no reply', async () => {
     const { url } = await start(env());
     reply = { verdict: 'terrible' }; expect((await post(`${url}/api/check`, check)).status).toBe(502);

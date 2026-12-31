@@ -12,7 +12,7 @@ import { playKey, stop, useCapture, usePlaying } from './audio.ts';
 import { checkAnswer } from './live.ts';
 import { Answer, PlayBack, type How } from './answer.tsx';
 import { Ko, mixed, Play } from './parts.tsx';
-import { Mixed, useMarginOpen } from './margin.tsx';
+import { Ask, Mixed, useMarginOpen } from './margin.tsx';
 import { NoteButton } from './note.tsx';
 import { ListenLine } from './meaning.tsx';
 import { lastCoda, romanize } from '../lang/ko/index.ts';
@@ -50,10 +50,11 @@ interface ReplyProps {
   onStart?: () => number | null;
   consulted?: boolean; demonstrate?: boolean;
   guideId?: string;
+  promptVisible?: boolean;
 }
 type Phase = { at: 'open' } | { at: 'checking'; text: string } | { at: 'heard' | 'retry' | 'advice' | 'unsure'; text: string; how: How; j: Judgement } | { at: 'voice'; url: string | null };
 
-export function Reply({ id, item, ask, expect: raw, after, note, only, focus, repeat, echo, rehearsal, sample, onBorrow, onDone, onSkip, onHelp, exampleSeen, onStart, consulted, demonstrate, guideId = id }: ReplyProps) {
+export function Reply({ id, item, ask, expect: raw, after, note, only, focus, repeat, echo, rehearsal, sample, onBorrow, onDone, onSkip, onHelp, exampleSeen, onStart, consulted, demonstrate, guideId = id, promptVisible = true }: ReplyProps) {
   const l = useLearner(), st = useStatus(), recording = useCapture();
   const [name, setName] = useState(l.prefs.name || sample?.ko || '');
   const [display, setDisplay] = useState(l.prefs.name ? l.prefs.displayName : sample?.en);
@@ -70,12 +71,14 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
   const mounted = useRef(true);
   useEffect(() => () => { mounted.current = false; }, []);
   const margin = useMarginOpen();
+  const interrupt = () => { watch.current.interrupt(); ms.current = null; };
+  const helped = () => {
+    interrupt();
+    if (help === 'none') { setHelp('hint'); onHelp?.('hint'); }
+  };
   useEffect(() => { if (!onStart) watch.current.start(document); return () => watch.current.interrupt(); }, [id]);
   useEffect(() => {
-    if ((margin || consulted) && phase.at === 'open') {
-      watch.current.interrupt(); ms.current = null;
-      if (help === 'none') { setHelp('hint'); onHelp?.('hint'); }
-    }
+    if ((margin || consulted) && phase.at === 'open') helped();
   }, [margin, consulted]);
   const first = () => { if (!started.current) { started.current = true; ms.current = onStart ? onStart() : watch.current.read(); } };
 
@@ -121,6 +124,7 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
   };
   const mineLine = (text: string): Line => ({ who: 'you', ko: text, en: '' });
   const meaning = phase.at === 'heard' ? meaningOf(phase.text) : '';
+  const visibleLine = echo ?? (shown ? expect.models[0] : promptVisible ? after : undefined);
 
   if (needName) return <NameAsk ask={ask} onName={(n, english, keep) => {
     if (keep) setPrefs({ name: n, displayName: english });
@@ -140,7 +144,7 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
             ? <Pieces id={id} list={pieces} onSend={(t) => { first(); void send(t, 'type'); }} onBack={() => setPieces(null)} />
             : (
               <Answer id={id} onSend={send} onVoice={(url) => setPhase({ at: 'voice', url })} onFirst={first} autoFocus={focus && !shown}
-                onInterrupt={() => { watch.current.interrupt(); ms.current = null; }}
+                onInterrupt={interrupt}
                 only={rehearsal || only === 'type' ? only : undefined} resumeTyping={returnToTyping}
                 onPass={!rehearsal && (onSkip || shown) ? pass : undefined}
                 onPieces={!shown && !raw.slot ? () => { if (help === 'none') { setHelp('hint'); onHelp?.('hint'); } setPieces(mixed([...(expect.pieces ?? expect.models[0].ko.replace(/[.?!,]/g, '').split(' '))], id)); } : undefined}>
@@ -151,18 +155,22 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
             {shown && expect.models.length > 1 && <details><summary>Other ways to say it</summary><Ways models={expect.models.slice(1)} item={item} /></details>}
             <NoteButton note={note} />
           </div>}
+          {visibleLine && <Ask line={visibleLine} onFocus={interrupt} onHelp={helped} />}
         </>
       )}
       {phase.at === 'checking' && <><Said line={mineLine(phase.text)} plain /><p class="wait">Reading it</p></>}
       {phase.at === 'heard' && (
-        <div class="heard" role="status">
-          <p>I heard you say</p>
-          <Ko line={{ who: 'you', ko: phase.text, en: meaning }} item={item} />
-          {meaning && <p class="translation">{meaning}</p>}
+        <div class="heard">
+          <div class="transcription" role="status">
+            <p>I heard you say</p>
+            <Ko line={{ who: 'you', ko: phase.text, en: meaning }} item={item} />
+            {meaning && <p class="translation">{meaning}</p>}
+          </div>
           <div class="ways">
             <button type="button" class="btn" autoFocus onClick={() => settle(phase.text, phase.how, phase.j)}>{rehearsal || only ? 'Finish reply' : 'Next line'}</button>
             <button type="button" class="link" onClick={reopen}>Say it again</button>
           </div>
+          <Ask line={{ who: 'you', ko: phase.text, en: meaning }} />
         </div>
       )}
       {phase.at === 'advice' && (
@@ -237,7 +245,7 @@ function Demonstration({ line, item, guideId, name, display, saved }: { line: Li
         <Play text={sample[0]} who="you" label={sample[0]} /></div>}
     </div> : <ListenLine line={line} item={item} focus={guide?.[0]} />}
     {saved ? <p class="reply-guide">You saved this phrase.</p> : name ? <NameBridge name={name} display={display} /> : guide &&
-      <p class="reply-guide"><b lang="ko">{guide[0]}</b> {guide[1]}</p>}
+      <p class="reply-guide"><b lang="ko">{guide[0]}</b> <Mixed text={guide[1]} sounds /></p>}
   </div>;
 }
 
@@ -265,7 +273,9 @@ function NameBridge({ name, display }: { name: string; display?: string }) {
   const h = nameInHangul(name) || name;
   const label = display || nameLabel(name);
   return <p class="name-bridge">{hasHangul(h)
-    ? <>{label !== h && <>{label} can be written </>}<b lang="ko">{h}</b> ({romanize(h, true)}). Put it after 저는 (jeo-neun).{lastCoda(h) ? ' Its last sound can join the next syllable when you say it.' : ''}</>
+    ? <>{label !== h && <>{label} can be written </>}<b lang="ko">{h}</b> ({romanize(h, true)}). {lastCoda(h)
+      ? 'The name ends in a consonant, so use 이에요 (i-e-yo) after it for “I’m …”.'
+      : 'The name ends in a vowel, so use 예요 (ye-yo) after it for “I’m …”.'}</>
     : <>Say {name} as you usually do. We’ll use 입니다 (im-ni-da) after it.</>}</p>;
 }
 

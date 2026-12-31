@@ -15,7 +15,7 @@ import { Cloth } from '../cloth.tsx';
 import { Catch, NoteButton, Reply, Said } from '../steps.tsx';
 import { Ko, Icon, Play } from '../parts.tsx';
 import { missingName } from '../../lang/ko/names.ts';
-import { closeMargin, Mixed } from '../margin.tsx';
+import { Ask, closeMargin, Mixed } from '../margin.tsx';
 import { REHEARSALS } from '../../course/en-ko/rehearsals.ts';
 
 export function ScenePage({ id }: { id: string }) {
@@ -133,7 +133,8 @@ function Active({ lesson, step, next, after, repeat, echo, consulted }: { lesson
   if (step.kind === 'aside') return null;
   if (step.kind === 'line') return <><Speaker line={step.line} /><ListenLine line={step.line} id={step.line.ko} />
     <Notice id={step.line.ko} />
-    <div class="ways"><button class="btn" onClick={() => once()}>Next line <Icon name="next" /></button><NoteButton note={step.note} /></div></>;
+    <div class="ways"><button class="btn" onClick={() => once()}>Next line <Icon name="next" /></button><NoteButton note={step.note} /></div>
+    <Ask line={step.line} /></>;
   if (step.kind === 'catch') return <Catch lesson {...step} resume={place?.followup} onTry={start} skill="hear" onDone={once} />;
   if (step.kind === 'read') return <Catch lesson {...step} resume={place?.followup} onTry={start} skill="read" onDone={once} />;
   const support = place?.support?.cue === step.id ? place.support.kind : undefined;

@@ -47,7 +47,7 @@ export function ReturnExchange({ lesson, exchange: x, turn, done }: { lesson: st
         <Sound line={cue.line} audio={audio} replay={listen} />}
       {!visible && !recording && <button type="button" class="link reveal" onClick={() => reveal('prompt')}>{read ? 'Help me read it' : 'Show what they said'}</button>}
     </div>}
-    <Reply {...x.reply} id={`return:${x.reply.id}`} guideId={x.reply.id} repeat after={cue?.line}
+    <Reply {...x.reply} id={`return:${x.reply.id}`} guideId={x.reply.id} repeat after={cue?.line} promptVisible={read || visible}
       ask={!cue ? 'Say it in Korean.' : visible ? x.reply.ask : read ? 'Reply to this message in Korean.' : 'Listen, then answer in Korean.'}
       sample={learner().scenes[x.scene]?.sample}
       onStart={() => {

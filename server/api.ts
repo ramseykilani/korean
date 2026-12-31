@@ -24,7 +24,11 @@ const Inputs = {
   }),
   check: z.object({ ask: short(300), heard: short(300), models: z.array(short(200)).max(6), answer: short(300), spoken: z.boolean() }),
   phrase: z.object({ idea: short(400), style: short(60), level: short(300) }),
-  explain: z.object({ line: short(300), english: short(300), question: short(300) }),
+  explain: z.object({
+    line: short(300), english: short(300), question: short(300).trim().min(1),
+    selected: short(100).optional(), context: short(700).optional(),
+    previous: z.object({ question: short(300), answer: short(700) }).optional(),
+  }),
 };
 class Refused extends Error { readonly status: number; constructor(status: number, message: string) { super(message); this.status = status; } }
 
@@ -138,7 +142,7 @@ export function createApi({ cfg, budget, clips, records, auth }: Parts) {
     }
     if (path === '/explain') {
       const x = Inputs.explain.parse(raw);
-      return json(200, await model.ask('explain', unnamed(`Line: ${x.line}\nMeaning: ${x.english}\nQuestion: ${x.question}`)));
+      return json(200, await model.ask('explain', unnamed(JSON.stringify(x))));
     }
     throw new Refused(404, 'Nothing here.');
   }

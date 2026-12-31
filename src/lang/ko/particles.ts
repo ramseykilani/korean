@@ -4,7 +4,7 @@ import { lastCoda } from './hangul.ts';
 export const PAIRS: Record<string, [afterConsonant: string, afterVowel: string]> = {
   '을/를': ['을', '를'], '은/는': ['은', '는'], '이/가': ['이', '가'], '과/와': ['과', '와'],
   '이랑/랑': ['이랑', '랑'], '이에요/예요': ['이에요', '예요'], '이요/요': ['이요', '요'], '이나/나': ['이나', '나'],
-  '아/야': ['아', '야'], '으로/로': ['으로', '로'],
+  '아/야': ['아', '야'], '으로/로': ['으로', '로'], '이라고/라고': ['이라고', '라고'],
 };
 
 export function pick(word: string, pair: keyof typeof PAIRS & string): string {

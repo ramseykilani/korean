@@ -48,11 +48,13 @@ export function Ko({ line, help = true, item, guide, focus, class: cls }: { line
   const soundAt = sound && roman ? roman.indexOf(sound) : -1;
   const boundary = (c?: string) => !c || /[^a-z]/i.test(c);
   const exact = soundAt >= 0 && roman.lastIndexOf(sound) === soundAt && boundary(roman[soundAt - 1]) && boundary(roman[soundAt + sound.length]);
+  const lookup = (word: string, offset: number) => showWord(word.replace(/[^가-힣]/g, ''), line, offset + word.search(/[가-힣]/));
   return (
     <span class={`ko-line ${cls ?? ''}`}>
       <span class="ko" lang="ko">
         {Array.from(line.ko.matchAll(/\S+|\s+/g), ({ 0: w, index: i }) => (hasHangul(w)
-          ? <span key={i} role="button" tabIndex={0} class="w" onClick={() => showWord(w.replace(/[^가-힣]/g, ''), line)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); showWord(w.replace(/[^가-힣]/g, ''), line); } }}>{marked(w, at, focus?.length ?? 0, i)}</span>
+          ? <span key={i} role="button" tabIndex={0} class="w" onClick={() => lookup(w, i)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); lookup(w, i); } }}>{marked(w, at, focus?.length ?? 0, i)}</span>
           : w))}
       </span>
       {help && prefs.sounds && said !== line.ko && <span class="as-sounds ko">[{said}]</span>}

@@ -2,7 +2,8 @@
 import { CHUNKS, NAMES, NOUNS, VERBS, type Word } from '../../course/en-ko/lexicon.ts';
 import { FORMS, form, formsOf, type Verb } from './conjugate.ts';
 import { bare, hasHangul } from './hangul.ts';
-import { PARTICLE_GLOSS } from './particles.ts';
+import { PAIRS, PARTICLE_GLOSS, pick } from './particles.ts';
+import { nameLabel } from './names.ts';
 
 export interface Gloss {
   /** The word as it stood in the sentence. */
@@ -42,6 +43,12 @@ export function analyze(token: string): Gloss | null {
   if (CHUNKS[surface]) return { surface, en: CHUNKS[surface] };
   if (noun) return { surface, base: noun.ko, en: noun.en };
   if (names.has(surface)) return { surface, base: surface, en: 'a name', name: true };
+  for (const part of PAIRS['이라고/라고']) {
+    if (!surface.endsWith(part)) continue;
+    const name = surface.slice(0,-part.length);
+    if (names.has(name) && part === pick(name, '이라고/라고')) return { surface, base:name, en:nameLabel(name), name:true,
+      adds:[{ part, means:'marks the name someone goes by in an introduction' }] };
+  }
   const f = forms.get(surface);
   if (f) return { surface, base: f.verb.dict, en: f.verb.en, adds: [{ part: surface, means: f.form }], verb: f.verb };
   const base = (w: string) => nouns.get(w) ?? (names.has(w) ? { ko: w, en: 'a name' } as Word : undefined);

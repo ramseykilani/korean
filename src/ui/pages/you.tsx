@@ -135,7 +135,7 @@ function Live() {
       <dl class="status"><div><dt>Language model</dt><dd>{s.llm ?? 'Not connected'}</dd></div><div><dt>Voice for new sentences</dt><dd>{s.tts ? 'Connected' : 'Your browser’s Korean voice, if it has one'}</dd></div><div><dt>Speech to text</dt><dd>{s.stt ? 'Connected' : browserListens && s.stt === false ? 'Your browser’s' : 'None. You can still record and compare.'}</dd></div>
         {s.month && (s.llm || s.tts || s.stt) && <div><dt>Estimated cost this month</dt><dd>${s.month.usd.toFixed(2)} of a ${s.month.limit} limit</dd></div>}</dl>
       {(s.needsCode || code) && <form class="type-row" onSubmit={(e) => { e.preventDefault(); void setAccessCode(code.trim()); }}><label for="code">Access code</label><input id="code" type="password" value={code} onInput={(e) => setCode(e.currentTarget.value)} /><button class="btn small">Save</button></form>}
-      <p class="hint">What gets sent: the current exchange or idea, and one line about your level. Your history, settings{s.user ? ' and address' : ''} are never part of it. If you say your name in a conversation, it goes along with that line.</p>
+      <p class="hint">Conversation and writing use the current exchange or idea and a brief description of your level. Asking about a line sends your question, that line and its meaning, the selected word and relevant course examples. A follow-up includes the last question and answer. Names you include in a line go with it.</p>
     </div></section>
   );
 }

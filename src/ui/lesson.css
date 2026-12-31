@@ -143,7 +143,7 @@
 
 /* One example can be heard, read, understood and explored without leaving it. */
 .speaker { display:block; margin:0 0 .55rem; color:var(--soft); font-weight:500 }
-.spoken-line > .ko-line > .ko, .transcript > .ko-line > .ko, .heard > .ko-line > .ko { font-size:clamp(1.9rem, 3vw, 2.55rem); line-height:1.44; font-weight:500; letter-spacing:-.018em }
+.spoken-line > .ko-line > .ko, .transcript > .ko-line > .ko, .transcription > .ko-line > .ko { font-size:clamp(1.9rem, 3vw, 2.55rem); line-height:1.44; font-weight:500; letter-spacing:-.018em }
 .lesson-line .roman, .spoken-line .roman, .heard .roman, .step .models .roman, .prompt-line .roman { font-size:1.02rem; color:var(--soft); margin-top:.25rem; overflow-wrap:anywhere }
 .ko-line mark { color:var(--indigo); background:linear-gradient(transparent 76%, color-mix(in srgb, var(--jade) 45%, transparent) 76%); font-weight:550 }
 .ko-line .roman mark { background:none; color:var(--ink); font-weight:600 }
@@ -166,7 +166,7 @@
 .answer .trouble { margin-bottom:1rem }
 .answer .trouble + .type-row { margin-top:1rem }
 .answer .retry-mic { gap:.25rem }
-.heard > p:first-child { color:var(--soft); margin-bottom:.65rem }
+.transcription > p:first-child { color:var(--soft); margin-bottom:.65rem }
 .heard .ways { margin-top:1.7rem }
 .spoken-line .play:disabled, .models .play:disabled { opacity:.55 }
 .notice { display:flex; gap:1.2rem; align-items:baseline; padding:1rem 1.25rem; background:var(--sheet); border-left:3px solid var(--jade); border-radius:var(--r); margin:1.4rem 0 .75rem }
