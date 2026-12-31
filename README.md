@@ -8,6 +8,8 @@ The app guides you through one exchange at a time. When it’s your turn, **Spea
 
 Missed a turn? Open **Earlier lines → Practise this reply**. At the end of a lesson, look under **Review the conversation**. Your place stays saved.
 
+When a familiar expression changes, the lesson points out what changed. Click a word to explore the whole phrase. With a language model connected, you can also **ask about this line** in your own words, even if all you remember is how it sounded. You can ask a follow-up without leaving the lesson.
+
 When a phrase is familiar, the app may bring it back in a different situation. **Show me a way** gives you an example. The app remembers the help you used. You can correct listening, reading, speaking and writing separately in **Menu → Progress and settings**.
 
 Have something else in mind? Open **What else are you curious about?** on Home. Start with a sentence you’d like to say, find something to watch or copy a short note for your usual AI chats.
@@ -42,7 +44,7 @@ Fill in what you want, then restart.
 
 | You add | You get |
 |---|---|
-| One language model key | Conversation about anything, feedback on answers the course can't judge, and Korean for any idea you write in English |
+| One language model key | Questions about the current line, conversation, feedback on answers the course can’t judge, and Korean for an idea you write in English |
 | A voice service, or free local voices | Speech for brand new sentences. Without it, your browser's Korean voice is used if it has one |
 | A speech-to-text service | Speaking in any browser. Chrome already has its own. Without either, you record and compare by ear |
 
@@ -108,6 +110,8 @@ npm run dev
 - [Speaking by default on desktop](sources/11-mic-first.txt)
 - [Check the whole app against the original intention](sources/12-shift-left.txt)
 - [How feedback sounds after speaking](sources/13-spoken-feedback.txt)
+- [Ask about what’s on the screen](sources/14-questions-in-context.txt)
+- [Where the confusion started](sources/15-confusing-introductions.txt)
 
 The messages are transcriptions of visible user text, including the backslashes. Chat interface labels and attachment metadata are excluded. The essay is a direct copy of the supplied file.
 

@@ -36,6 +36,12 @@ Some repetition makes a phrase available when you need it. Endless proof of the 
 
 When someone struggles to say something, preserve the idea they wanted to express. Offer a phrase they can use now. Later, help them vary it until it belongs to them. Give common language and personal interests room to meet. The first exercise about ordering coffee might eventually help someone invite a new friend to talk about philosophy.
 
+## Where the confusion started
+
+A question can be a clue about the design. When someone asks why something changed, go back to the moment it changed. What did they reasonably expect to happen? What information did the tool have that they were missing? Give them the smallest useful piece of that information there. They should be free to go deeper without having to diagnose the gap or learn the name of a concept to ask for help.
+
+In Korean, a learner asking about the end of an introduction might have understood every single word of the English translation. They heard two people introduce themselves differently and wanted to know why. A good teacher would recognize that comparison, draw attention to the change and tell the learner whether it affects what they can say. A better dictionary alone would still leave the comparison to the learner.
+
 ## Learn from recommendations without competing for attention
 
 Recommendation systems combine many imperfect signals. Choose the outcome before choosing the signals. Here the question is whether the person can do something they care about later, with less help, in a different situation. A long session could indicate fascination or a broken interface. A quick exit could mean perfect success.

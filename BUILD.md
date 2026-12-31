@@ -12,6 +12,8 @@ On desktop, assume the learner can speak. **Speak with mic** is the primary acti
 
 See the original feedback on [speaking](sources/08-speaking.txt), [attention](sources/09-attention.txt), [curriculum decisions](sources/10-guidance.txt) and [the desktop default](sources/11-mic-first.txt). Check the [first-use scenarios](docs/FIRST-USE.md) before changing these controls.
 
+Review each transition with the dictionary closed and AI off. If two people express a familiar idea differently, draw attention to the new part and explain its effect on meaning, tone or what to say next. Someone curious about more can click any word in the expression or ask about the current line. See [where confusion starts](docs/FIRST-USE.md#when-the-language-changes) and the [owner’s explanation](sources/15-confusing-introductions.txt).
+
 ## Scope
 
 Build a complete, working desktop web application for an English speaker learning Korean, paired with a bounded starter curriculum so the owner can actually use it end to end before we expand the course.

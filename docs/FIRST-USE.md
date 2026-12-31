@@ -23,6 +23,25 @@ The speaking default applies to the lesson, never to permission. Starting a less
 - Let the person pause, ask what a line means, review earlier lines or leave without giving an answer. Keep their place and unfinished typing. One destination under Menu should explain each other activity in everyday language.
 - Follow curiosity. Let a person jump into any lesson. Seeing an invitation to go outside gives us no evidence that they went or that they know a phrase.
 
+## When the language changes
+
+The owner [asked for help alongside a sentence](../sources/14-questions-in-context.txt) and then [identified the earlier problem](../sources/15-confusing-introductions.txt). We had told a beginner to listen for a familiar greeting while changing the way a speaker gave his name. The highlight picked out the name. The translation erased the difference. Finding a field for questions meant the learner had to work out which word to click.
+
+**Check the lesson with all the help closed first.** Start one exchange before the confusing one. What can the learner explain already? What would they predict comes next? If an ending, relationship or point of view changes, make that the one thing to notice. Explain what the change does and whether the learner needs to produce it yet. Keep the story moving. A learner who asks for a second example should find one without losing their place.
+
+For example, Jiwoo’s name ends in a vowel and she introduces herself with 예요. Minho puts 라고 합니다 after his name. The new ending is more formal. Both speakers are polite. The learner can still introduce themselves as before. A click on either 민호라고 or 합니다 explains the group and brings back the earlier recording. They don’t need to guess where a phrase starts or ends.
+
+### Reviewing a new example
+
+- In [the guides](../src/course/en-ko/guides.ts), choose the exact part to hear, then one short clue. For a change, include `from` with an earlier expression from the same lesson and `why` with the extra explanation for a click. Use `phrase` if the idea spans more words than the highlight. Keep any reference to an earlier reply valid even if the learner skipped it or said something else.
+- Listen to the whole line. A word in isolation can sound different when it joins an ending. Include enough of the attached ending for the highlighted pronunciation to agree with the spoken line.
+- [The course check](../scripts/check-content.ts) catches missing earlier examples, disconnected highlights and unlinked changes within a repeated skill. It cannot tell if the clue is useful. In particular, inspect dialogue between exercises and different ways of asking about the same thing, even when the course assigns them different skills.
+- With live questions enabled, try a rough spelling like “raggo hamnida”, then ask “Can I still use the first one?” Check that the answer addresses the reason in this situation without introducing another unexplained rule. Try both halves of the expression with the model off.
+
+### Questions alongside the lesson
+
+[The question field](../src/ui/margin.tsx) appears when the existing language model is available. Sending is deliberate. The request contains the line and meaning, the selected word if any, the question, and a [small amount of authored context](../src/course/en-ko/line-context.ts). A follow-up sends the preceding question and answer on that line. The app never takes a screenshot. The question text and answer stay out of saved progress. Asking during a recall attempt counts as help. A request failure leaves the draft in place. Advancing cancels a pending answer and clears the exchange.
+
 ## What the app can infer
 
 | Observation | What changes |
