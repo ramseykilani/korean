@@ -1,5 +1,7 @@
 # Build plan
 
+The [first-use review](docs/FIRST-USE.md) updates this plan after the owner's first walkthrough. Apply it to new and existing lessons. Teach unfamiliar Korean before any recognition question, infer reading support during ordinary use and offer one clear next step. Keep earlier plans as background wherever they differ.
+
 Build a complete, working desktop web application for an English speaker learning Korean, paired with a bounded starter curriculum so the owner can actually use it end to end before we expand the course.
 
 The goal is simple: **make learning Korean faster, calmer and more effective than juggling existing apps**—a low-friction tool ("the womb that helps you enter into the world") that builds enough comprehension, active phrasing and confidence to enjoy Korean media and talk with real people.

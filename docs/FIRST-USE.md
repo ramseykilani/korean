@@ -1,0 +1,36 @@
+# Teach before asking
+
+The owner described [guessing at the first question](../sources/06-guessing.txt) and [getting lost in the names, reading controls and navigation](../sources/07-first-use.txt). Those are the original words. This page describes how we interpreted them for the English-to-Korean course.
+
+A useful first minute ends with something the learner can say, understand or notice in the next conversation. Someone who closes the page after the first line should have learned something.
+
+## What a new phrase needs
+
+- Let the learner hear the line, see it written and understand what it means in this situation. Give one concrete thing to listen for. Keep technical explanations available on request.
+- A name needs a sound, a written form and a connection to the spelling in the translation. Explain changes when the next syllable changes what a learner hears. Preserve the spelling someone actually supplied. Use a borrowed name only in that lesson.
+- Offer an example reply and a way to rehearse it without a microphone. On a later turn, leave space to recall it. Keep the example within reach. An optional variation should change something the learner can pick out with the help already offered.
+- Let the person pause, ask what a line means, review earlier lines or leave without giving an answer. Keep their place and unfinished typing. One destination under Menu should explain each other activity in everyday language.
+- Follow curiosity. Let a person jump into any lesson. Seeing an invitation to go outside gives us no evidence that they went or that they know a phrase.
+
+## What the app can infer
+
+| Observation | What changes |
+| --- | --- |
+| A demonstration, reveal, admitted guess or supplied reply | The expression can come back in review. No skill score or timing sample. |
+| An answer while the transcript is showing or sound failed | No listening credit. |
+| Independent recognition | Track which question was answered. Recognizing the same option repeatedly cannot by itself show the ability. |
+| A reply after looking at a model | Keep the help attached to the skill attempted. Choosing a model with a button is only an encounter. |
+| Repeated evidence of independent reading or typing | Fade pronunciation on familiar material. Keep it for unfamiliar phrases and restore it after difficulty. |
+| A completed lesson | Save the place. Base the short description sent to the conversation model on actual performance. |
+
+The current reading heuristic looks for independent written evidence on three distinct items with recent, strong evidence. It only fades help for a specific item if the corresponding evidence is strong. Listening, speaking, old display switches and the length of a visit cannot establish reading proficiency. Mixed review offers familiar reading after three introductions, so the app can observe reading without an entrance questionnaire. These thresholds are design choices to revisit after actual use.
+
+No app can tell whether every tap was a guess. The learner can reveal a meaning or disavow a choice before continuing. We keep the evidence for recognition separate from what the learner can produce. Older answer records are preserved. A missing name in an old transcript gets an explanation instead of invented words.
+
+## Check the next lesson
+
+1. Check [guides.ts](../src/course/en-ko/guides.ts) against the actual audio and translation. A marker must appear in the line and be meaningful in context. For each follow-up, decide what a complete beginner could use to distinguish the alternatives.
+2. Run `npm run content`. It checks guide coverage, literal Korean spans, alternate examples, acceptance of model replies and distinct listening prompts. It cannot certify the Korean or the quality of a clue.
+3. Run `npm run typecheck`, `npm test`, `npm run build` and `npm run e2e`. The browser suite uses Playwright. Set `E2E_CHANNEL=msedge` to use an installed Edge browser. It covers all 15 lessons with typed replies and separately with no typing, grading, microphone or compulsory guessing.
+4. Inspect the opening and a return midway in both themes. Check that the relevant line is visible, the menu and dictionary work, and closing the app never forces a decision about literacy.
+5. Ask a real learner what they could say or recognize in a new setting. A passing test suite can establish behavior. Only use over time can tell us how well these choices teach.

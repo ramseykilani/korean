@@ -22,7 +22,7 @@ npm start
 
 Open <http://localhost:5180>. That's the whole setup: scenes, recorded voices, lookup, practice, letters and five branching conversations work with no keys and no internet.
 
-Your record is saved in the browser and copied to `data/learner.json`, which Git ignores. Under **You** you can see and correct what the app believes, download a backup, or erase it.
+Your record is saved in the browser and copied to `data/learner.json`, which Git ignores. In **Menu → Progress and settings** you can see and correct what the app believes, download a backup, or erase it.
 
 ### Add live features (optional)
 
@@ -89,6 +89,8 @@ npm run dev
 - [Clarifying the intention and division of work](sources/05-intention.txt)
 
 ### First-use feedback · 31 December 2026
+
+[What changed and how to check future lessons](docs/FIRST-USE.md)
 
 - [Listening without context and random guesses](sources/06-guessing.txt)
 - [Names, reading support and too many choices](sources/07-first-use.txt)
