@@ -88,6 +88,11 @@ npm run dev
 - [Outside learning, visual direction and cloud preference](sources/04-cloud.txt)
 - [Clarifying the intention and division of work](sources/05-intention.txt)
 
+### First-use feedback · 31 December 2026
+
+- [Listening without context and random guesses](sources/06-guessing.txt)
+- [Names, reading support and too many choices](sources/07-first-use.txt)
+
 The messages are transcriptions of visible user text, including the backslashes. Chat interface labels and attachment metadata are excluded. The essay is a direct copy of the supplied file.
 
 ### Working documents
