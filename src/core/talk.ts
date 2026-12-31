@@ -1,8 +1,8 @@
 /** Runs an authored conversation. Pure: the caller supplies chance and keeps the state. */
 import type { Expect, Judgement, Learner, Line, RehearsalPlace } from './types.ts';
 
-export interface TalkBranch { item?: string; expect: Expect; go: string | ((s: Record<string, string | boolean | undefined>, chance: (p: number) => boolean) => string); set?: Record<string, string | boolean | undefined>; ack?: Line[] }
-export interface TalkMoment { say: Line[]; ask: string; on: TalkBranch[]; back?: Line; end?: boolean }
+export interface TalkBranch { lines?: number[]; item?: string; expect: Expect; go: string | ((s: Record<string, string | boolean | undefined>, chance: (p: number) => boolean) => string); set?: Record<string, string | boolean | undefined>; ack?: Line[] }
+export interface TalkMoment { say: Line[]; ask: string; asks?: Record<number, string>; on: TalkBranch[]; back?: Line; end?: boolean }
 export interface TalkMap { start: string; who: string; moments: Record<string, TalkMoment> }
 export interface TalkKit {
   judge: (answer: string, e: Expect, o?: { spoken?: boolean }) => Judgement;
@@ -40,6 +40,14 @@ export function resumeTalk(id: string, map: TalkMap, saved?: RehearsalPlace): Ta
   if (last && !m.end) return { at: saved.at, vars: saved.vars, last, misses: 0 };
 }
 
+/** A variation can change the question itself. Use the exact same prompt
+ * and valid replies for teaching, accepting a reply and resuming it later. */
+export function activeMoment(map: TalkMap, state: TalkState): TalkMoment {
+  const m = map.moments[state.at];
+  const i = m.say.findIndex(l => l.ko === state.last?.ko);
+  return { ...m, ask: m.asks?.[i] ?? m.ask, on: m.on.filter(b => !b.lines || b.lines.includes(i)) };
+}
+
 /** Don't assume every visitor already knows how to order a drink. Support
  * comes back after a miss. Having a model in view affects the whole turn. */
 export function modelNeeded(l: Learner, moment: TalkMoment) {
@@ -51,7 +59,7 @@ export function modelNeeded(l: Learner, moment: TalkMoment) {
 }
 
 export function takeTurn(map: TalkMap, kit: TalkKit, state: TalkState, answer: string, o: { spoken?: boolean; rnd?: () => number } = {}): TalkTurn {
-  const rnd = o.rnd ?? Math.random, here = map.moments[state.at];
+  const rnd = o.rnd ?? Math.random, here = activeMoment(map, state);
   const as = (l: Line): Line => ({ ...l, who: map.who });
   const is = (e: Expect) => kit.judge(answer, e, o).verdict === 'fine';
 

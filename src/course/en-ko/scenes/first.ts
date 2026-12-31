@@ -1,6 +1,7 @@
 /** Part one: first words with someone. */
 import type { Item, Scene } from '../../../core/types.ts';
 import { aside, get, hear, L, line, make, nameReply, note, read, reply, say, trap } from '../write.ts';
+import { FROM, WORK } from '../responses.ts';
 
 export const scenes: Scene[] = [
   {
@@ -41,7 +42,7 @@ export const scenes: Scene[] = [
       hear('from.1', 'where-from', L('jiwoo', '어디에서 왔어요?', 'Where are you from?'), 'What would she like to know?', ['Where you came from', 'When you arrived', 'Where you’re going'],
         note('어디에서 왔어요?', '어디 is where, 에서 is from, and 왔어요 is came. You’ll also hear 어디서 오셨어요?, which is the same question with a little more respect towards you.')),
       reply('from.2', 'from', 'Tell her where you’re from. Any country or city will do.', say([['미국에서 왔어요.', 'I’m from the US.'], ['영국에서 왔어요.', 'I’m from the UK.'], ['캐나다에서 왔어요.', 'I’m from Canada.'], ['호주에서 왔어요.', 'I’m from Australia.']],
-        ['.+에서 (왔어요|왔습니다|살아요)', '.+ (사람이에요|사람입니다)', '.+(이요|요)?에서요'],
+        FROM,
         [trap('(.*[^에])에 왔어요', 'understandable', 'She’ll work it out. 에 points towards a place and 에서 points away from it, so this sounds like “I came to…”. For “from”, use 에서.', '미국에서 왔어요.'),
           trap('.+에서 (왔어|살아)', 'register', 'Right idea, casual ending. Add 요.', '미국에서 왔어요.')], { pieces: ['미국', '에서', '왔어요'] }),
         note('에서', ['Put 에서 after a place to mean “from” it. The same little word marks the place where something happens. Context keeps them apart.', 'Countries: 미국 US, 영국 UK, 캐나다 Canada, 호주 Australia, 인도 India, 독일 Germany, 프랑스 France, 브라질 Brazil, 아일랜드 Ireland, 뉴질랜드 New Zealand.'], [['런던에서 왔어요.', 'I’m from London.']])),
@@ -54,7 +55,7 @@ export const scenes: Scene[] = [
       hear('from.5', 'job-q', L('jiwoo', '무슨 일 하세요?', 'What do you do?'), '일 is work. What’s she asking?', ['What you do', 'What’s wrong', 'What you’re doing tonight'],
         note('무슨 일 하세요?', 'Literally “what kind of work do you do?” Run together, it sounds like 무슨닐. The 세 is respect for the person being asked, which is why you leave it out of your answer.')),
       reply('from.6', 'job', 'Tell her. A simple “I’m a …” is enough.', say([['저는 개발자예요.', 'I’m a developer.'], ['저는 학생이에요.', 'I’m a student.'], ['저는 디자이너예요.', 'I’m a designer.'], ['회사에 다녀요.', 'I work at a company.']],
-        ['.+(이에요|예요|입니다)', '.+(에서|에) (일해요|다녀요|일합니다|다닙니다)', '(회사|학교|대학교|대학원|병원|은행) 다녀요', '(지금은|요즘)? 일 안 해요', '.+ 일(을)? 해요', '.+ 가르쳐요'],
+        WORK,
         [trap('.*하세요', 'wrong', 'The 세 in her question honors you. Talking about yourself, drop it: 해요.', '저는 디자인 일을 해요.')], { pieces: ['저는', '개발자', '예요'] }),
         note('Saying what you do', '회사원 office worker, 선생님 teacher, 간호사 nurse, 요리사 cook, 작가 writer, 엔지니어 engineer, 디자이너 designer, 대학생 university student. Or simply 일 안 해요, I’m not working.', [['저는 간호사예요.', 'I’m a nurse.'], ['병원에서 일해요.', 'I work at a hospital.']])),
       line(L('jiwoo', '와, 멋있어요!', 'Oh, that’s cool!')),
@@ -160,7 +161,7 @@ export const items: Item[] = [
       get('from.g2', L('doyun', '저는 대구에서 왔어요. 지금은 서울에 살아요.', 'I’m from Daegu. I live in Seoul now.'), 'Where does Doyun live now?', ['Seoul', 'Daegu', 'Busan']),
     ],
     make: [
-      make('from.m1', 'Tell the taxi driver where you’re from.', say([['미국에서 왔어요.', 'I’m from the US.'], ['영국에서 왔어요.', 'I’m from the UK.']], ['.+에서 (왔어요|왔습니다)', '.+ 사람이에요', '.+이요'], [trap('(.*[^에])에 왔어요', 'understandable', '에 points to a place, 에서 comes from it.', '미국에서 왔어요.')]), L('staffB', '어디서 오셨어요?', 'Where are you from?')),
+      make('from.m1', 'Tell the taxi driver where you’re from.', say([['미국에서 왔어요.', 'I’m from the US.'], ['영국에서 왔어요.', 'I’m from the UK.']], FROM, [trap('(.*[^에])에 왔어요', 'understandable', '에 points to a place, 에서 comes from it.', '미국에서 왔어요.')]), L('staffB', '어디서 오셨어요?', 'Where are you from?')),
       make('from.m2', 'Your friend Doyun is from Daegu. Say so.', say([['도윤 씨는 대구에서 왔어요.', 'Doyun is from Daegu.']], ['(도윤 씨는|도윤은|도윤이는|제 친구는|제 친구 도윤 씨는)? 대구에서 (왔어요|왔습니다)', '(도윤 씨는)? 대구 사람이에요'], [trap('.*대구에 왔어요', 'understandable', 'That says he came to Daegu. From Daegu is 대구에서.', '대구에서 왔어요.')])),
     ],
   },
@@ -187,7 +188,7 @@ export const items: Item[] = [
       get('job.g2', L('minho', '회사에 다녀요. 요즘 좀 바빠요.', 'I work at a company. It’s a bit busy these days.'), 'How is work for him?', ['Rather busy', 'Rather quiet', 'He’s looking for a job']),
     ],
     make: [
-      make('job.m1', 'Seoyeon asks what you do. Tell her.', say([['저는 디자이너예요.', 'I’m a designer.'], ['회사에 다녀요.', 'I work at a company.']], ['.+(이에요|예요|입니다)', '.+(에서|에) (일해요|다녀요|일합니다|다닙니다)', '.+ 다녀요', '일 안 해요', '.+ 일(을)? 해요'], [trap('.*하세요', 'wrong', 'For yourself, 해요. The 세 is for the other person.', '디자인 일을 해요.')]), L('seoyeon', '무슨 일 하세요?', 'What do you do?')),
+      make('job.m1', 'Seoyeon asks what you do. Tell her.', say([['저는 디자이너예요.', 'I’m a designer.'], ['회사에 다녀요.', 'I work at a company.']], WORK, [trap('.*하세요', 'wrong', 'For yourself, 해요. The 세 is for the other person.', '디자인 일을 해요.')]), L('seoyeon', '무슨 일 하세요?', 'What do you do?')),
       make('job.m2', 'Doyun is a cook. Tell someone.', say([['도윤 씨는 요리사예요.', 'Doyun is a cook.']], ['(도윤 씨는|제 친구는|도윤은)? (요리사예요|요리사입니다|셰프예요)', '(도윤 씨는)? (식당에서 일해요|요리해요)'])),
     ],
   },
@@ -195,14 +196,14 @@ export const items: Item[] = [
     id: 'pardon', scene: 'again', can: 'Ask someone to repeat', form: '다시 한번 말씀해 주세요',
     get: [get('pardon.g1', L('staffB', '죄송합니다, 못 들었어요. 뭐라고 하셨어요?', 'Sorry, I didn’t hear. What did you say?'), 'Now it’s his turn to miss something. What does he want?', ['For you to say it again', 'For you to wait', 'For you to pay'])],
     make: [
-      make('pardon.m1', 'The announcement in the shop was far too quick. Ask the assistant to repeat it.', say([['다시 한번 말씀해 주세요.', 'Please say that again.'], ['죄송해요, 못 들었어요.', 'Sorry, I didn’t catch that.']], ['(죄송해요|죄송합니다|죄송하지만|미안해요)? (다시|한번 더|다시 한번|한번만 더) (말씀해 주세요|말해 주세요|말씀해 주시겠어요)', '네', '(죄송해요|미안해요|죄송합니다)? (잘)? 못 들었어요', '뭐라고 하셨어요', '뭐라고요']), L('staffA', '적립이나 현금영수증 필요하세요?', 'Would you like loyalty points or a cash receipt?')),
+      make('pardon.m1', 'Ask the cashier to say that again.', say([['다시 한번 말씀해 주세요.', 'Please say that again.'], ['죄송해요, 못 들었어요.', 'Sorry, I didn’t catch that.']], ['(죄송해요|죄송합니다|죄송하지만|미안해요)? (다시|한번 더|다시 한번|한번만 더) (말씀해 주세요|말해 주세요|말씀해 주시겠어요)', '네', '(죄송해요|미안해요|죄송합니다)? (잘)? 못 들었어요', '뭐라고 하셨어요', '뭐라고요']), L('staffA', '적립이나 현금영수증 필요하세요?', 'Would you like loyalty points or a cash receipt?')),
       make('pardon.m2', 'The line crackles. You heard nothing.', say([['네? 잘 안 들려요.', 'Sorry? I can’t hear you well.'], ['다시 한번 말씀해 주세요.', 'Please say that again.']], ['(네)? (죄송해요|죄송합니다)? (잘)? (안 들려요|안 들립니다|못 들었어요)', '(죄송해요|죄송합니다)? (다시|한번 더|다시 한번) (말씀해 주세요|말해 주세요)', '네', '여보세요']), L('minho', '여보세요? 저기, 내일…', 'Hello? Um, tomorrow…')),
     ],
   },
   {
     id: 'slow', scene: 'again', can: 'Ask someone to slow down', form: '천천히 말씀해 주세요',
     get: [get('slow.g1', L('staffA', '천천히 고르세요.', 'Take your time choosing.'), 'You’re looking at the menu. What does she say?', ['Take your time', 'Please hurry', 'We’re closing'])],
-    make: [make('slow.m1', 'You’re asking for directions and the answer comes at full speed.', say([['조금 천천히 말씀해 주세요.', 'A little slower, please.']], ['(죄송하지만|죄송해요)? (조금만|조금|좀)? (더)? 천천히 (좀)? (말씀해 주세요|말해 주세요|말씀해 주시겠어요|요)']), L('passerA', '저기 횡단보도 건너서 쭉 가시다가 편의점 옆이에요.', 'Cross over there, keep going straight, and it’s beside the convenience store.'))],
+    make: [make('slow.m1', 'Ask the person giving you directions to slow down.', say([['조금 천천히 말씀해 주세요.', 'A little slower, please.']], ['(죄송하지만|죄송해요)? (조금만|조금|좀)? (더)? 천천히 (좀)? (말씀해 주세요|말해 주세요|말씀해 주시겠어요|요)']), L('passerA', '저기 횡단보도 건너서 쭉 가시다가 편의점 옆이에요.', 'Cross over there, keep going straight, and it’s beside the convenience store.'))],
   },
   {
     id: 'none', scene: 'again', can: 'Say there’s nothing', form: '없어요',
@@ -211,9 +212,9 @@ export const items: Item[] = [
   },
   {
     id: 'mean', scene: 'again', can: 'Ask what a word means', form: '무슨 뜻이에요?',
-    get: [get('mean.g1', L('jiwoo', '“대박”이 무슨 뜻이에요?', 'What does “daebak” mean?'), 'What does she want to know about 대박?', ['What it means', 'How it’s spelled', 'Who said it'])],
+    get: [get('mean.g1', L('jiwoo', '“대박”이 무슨 뜻이에요?', 'What does “daebak” mean?'), 'What does she want to know about a word she heard?', ['What it means', 'How it’s spelled', 'Who said it'])],
     make: [
-      make('mean.m1', 'Jiwoo just said 대박. Ask what it means.', say([['대박이 무슨 뜻이에요?', 'What does daebak mean?'], ['무슨 뜻이에요?', 'What does it mean?']], ['(대박이|대박은|그게|그건|대박)? (무슨 뜻이에요|뭐예요|무슨 말이에요)'], [trap('.*무슨 뜻이야', 'register', 'Fine with a friend. 이에요 with most people.', '무슨 뜻이에요?')]), L('jiwoo', '대박!', 'Awesome!')),
+      make('mean.m1', 'Ask Jiwoo what that word means.', say([['대박이 무슨 뜻이에요?', 'What does daebak mean?'], ['무슨 뜻이에요?', 'What does it mean?']], ['(대박이|대박은|그게|그건|대박)? (무슨 뜻이에요|뭐예요|무슨 말이에요)'], [trap('.*무슨 뜻이야', 'register', 'Fine with a friend. 이에요 with most people.', '무슨 뜻이에요?')]), L('jiwoo', '대박!', 'Awesome!')),
       make('mean.m2', 'There’s something on your plate you don’t recognize. Ask what it is.', say([['이거 뭐예요?', 'What’s this?'], ['이게 뭐예요?', 'What’s this?']], ['(이거|이게|이건|저거|저게|그거|그게) (뭐예요|뭐죠|무슨 음식이에요)'])),
     ],
   },

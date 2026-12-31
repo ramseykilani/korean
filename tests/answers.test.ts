@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { judge, landed, withName, ASK_BACK, particleShape } from '../src/lang/ko/index.ts';
 import { itemById, sceneById } from '../src/course/en-ko/index.ts';
 import { REHEARSALS, PUZZLED, ENGLISH, REPAIR, rehearsalById } from '../src/course/en-ko/rehearsals.ts';
-import { openTalk, takeTurn, type TalkKit } from '../src/core/talk.ts';
+import { activeMoment, openTalk, takeTurn, type TalkKit } from '../src/core/talk.ts';
+import { examples, personalExample } from '../src/course/en-ko/personal.ts';
+import { fromIdea } from '../src/course/en-ko/frames.ts';
 import type { Expect } from '../src/core/types.ts';
 
 const step = (id: string): Expect => { const s = sceneById(id.split('.')[0])!.steps.find((x) => 'id' in x && x.id === id)!; if (s.kind !== 'reply') throw Error(id); return s.expect; };
@@ -17,6 +19,46 @@ describe('A personal answer in context', () => {
   });
   it.each(['철학에 관심이 없어요.', '저는 요리에 관심이 있어요.', '철학에'])('does not silently accept %s', answer => {
     expect(landed(judge(answer, interest))).toBe(false);
+  });
+  const phrase = (en: string, at = 1) => ({ ...fromIdea(en)!, source:'frame' as const, id:en, at });
+  it('reuses only a saved positive interest on the matching prompt, locally', () => {
+    const mine = phrase('I like cooking', 3);
+    const saved = [phrase('I like jazz'), mine, phrase('I do not like fish', 4), phrase('I want to learn pottery', 5),
+      { ...phrase('I like movies', 6), source:'model' as const }, { ...phrase('I like jazz', 7), ko:'안녕하세요.' }];
+    const first = personalExample(saved, 'like.2');
+    expect(first).toEqual({ko:mine.ko,en:mine.en,who:'you'});
+    expect(personalExample(saved, 'talk:table:like')).toEqual(first);
+    expect(personalExample(saved, 'talk:live:like')).toBeUndefined();
+    expect(personalExample(saved, 'like.5')).toBeUndefined();
+    expect(personalExample([], 'like.2')).toBeUndefined();
+    const authored = step('like.2').models;
+    expect(examples(authored, first)[0]).toBe(first);
+    expect(examples(authored, authored[0])).toEqual(authored);
+    expect(authored[0].en).toBe('I like music.');
+    expect(saved[0].at).toBe(1);
+  });
+  it('keeps shellfish distinct from one example of it', () => {
+    expect(phrase('I cannot eat shellfish').ko).toBe('저는 갑각류와 조개류를 못 먹어요.');
+    expect(phrase('I cannot eat shrimp').ko).toBe('저는 새우를 못 먹어요.');
+  });
+  it('uses an origin or occupation only when asked about the learner', () => {
+    const teacher = phrase('I am a teacher'), home = phrase('I am from Canada');
+    const saved = [phrase('I am a coffee',9),phrase('I live in Toronto',8),phrase('I like cooking',7),teacher,home];
+    for (const id of ['from.2','from.m1','talk:table:from']) expect(personalExample(saved,id)?.ko).toBe(home.ko);
+    for (const id of ['from.6','job.m1','talk:table:job']) expect(personalExample(saved,id)?.ko).toBe(teacher.ko);
+    for (const id of ['from.m2','job.m2','from.3']) expect(personalExample(saved,id)).toBeUndefined();
+    expect(judge(teacher.ko,step('from.6')).verdict).toBe('fine');
+    expect(judge(home.ko,step('from.2')).verdict).toBe('fine');
+    expect(landed(judge('저는 지우예요.',step('from.6')))).toBe(false);
+  });
+  it.each(['음악이요.', '요리요.', '저는 철학에 관심이 있어요.', '저는 음악을 좋아합니다.'])('accepts %s when asked what you like', t => {
+    expect(judge(t, step('like.2')).verdict).toBe('fine');
+    expect(judge(t, rehearsalById('table')!.moments.like.on[0].expect).verdict).toBe('fine');
+  });
+  it.each(['저는 새우를 못 먹어요.', '안녕하세요.', '뭐 좋아해요?', '저는 요리를 안 좋아해요.', '영화는 별로 안 좋아해요.', '아니요.', '커피 주세요.'])('withholds credit for %s when asked what you like', t => {
+    for (const spoken of [true,false]) for (const e of [step('like.2'), rehearsalById('table')!.moments.like.on[0].expect]) {
+      expect(landed(judge(t,e,{spoken}))).toBe(false);
+    }
   });
 });
 
@@ -67,12 +109,40 @@ describe('other contexts', () => {
 describe('conversations without a model', () => {
   const kit: TalkKit = { judge, landed, repair: REPAIR, askBack: ASK_BACK, puzzled: PUZZLED, english: ENGLISH };
   const seeded = (n: number) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
+  it.each(REHEARSALS.map(r => [r.id, r] as const))('%s checks every suggested reply against the particular question', (_, r) => {
+    for (const [at,m] of Object.entries(r.moments)) for (const last of m.say) {
+      if (m.end) continue;
+      const state = {at, vars:{}, last, misses:0};
+      const here = activeMoment(r,state);
+      expect(here.on.length).toBeGreaterThan(0);
+      for (const b of here.on) for (const line of withName(b.expect,'벤').models) {
+        const t = takeTurn(r,kit,state,line.ko,{rnd:()=>0});
+        expect(t.kind, `${last.en} → ${line.en}`).toBe('moved');
+      }
+      expect(takeTurn(r,kit,state,'갑자기 비가 와요.').kind, `${r.id}.${at}`).toBe('puzzled');
+    }
+  });
+  it.each([
+    ['shop','pay',0,'카드로 할게요.','아니요, 괜찮아요.'],
+    ['shop','pay',1,'아니요, 괜찮아요.','카드로 할게요.'],
+    ['table','why',0,'한국 음식을 좋아해서요.','작년부터 배웠어요.'],
+    ['table','why',1,'작년부터 배웠어요.','한국 음식을 좋아해서요.'],
+    ['table','from',0,'캐나다요.','커피를 좋아해요.'],
+    ['cafe','hello',0,'커피 주세요.','저는 커피를 안 좋아해요.'],
+    ['table','like',1,'저는 요리를 좋아해요.','뭐 좋아해요?'],
+  ] as const)('%s.%s variation %i has its own appropriate answers', (id, at, i, good, bad) => {
+    const r = rehearsalById(id)!;
+    const state = {at,vars:{},last:r.moments[at].say[i],misses:0};
+    expect(takeTurn(r,kit,state,good).kind).toBe('moved');
+    expect(takeTurn(r,kit,state,bad).kind).toBe('puzzled');
+    expect(activeMoment(r,state).on.flatMap(b=>b.expect.models).map(l=>l.ko)).not.toContain(bad);
+  });
   it.each(REHEARSALS.map((r) => [r.id, r] as const))('%s can always be finished, by many routes', (_, r) => {
     const routes = new Set<string>();
     for (let s = 1; s < 60; s++) {
       const rnd = seeded(s * 7919); let { state } = openTalk(r, rnd); const path = [state.at];
       for (let i = 0; i < 30 && !r.moments[state.at].end; i++) {
-        const m = r.moments[state.at], b = m.on[Math.floor(rnd() * m.on.length)];
+        const m = activeMoment(r, state), b = m.on[Math.floor(rnd() * m.on.length)];
         const model = withName(b.expect, '벤').models[Math.floor(rnd() * b.expect.models.length)].ko;
         const t = takeTurn(r, kit, state, model, { rnd });
         expect(t.kind, `${r.id}.${state.at}: ${model}`).not.toBe('puzzled');

@@ -22,6 +22,7 @@ function places(x: Record<string, unknown>): Pick<Learner, 'review' | 'rehearsal
   if (isObj(r) && typeof r.item === 'string' && typeof r.cue === 'string' && typeof r.touched === 'number'
     && skills.includes(String(r.skill)) && (r.focus === 'mix' || skills.includes(String(r.focus)))) {
     saved.review = { item: r.item, cue: r.cue, skill: r.skill as Skill, focus: r.focus as Skill | 'mix', touched: r.touched };
+    if (r.support === 'example' || r.support === 'hint') saved.review.support = r.support;
     const f = r.from;
     if (isObj(f) && (f.kind === 'media' || f.kind === 'outside') && typeof f.id === 'string') saved.review.from = { kind: f.kind, id: f.id };
   }

@@ -3,6 +3,7 @@ import type { SavedPhrase } from '../../core/types.ts';
 import { say } from '../../course/en-ko/write.ts';
 import { attach, hasHangul, judge, nounFor, search } from '../../lang/ko/index.ts';
 import { fromIdea, refill, swaps, type Built } from '../../course/en-ko/frames.ts';
+import { favorite } from '../../course/en-ko/personal.ts';
 import { Reply } from '../steps.tsx';
 import { go } from '../route.ts';
 import { stop } from '../audio.ts';
@@ -150,11 +151,11 @@ export function SayMine({ id }: { id: string }) {
 }
 
 function UseMine({ phrase }: { phrase: SavedPhrase }) {
-  const interests = /관심|좋아해|취미|이야기하고 싶/.test(phrase.ko);
+  const interests = favorite(phrase);
   return <section class="finish">
     <h2>Saved for another time.</h2>
     <div class="takeaway"><Play text={phrase.ko} who="you" /><div><Ko line={phrase} /><p>{phrase.en}</p></div></div>
-    <p>{interests ? 'When someone asks what you like, this phrase is in “My saved phrases”.' : 'You can bring this into a conversation from “My saved phrases”.'}</p>
+    <p>{interests ? 'When you’re asked what you like, you can use this reply.' : 'You can bring this into a conversation from “My saved phrases”.'}</p>
     <div class="ways">
       <a class="btn" href={interests ? '#/talk/table' : '#/talk'}>{interests ? 'Talk about your interests' : 'Choose a conversation'}</a>
       <a class="link" href="#/">Back home</a>

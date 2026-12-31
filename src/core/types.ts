@@ -152,6 +152,8 @@ export interface ScenePlace {
   followup?: string;
   sample?: { ko: string; en: string };
   turn?: ReturnTurn;
+  /** Keep the same support after pausing, without storing another answer. */
+  support?: { cue: string; kind: 'hint' | 'prompt' | 'example' };
   /** Most recent return to a familiar phrase. Skipping counts for spacing only. */
   revisited?: { cue: string; at: number };
 }
@@ -180,6 +182,7 @@ export interface OutsideSuggestion {
 
 export interface ReviewPlace {
   item: string; cue: string; skill: Skill; focus: Skill | 'mix'; touched: number;
+  support?: 'hint' | 'example';
   from?: { kind: 'media' | 'outside'; id: string };
 }
 /** Only a position in an authored script. No recording, user text or live chat. */

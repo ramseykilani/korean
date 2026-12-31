@@ -95,7 +95,7 @@ function Player({ s }: { s: S }) {
             onDone={() => repeatLine(null)} />
         </section>}
         <div class="current" key={screen} ref={panel} tabIndex={-1} hidden={!!review}>
-          {exchange ? <ReturnExchange exchange={exchange} turn={turn} done={() => { moved.current = true; closeMargin(); finishTurn(s.id, exchange.reply.id); }} /> : step ? <>
+          {exchange ? <ReturnExchange lesson={s.id} exchange={exchange} turn={turn} done={() => { moved.current = true; closeMargin(); finishTurn(s.id, exchange.reply.id); }} /> : step ? <>
             {context?.kind === 'aside' && <p class="situation">{context.text}</p>}
             {step.kind === 'reply' && after && !echo && <div class="prompt-line recap">
               <Play text={after.ko} who={after.who} /><span><Speaker line={after} /> {after.en}</span>
@@ -123,7 +123,7 @@ function Past({ step, log, onPractise }: { step: Step; log?: TurnLog; onPractise
   if (!log?.ko) return <div class="yours"><p class="hint">{step.ask}</p>{practise}</div>;
   if (step.expect.slot && missingName(log.ko)) return <p class="hint">The name was missing here. For example, 저는 지우예요 means “I’m Jiwoo.”</p>;
   const j = log.judgement;
-  return <div class="yours"><Said example={log.how === 'tap'} line={{ who: 'you', ko: log.ko, en: log.en ?? '' }} />{j?.better && j.verdict !== 'fine' && <p class="nudge"><Mixed text={`Smoother: ${j.better}`} /></p>}{practise}</div>;
+  return <div class="yours"><Said example={log.how === 'tap' || (log.how === 'say' && j?.by === 'self')} line={{ who: 'you', ko: log.ko, en: log.en ?? '' }} />{j?.better && j.verdict !== 'fine' && <p class="nudge"><Mixed text={`Smoother: ${j.better}`} /></p>}{practise}</div>;
 }
 
 function Active({ lesson, step, next, after, repeat, echo, consulted }: { lesson: string; step: Step; repeat: boolean; next: (log?: Omit<TurnLog, 'step'>) => void; after?: Line; echo?: ReturnType<typeof echoedLine>; consulted: boolean }) {
@@ -136,7 +136,10 @@ function Active({ lesson, step, next, after, repeat, echo, consulted }: { lesson
     <div class="ways"><button class="btn" onClick={() => once()}>Next line <Icon name="next" /></button><NoteButton note={step.note} /></div></>;
   if (step.kind === 'catch') return <Catch lesson {...step} resume={place?.followup} onTry={start} skill="hear" onDone={once} />;
   if (step.kind === 'read') return <Catch lesson {...step} resume={place?.followup} onTry={start} skill="read" onDone={once} />;
-  return <Reply {...step} repeat={repeat} consulted={consulted} echo={echo?.line} note={echo?.note ?? step.note} sample={place?.sample} onBorrow={(sample) => rememberLesson(lesson, { sample })} after={echo?.line ?? after} focus onDone={once} onSkip={() => once()} />;
+  const support = place?.support?.cue === step.id ? place.support.kind : undefined;
+  return <Reply {...step} repeat={repeat} consulted={consulted || !!support}
+    exampleSeen={support === 'example'} onHelp={kind => rememberLesson(lesson, { support:{cue:step.id, kind} })}
+    echo={echo?.line} note={echo?.note ?? step.note} sample={place?.sample} onBorrow={(sample) => rememberLesson(lesson, { sample })} after={echo?.line ?? after} focus onDone={once} onSkip={() => once()} />;
 }
 
 function Finish({ s }: { s: S }) {
@@ -145,8 +148,10 @@ function Finish({ s }: { s: S }) {
   const used = usefulReply(l,s);
   const talk = tried && (used || readiness !== 'none') ? REHEARSALS.find(r => r.scene === s.id) : undefined;
   // A specific, usable line, even for someone who has only listened.
-  const one = used && !used.step.expect.slot ? used.step : s.steps.find(x => x.kind === 'reply' && !x.expect.slot);
-  const example = one?.kind === 'reply' ? one.expect.models[0] : undefined;
+  const one = used?.step ?? s.steps.find(x => x.kind === 'reply' && !x.expect.slot);
+  const actual = used?.log.en && used.log.judgement?.verdict === 'fine'
+    ? { ko:used.log.ko, en:used.log.en, who:'you' } : undefined;
+  const example = actual ?? (one?.kind === 'reply' && !one.expect.slot ? one.expect.models[0] : undefined);
   const outside = useRef(tried && l.prefs.outside && !l.shownOutside[s.id]
     ? (readiness === 'spoken' && s.outside || used?.suggestion) : null);
   const m = l.prefs.outside && tried && !outside.current ? rankedMedia(l).find(m => m.after.includes(s.id)) : undefined;

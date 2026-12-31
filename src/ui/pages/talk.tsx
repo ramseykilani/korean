@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Expect, Judgement, Line } from '../../core/types.ts';
-import { modelNeeded, openTalk, resumeTalk, saveTalk, takeTurn, type TalkKit, type TalkState } from '../../core/talk.ts';
+import { activeMoment, modelNeeded, openTalk, resumeTalk, saveTalk, takeTurn, type TalkKit, type TalkState } from '../../core/talk.ts';
+import { examples, personalExample } from '../../course/en-ko/personal.ts';
 import { ASK_BACK, hasHangul, judge, landed, withName } from '../../lang/ko/index.ts';
 import { ENGLISH, PUZZLED, REHEARSALS, REPAIR, rehearsalById, type Rehearsal } from '../../course/en-ko/rehearsals.ts';
 import { change, encounter, learner, noteDown, setDraft, useLearner, useStatus } from '../state.ts';
@@ -78,7 +79,7 @@ function Conversation({ id, r, topic, live, canLive, onMode }: { id: string; r?:
   const start = (resume: boolean) => {
     const saved = resume && resumeTalk(id, r!, learner().rehearsal);
     const s = saved || openTalk(r!).state;
-    position(s, !!(saved && learner().rehearsal?.help) || modelNeeded(learner(), r!.moments[s.at]));
+    position(s, !!(saved && learner().rehearsal?.help) || modelNeeded(learner(), activeMoment(r!, s)));
     setVoice(undefined); setOver(false);
     setLog([{ line: s.last!, hidden: learner().prefs.earsFirst }]);
     void play(s.last!.ko, s.last!.who);
@@ -92,7 +93,8 @@ function Conversation({ id, r, topic, live, canLive, onMode }: { id: string; r?:
   useEffect(() => { if (log.length > 1) window.scrollTo(0, 0); }, [log.length]);
   useEffect(() => { if (margin) assisted.current = true; }, [margin]);
 
-  const moment = !live && state ? r!.moments[state.at] : undefined;
+  const repeatShown = useRef(false);
+  const moment = !live && state ? activeMoment(r!, state) : undefined;
   const send = async (text: string, how: How | 'tap', helped = help || assisted.current) => {
     if (busy || pending.current || over) return;
     stop(); closeMargin();
@@ -106,6 +108,8 @@ function Conversation({ id, r, topic, live, canLive, onMode }: { id: string; r?:
       return;
     }
     const t = takeTurn(r!, kit, state!, text, { spoken: how === 'say' });
+    if (t.kind === 'repeat' && t.item === 'pardon' && repeatShown.current) helped = true;
+    if (t.kind === 'moved') repeatShown.current = false;
     const j = t.kind === 'moved' ? t.judgement : t.kind === 'puzzled' ? t.judgement : undefined;
     const item = t.item;
     if (item && how === 'tap') encounter(item);
@@ -114,14 +118,15 @@ function Conversation({ id, r, topic, live, canLive, onMode }: { id: string; r?:
     push({ line: { who: 'you', ko: text, en: '' }, mine: true, how, j }, ...says.map((line) => ({ line, hidden: l.prefs.earsFirst && !(t.kind === 'repeat' && t.meaning) })));
     if (t.kind === 'moved') {
       if (l.drafts[`talk:${id}:${state!.at}`]) setDraft(`talk:${id}:${state!.at}`, '');
-      position(t.state, modelNeeded(learner(), r!.moments[t.state.at])); setOver(t.end);
+      position(t.state, modelNeeded(learner(), activeMoment(r!, t.state))); setOver(t.end);
     } else if (t.kind === 'puzzled') position(t.state, true);
     else setState(t.state);
     void saySeries(says, rate);
   };
   const branches = moment ? [...moment.on].sort((a,b) => Number(!a.item) - Number(!b.item)) : [];
-  const models = branches.flatMap(b => withName(b.expect as Expect, l.prefs.name || '벤', l.prefs.displayName || (l.prefs.name ? undefined : 'Ben')).models)
-    .filter((m, i, all) => all.findIndex(x => m.ko === x.ko) === i).slice(0, 5);
+  const saved = !live && state ? personalExample(l.phrases, `talk:${id}:${state.at}`) : undefined;
+  const models = examples(branches.flatMap(b => withName(b.expect as Expect, l.prefs.name || '벤', l.prefs.displayName || (l.prefs.name ? undefined : 'Ben')).models)
+    .filter((m, i, all) => all.findIndex(x => m.ko === x.ko) === i), saved).slice(0, 5);
   const noted = log.filter(e => e.mine && e.j && e.j.verdict !== 'fine' && e.j.better);
   const active = log.at(-1), earlier = log.slice(0, -1), lastMine = log.findLast(e => e.mine);
   const showHelp = () => { if (state) position(state, true); };
@@ -180,7 +185,8 @@ function Conversation({ id, r, topic, live, canLive, onMode }: { id: string; r?:
             )}
           </section>
         )}
-        {!recording && !busy && !over && active && !active.mine && <details class="other-replies">
+        {!recording && !busy && !over && active && !active.mine && <details key={`repeat-${log.length}`} class="other-replies"
+          onToggle={e => { if (e.currentTarget.open) repeatShown.current = true; }}>
           <summary>Ask them to repeat</summary>
           <Ways models={[{ ko:'다시 한번 말씀해 주세요.', en:'Could you say that again?', who:'you' }]} />
           <button class="link" onClick={() => void send('다시 한번 말씀해 주세요.', 'tap', true)}>Ask for me</button>

@@ -43,7 +43,7 @@ export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: str
   );
   useEffect(() => () => { stop(); closeMargin(); }, []);
   useEffect(() => {
-    if (task) change(x => ({ ...x, review: bookmark(task, focus, from) }));
+    if (task) change(x => ({ ...x, review: { ...bookmark(task, focus, from), ...(task === saved && x.review?.support ? {support:x.review.support} : {}) } }));
     else if (learner().review) change(x => ({ ...x, review: undefined }));
     window.scrollTo(0, 0);
   }, [task]);
@@ -68,7 +68,7 @@ export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: str
         {task ? (
           <div class="now" key={`${n}${focus}${source?.title ?? ''}`}>
             <p class="reason">{task.why}</p>
-            <TaskView task={task} outside={!!source && n === 0 && focus === 'mix'} onDone={() => {
+            <TaskView task={task} resumed={task === saved} outside={!!source && n === 0 && focus === 'mix'} onDone={() => {
               change(x => ({ ...x, review: undefined }));
               if (task.kind === 'get') on(); else setDone(true);
             }} />
@@ -90,21 +90,27 @@ export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: str
   );
 }
 
-function TaskView({ task, outside, onDone }: { task: Task; outside: boolean; onDone: () => void }) {
+function TaskView({ task, resumed, outside, onDone }: { task: Task; resumed: boolean; outside: boolean; onDone: () => void }) {
   const [sent, setSent] = useState<{ ko: string; en: string; example: boolean } | null>(null);
   const [known] = useState(() => metForm(learner(), task, task.kind === 'mine' ? undefined : sceneById(task.item.scene)));
+  const [prior] = useState(() => resumed && learner().review?.support);
+  const hints = {
+    exampleSeen: prior === 'example', consulted: prior === 'hint',
+    onHelp: (support: 'hint' | 'example') => change(x => x.review?.cue === bookmark(task,'mix').cue
+      ? { ...x, review:{...x.review, support, touched:Date.now()} } : x),
+  };
   useEffect(() => () => stop(), []);
   const finish = (g: { ko?: string; en?: string; how?: string }) => { stop(); if (g.ko) setSent({ ko: g.ko, en: g.en ?? '', example: g.how === 'tap' }); onDone(); };
   if (task.kind === 'get') return <Catch {...task.cue} item={task.item.id} skill={task.skill} newForm={!known} onDone={finish} />;
   if (task.kind === 'mine') {
     const p = task.phrase;
     if (sent) return <Said example={sent.example} line={{ who: 'you', ...sent }} />;
-    return <Reply id={`mine:${p.id}`} item={`mine:${p.id}`} ask={`Say “${p.en || p.idea}”`} expect={say([[p.ko, p.en]])} only={task.skill} demonstrate={known ? undefined : true} focus onDone={finish} />;
+    return <Reply {...hints} id={`mine:${p.id}`} item={`mine:${p.id}`} ask={`Say “${p.en || p.idea}”`} expect={say([[p.ko, p.en]])} only={task.skill} demonstrate={known ? undefined : true} focus onDone={finish} />;
   }
   return (
     <>
       {task.cue.after && <div class="prompt-line recap"><Play text={task.cue.after.ko} who={task.cue.after.who} /><span>{task.cue.after.en}</span></div>}
-      {sent ? <Said example={sent.example} line={{ who: 'you', ...sent }} /> : <Reply {...task.cue} item={task.item.id} only={task.skill}
+      {sent ? <Said example={sent.example} line={{ who: 'you', ...sent }} /> : <Reply {...hints} {...task.cue} item={task.item.id} only={task.skill}
         demonstrate={outside ? false : known ? undefined : true} focus onDone={finish} />}
     </>
   );

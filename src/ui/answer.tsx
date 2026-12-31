@@ -72,7 +72,7 @@ export function Answer({ id, busy, onSend, onVoice, onFirst, onInterrupt, autoFo
     if (!r.ok) return failed(r.why);
     choose('speak'); setRec('on');
   };
-  const canType = only !== 'say';
+  const canType = only !== 'say' || trouble === 'denied' || trouble === 'nomic';
   const quiet = mode !== 'speak', typing = mode === 'type';
   return (
     <div class="answer">

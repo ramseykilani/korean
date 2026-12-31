@@ -2,7 +2,7 @@
 import type { Item, Scene } from '../../../core/types.ts';
 import { aside, get, hear, L, line, make, note, read, reply, say, trap } from '../write.ts';
 
-const PAST = '.*(았|었|였|했|갔|왔|봤|샀|잤|마셨|만났|먹었|쉬었|놀았|배웠|탔|썼|들었|걸었|만들었|찍었|읽었)(어요|습니다)';
+import { PAST } from '../responses.ts';
 
 export const scenes: Scene[] = [
   {
@@ -80,7 +80,7 @@ export const scenes: Scene[] = [
         note('글쎄요', '“Well…”, with doubt in it. It tells people a different view is coming and gives them time to be curious. 좀, “a little”, softens it further.')),
       hear('think.4', 'why-q', L('seoyeon', '그래요? 왜 그렇게 생각해요?', 'Yeah? What makes you think so?'), 'What’s she asking for?', ['Your reason', 'An apology', 'A different topic']),
       reply('think.5', 'because', 'Give one reason why you disagree.', say([['쉬는 시간도 필요한 것 같아요.', 'I think we need time to rest, too.'], ['너무 바쁘면 친구를 못 만나니까요.', 'Because if you’re too busy, you can’t see your friends.'], ['너무 바쁘면 피곤해요.', 'If you’re too busy, you get tired.']],
-        ['.+(것 같아요|거 같아요)', '.+(니까요|서요|때문이에요|거든요|잖아요)', '.+(으)?면 .+요', '(왜냐하면)? .+(필요해요|중요해요|좋아요|피곤해요|힘들어요|행복해요|못 .+요|안 .+요)', '.+(고 싶어요|해야 돼요|해야 해요|생각해요)'],
+        ['.+(것 같아요|거 같아요)', '.+(니까요|서요|때문이에요|거든요|잖아요)', '.+(으)?면 .+요', '(왜냐하면)? .+(필요해요|중요해요|좋아요|피곤해요|힘들어요|행복해요)', '.+(고 싶어요|해야 돼요|해야 해요|생각해요)'],
         [], { pieces: ['쉬는', '시간도', '필요한', '것', '같아요'] }),
         note('…것 같아요', ['Literally “it seems”, and it’s how Koreans offer an opinion without planting a flag. 좋은 것 같아요, I think it’s good. 필요한 것 같아요, I think it’s needed.', 'With describing words: 좋다 → 좋은 것 같아요, 바쁘다 → 바쁜 것 같아요. With 있다 and actions: 있는, 하는.', 'Short reasons can end in -니까요, “because…”, with nothing after it.'], [['재미있는 것 같아요.', 'I think it’s interesting.']])),
       hear('think.6', 'agree', L('seoyeon', '음, 그 말도 맞네요.', 'Hmm, there’s something in that.'), 'How does Seoyeon take it?', ['She sees your point', 'She’s offended', 'She didn’t hear you']),
@@ -101,7 +101,7 @@ export const items: Item[] = [
       get('did-q.g1', L('seoyeon', '주말 잘 보냈어요?', 'Did you have a good weekend?'), 'What’s she asking about?', ['Your weekend', 'Your journey', 'Your health']),
       get('did-q.g2', L('minho', '점심 뭐 먹었어요?', 'What did you have for lunch?'), 'What does he want to know?', ['What you ate at lunch', 'Where you’ll have lunch', 'If you want lunch']),
     ],
-    make: [make('did-q.m1', 'It’s Monday. Ask Jiwoo what she did on the weekend. 주말에.', say([['주말에 뭐 했어요?', 'What did you do on the weekend?']], ['(지우 씨)? (지우 씨는)? 주말(에|은)? (뭐 했어요|잘 보냈어요|뭐 하셨어요|어땠어요|재미있었어요)'], [trap('.*주말에 뭐 해요', 'understandable', 'That’s about weekends in general, or the next one. For the last one: 했어요?', '주말에 뭐 했어요?')]))],
+    make: [make('did-q.m1', 'It’s Monday. Ask Jiwoo what she did on the weekend.', say([['주말에 뭐 했어요?', 'What did you do on the weekend?']], ['(지우 씨)? (지우 씨는)? 주말(에|은)? (뭐 했어요|잘 보냈어요|뭐 하셨어요|어땠어요|재미있었어요)'], [trap('.*주말에 뭐 해요', 'understandable', 'That’s about weekends in general, or the next one. For the last one: 했어요?', '주말에 뭐 했어요?')]))],
   },
   {
     id: 'did', scene: 'yesterday', can: 'Say what you did', form: '-았어요 / -었어요', topics: ['home', 'people'],
@@ -111,9 +111,9 @@ export const items: Item[] = [
       get('did.g3', L('doyun', '지갑을 집에 두고 왔어요.', 'I left my wallet at home.'), 'What’s Doyun’s problem?', ['His wallet is at home', 'He lost his keys', 'He’s locked out']),
     ],
     make: [
-      make('did.m1', 'You saw a movie. 영화를 보다.', say([['영화 봤어요.', 'I saw a movie.'], ['영화를 봤어요.', 'I saw a movie.']], ['(어제|저는|주말에)? (친구랑|혼자|집에서)? 영화(를)? (봤어요|봤습니다)'], [trap('.*영화(를)? 봐요', 'understandable', 'He’ll follow. It’s done, so 봤어요.', '영화 봤어요.')]), L('minho', '주말에 뭐 했어요?', 'What did you do on the weekend?')),
-      make('did.m2', 'You cooked at home. 요리하다.', say([['집에서 요리했어요.', 'I cooked at home.']], ['(어제|저는)? (집에서)? (요리(를)? 했어요|요리했어요|저녁(을)? 만들었어요|음식을 만들었어요)'], [trap('.*집에 요리(를)? ?했어요', 'understandable', 'Cooking happens there, so 집에서.', '집에서 요리했어요.')]), L('seoyeon', '어제 뭐 했어요?', 'What did you do yesterday?')),
-      make('did.m3', 'Say something you really did yesterday.', say([['집에서 쉬었어요.', 'I rested at home.'], ['친구를 만났어요.', 'I met a friend.'], ['일했어요.', 'I worked.']], [PAST], [trap('.+(가요|해요|봐요|먹어요|만나요|쉬어요|일해요)', 'understandable', 'Clear from the context. Yesterday’s verbs carry ㅆ: 갔어요, 했어요, 먹었어요.', '집에서 쉬었어요.')]), L('doyun', '어제 뭐 했어요?', 'What did you do yesterday?')),
+      make('did.m1', 'You saw a movie.', say([['영화 봤어요.', 'I saw a movie.'], ['영화를 봤어요.', 'I saw a movie.']], ['(어제|저는|주말에)? (친구랑|혼자|집에서)? 영화(를)? (봤어요|봤습니다)'], [trap('.*영화(를)? 봐요', 'understandable', 'He’ll follow. It’s done, so 봤어요.', '영화 봤어요.')]), L('minho', '주말에 뭐 했어요?', 'What did you do on the weekend?')),
+      make('did.m2', 'You cooked at home.', say([['집에서 요리했어요.', 'I cooked at home.']], ['(어제|저는)? (집에서)? (요리(를)? 했어요|요리했어요|저녁(을)? 만들었어요|음식을 만들었어요)'], [trap('.*집에 요리(를)? ?했어요', 'understandable', 'Cooking happens there, so 집에서.', '집에서 요리했어요.')]), L('seoyeon', '어제 뭐 했어요?', 'What did you do yesterday?')),
+      make('did.m3', 'Say something you really did yesterday.', say([['집에서 쉬었어요.', 'I rested at home.'], ['친구를 만났어요.', 'I met a friend.'], ['일했어요.', 'I worked.']], [PAST], [trap('(어제)?(친구(를)?|집에서|영화(를)?|밥(을)?|여행(을)?|운동(을)?)?(가요|해요|봐요|먹어요|만나요|쉬어요|일해요)', 'understandable', 'Clear from the context. Yesterday’s verbs carry ㅆ: 갔어요, 했어요, 먹었어요.', '집에서 쉬었어요.')]), L('doyun', '어제 뭐 했어요?', 'What did you do yesterday?')),
     ],
   },
   {
@@ -127,7 +127,7 @@ export const items: Item[] = [
   {
     id: 'at-past', scene: 'yesterday', can: 'Say where something happened', form: '…에서 -았어요', topics: ['travel'],
     get: [get('at-past.g1', L('jiwoo', '우리는 학교에서 만났어요.', 'We met at school.'), 'Where did Jiwoo and her friend meet?', ['At school', 'At work', 'On a trip'])],
-    make: [make('at-past.m1', 'You learned Korean at home. 배우다.', say([['집에서 배웠어요.', 'I learned at home.']], ['(저는)? (한국어(를)?)? 집에서 (한국어(를)?)? (혼자)? (배웠어요|공부했어요|배우고 있어요|공부하고 있어요)'], [trap('.*집에 (배웠어요|공부했어요)', 'understandable', 'Learning happens there: 집에서.', '집에서 배웠어요.')]), L('seoyeon', '한국어 어디에서 배웠어요?', 'Where did you learn Korean?'))],
+    make: [make('at-past.m1', 'You learned Korean at home.', say([['집에서 배웠어요.', 'I learned at home.']], ['(저는)? (한국어(를)?)? 집에서 (한국어(를)?)? (혼자)? (배웠어요|공부했어요|배우고 있어요|공부하고 있어요)'], [trap('.*집에 (배웠어요|공부했어요)', 'understandable', 'Learning happens there: 집에서.', '집에서 배웠어요.')]), L('seoyeon', '한국어 어디에서 배웠어요?', 'Where did you learn Korean?'))],
   },
   {
     id: 'how-q', scene: 'how-was', can: 'Ask how it was', form: '어땠어요?', topics: ['people'],
@@ -141,19 +141,19 @@ export const items: Item[] = [
       get('was.g2', L('doyun', '생각보다 어려웠어요.', 'It was harder than I expected.'), 'How did Doyun find it?', ['Harder than he expected', 'Easier than he expected', 'Exactly as he expected']),
     ],
     make: [
-      make('was.m1', 'The meal was delicious. 맛있다.', say([['정말 맛있었어요.', 'It was really delicious.']], ['(네|와)? (정말|진짜|너무|아주)* (맛있었어요|좋았어요|맛있었습니다)', '(네)? 잘 먹었습니다'], [trap('.*맛있어요', 'understandable', 'Fine while you’re eating. Afterwards, 맛있었어요.', '정말 맛있었어요.')]), L('minho', '음식 어땠어요?', 'How was the food?')),
-      make('was.m2', 'It was tiring but fun. 힘들다, 재미있다.', say([['힘들었지만 재미있었어요.', 'It was tiring, but fun.']], ['(좀|조금|많이|정말)? (힘들었지만|힘들었는데|힘들었어요 (그런데|근데|하지만)) (정말|진짜|너무|그래도)? (재미있었어요|재밌었어요|좋았어요|즐거웠어요)']), L('jiwoo', '등산 어땠어요?', 'How was the hike?')),
+      make('was.m1', 'The meal was delicious.', say([['정말 맛있었어요.', 'It was really delicious.']], ['(네|와)? (정말|진짜|너무|아주)* (맛있었어요|좋았어요|맛있었습니다)', '(네)? 잘 먹었습니다'], [trap('.*맛있어요', 'understandable', 'Fine while you’re eating. Afterwards, 맛있었어요.', '정말 맛있었어요.')]), L('minho', '음식 어땠어요?', 'How was the food?')),
+      make('was.m2', 'It was tiring but fun.', say([['힘들었지만 재미있었어요.', 'It was tiring, but fun.']], ['(좀|조금|많이|정말)? (힘들었지만|힘들었는데|힘들었어요 (그런데|근데|하지만)) (정말|진짜|너무|그래도)? (재미있었어요|재밌었어요|좋았어요|즐거웠어요)']), L('jiwoo', '등산 어땠어요?', 'How was the hike?')),
     ],
   },
   {
     id: 'best', scene: 'how-was', can: 'Say what was best', form: '…이/가 제일 좋았어요', topics: ['travel', 'interests'],
     get: [get('best.g1', L('seoyeon', '저는 봄이 제일 좋아요. 꽃이 많아서요.', 'I like spring best. Because there are so many flowers.'), 'Which season does she like, and why?', ['Spring, for the flowers', 'Autumn, for the leaves', 'Spring, for the weather'])],
-    make: [make('best.m1', 'At the market you loved the food. 음식.', say([['음식이 제일 좋았어요.', 'I liked the food best.']], ['(저는)? (시장)? 음식(이|은)? (제일|가장|정말)? (좋았어요|맛있었어요|요|이요)'], [trap('.*음식을 (제일)? 좋았어요', 'understandable', '좋다 describes the food, so 음식이.', '음식이 제일 좋았어요.')]), L('jiwoo', '뭐가 제일 좋았어요?', 'What did you like best?'))],
+    make: [make('best.m1', 'At the market you loved the food.', say([['음식이 제일 좋았어요.', 'I liked the food best.']], ['(저는)? (시장)? 음식(이|은)? (제일|가장|정말)? (좋았어요|맛있었어요|요|이요)'], [trap('.*음식을 (제일)? 좋았어요', 'understandable', '좋다 describes the food, so 음식이.', '음식이 제일 좋았어요.')]), L('jiwoo', '뭐가 제일 좋았어요?', 'What did you like best?'))],
   },
   {
     id: 'but', scene: 'how-was', can: 'Say “but”', form: '-지만 / 그런데',
     get: [get('but.g1', L('minho', '작지만 아주 좋은 집이에요.', 'It’s small, but it’s a very good house.'), 'What does he think of the house?', ['Small, but good', 'Big and good', 'Good, but far away'])],
-    make: [make('but.m1', 'Korean is hard but interesting. 어렵다, 재미있다.', say([['어렵지만 재미있어요.', 'It’s hard, but it’s interesting.']], ['(한국어는)? (좀|조금|정말)? (어렵지만|어려운데|어려워요 (그런데|근데|하지만)) (정말|진짜|아주|너무)? (재미있어요|재밌어요|좋아요)'], [trap('.*어려워지만.*', 'understandable', '-지만 goes straight onto the dictionary stem: 어렵지만.', '어렵지만 재미있어요.')]), L('minho', '한국어 어때요?', 'How’s Korean going?'))],
+    make: [make('but.m1', 'Korean is hard but interesting.', say([['어렵지만 재미있어요.', 'It’s hard, but it’s interesting.']], ['(한국어는)? (좀|조금|정말)? (어렵지만|어려운데|어려워요 (그런데|근데|하지만)) (정말|진짜|아주|너무)? (재미있어요|재밌어요|좋아요)'], [trap('.*어려워지만.*', 'understandable', '-지만 goes straight onto the dictionary stem: 어렵지만.', '어렵지만 재미있어요.')]), L('minho', '한국어 어때요?', 'How’s Korean going?'))],
   },
   {
     id: 'because', scene: 'how-was', can: 'Give a reason', form: '-아서 / -어서', topics: ['people'],
@@ -162,8 +162,8 @@ export const items: Item[] = [
       get('because.g2', L('seoyeon', '너무 피곤해서 일찍 잤어요.', 'I was so tired I went to bed early.'), 'Why didn’t she reply last night?', ['She went to bed early', 'Her phone died', 'She was out']),
     ],
     make: [
-      make('because.m1', 'You didn’t come because you were busy. 바쁘다.', say([['바빠서 못 갔어요.', 'I was busy, so I couldn’t go.']], ['(미안해요|죄송해요)? (어제)? (너무|좀)? 바빠서 (못|안) (갔어요|왔어요)', '(미안해요|죄송해요)? (너무|좀)? (바빠서요|바빴어요)'], [trap('.*바빴어서.*', 'understandable', '-서 keeps the first verb out of the past: 바빠서.', '바빠서 못 갔어요.')]), L('jiwoo', '어제 왜 안 왔어요?', 'Why didn’t you come yesterday?')),
-      make('because.m2', 'You like it because it’s quiet. 조용하다.', say([['조용해서 좋아요.', 'I like it because it’s quiet.']], ['(여기는|이 카페는)? (아주|정말)? 조용해서 (이 카페를|여기를)? (좋아요|좋아해요|자주 와요|요)', '(아주)? 조용하니까요']), L('doyun', '왜 이 카페를 좋아해요?', 'Why do you like this café?')),
+      make('because.m1', 'You didn’t come because you were busy.', say([['바빠서 못 갔어요.', 'I was busy, so I couldn’t go.']], ['(미안해요|죄송해요)? (어제)? (너무|좀)? 바빠서 (못|안) (갔어요|왔어요)', '(미안해요|죄송해요)? (너무|좀)? (바빠서요|바빴어요)'], [trap('.*바빴어서.*', 'understandable', '-서 keeps the first verb out of the past: 바빠서.', '바빠서 못 갔어요.')]), L('jiwoo', '어제 왜 안 왔어요?', 'Why didn’t you come yesterday?')),
+      make('because.m2', 'You like it because it’s quiet.', say([['조용해서 좋아요.', 'I like it because it’s quiet.']], ['(여기는|이 카페는)? (아주|정말)? 조용해서 (이 카페를|여기를)? (좋아요|좋아해요|자주 와요|요)', '(아주)? 조용하니까요']), L('doyun', '왜 이 카페를 좋아해요?', 'Why do you like this café?')),
     ],
   },
   {

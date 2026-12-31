@@ -88,8 +88,10 @@
 }
 @media(max-height:760px) {
   .body.wide .page:is(.lesson,.practice) { padding-top:1.3rem }
-  .page.lesson .setting { margin-bottom:1.1rem; padding-bottom:.75rem }
-  .page.lesson .reply > .asked { margin:.55rem 0 }
+  .page:is(.lesson,.practice) .setting { margin-bottom:1.1rem; padding-bottom:.75rem }
+  .page:is(.lesson,.practice) .reply > .asked { margin:.55rem 0 }
+  .page.practice .reason { margin-bottom:.55rem }
+  .page.practice .reply .demonstration .sound-row { margin:.7rem 0 }
   .return-turn > .reply { padding-top:.6rem }
 }
 .current:focus, .rehearse:focus { outline:0 }

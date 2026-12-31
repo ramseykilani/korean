@@ -2,7 +2,7 @@
 import type { Item, Scene } from '../../../core/types.ts';
 import { aside, get, hear, L, line, make, note, read, reply, say, trap } from '../write.ts';
 
-const LIKE = '(저는|전|저도)? .+(을|를|도|은|는)? (정말|진짜|아주|많이|제일|가장|너무)? (좋아해요|좋아합니다)';
+import { INTERESTS, LIKE } from '../responses.ts';
 
 export const scenes: Scene[] = [
   {
@@ -11,8 +11,8 @@ export const scenes: Scene[] = [
       aside('A walk after dinner. Jiwoo wants to know who you are, beyond your name and your job.'),
       hear('like.1', 'like-q', L('jiwoo', '뭐 좋아해요?', 'What do you like?'), 'What’s she asking?', ['What you like', 'What you do', 'What you’re eating'],
         note('뭐 좋아해요?', '뭐 is what, 좋아해요 is like. There’s no “you” in it, and none is needed. With a noun it gets specific: 무슨 음악 좋아해요?, “what music do you like?”')),
-      reply('like.2', 'like', 'Tell her something you really like. If you don’t know the word, use the word search above.', say([['저는 음악을 좋아해요.', 'I like music.'], ['저는 영화를 좋아해요.', 'I like movies.'], ['요리하는 거 좋아해요.', 'I like cooking.'], ['저는 산책하는 걸 좋아해요.', 'I like going for walks.']],
-        [LIKE, '.+(는|은) (걸|거|것을|것)(를)? (정말|진짜|아주|많이|제일)? (좋아해요|좋아합니다)', '.+(이|가) (정말|진짜|제일|너무)? 좋아요', '.+(이요|요)'],
+      reply('like.2', 'like', 'Tell her something you really like.', say([['저는 음악을 좋아해요.', 'I like music.'], ['저는 영화를 좋아해요.', 'I like movies.'], ['요리하는 거 좋아해요.', 'I like cooking.'], ['저는 산책하는 걸 좋아해요.', 'I like going for walks.']],
+        INTERESTS,
         [trap('.+(을|를) 좋아요', 'understandable', '좋아요 means “is good”, so it takes 이/가: 음악이 좋아요. For “I like”, use 좋아해요: 음악을 좋아해요.', '음악을 좋아해요.'),
           trap('.+(이|가) 좋아해요', 'understandable', 'With 좋아해요, the thing you like takes 을 or 를: 음악을 좋아해요.', '음악을 좋아해요.'),
           trap('.+ 좋아해', 'register', 'Casual. Add 요.', '음악을 좋아해요.')], { pieces: ['저는', '음악을', '좋아해요'] }),
@@ -151,7 +151,7 @@ export const items: Item[] = [
       get('like-q.g1', L('doyun', '무슨 음악 좋아하세요?', 'What kind of music do you like?'), 'What’s he curious about?', ['Your taste in music', 'Whether you play an instrument', 'Whether the music is too loud']),
       get('like-q.g2', L('seoyeon', '한국 드라마 좋아해요?', 'Do you like Korean dramas?'), 'What does she ask about?', ['Korean dramas', 'Korean food', 'Living in Korea']),
     ],
-    make: [make('like-q.m1', 'Ask Seoyeon what food she likes. 음식.', say([['무슨 음식 좋아해요?', 'What food do you like?']], ['(서연 씨는)? (무슨|어떤) 음식(을)? (제일|가장)? (좋아해요|좋아하세요)', '(무슨|어떤) 음식이 (제일)? 좋아요']))],
+    make: [make('like-q.m1', 'Ask Seoyeon what food she likes.', say([['무슨 음식 좋아해요?', 'What food do you like?']], ['(서연 씨는)? (무슨|어떤) 음식(을)? (제일|가장)? (좋아해요|좋아하세요)', '(무슨|어떤) 음식이 (제일)? 좋아요']))],
   },
   {
     id: 'like', scene: 'like', can: 'Say what you like', form: '… 좋아해요', topics: ['interests'],
@@ -160,8 +160,8 @@ export const items: Item[] = [
       get('like.g2', L('minho', '커피보다 차를 더 좋아해요.', 'I like tea more than coffee.'), 'What should you offer him?', ['Tea', 'Coffee', 'Water']),
     ],
     make: [
-      make('like.m1', 'Tell Doyun a kind of music, movie or book you like.', say([['저는 재즈를 좋아해요.', 'I like jazz.'], ['저는 록 음악을 좋아해요.', 'I like rock music.']], [LIKE, '.+(이|가) (정말|진짜|제일)? 좋아요', '.+는 (걸|거) 좋아해요'], [trap('.+(을|를) 좋아요', 'understandable', 'With 을/를, it’s 좋아해요. With 이/가, it’s 좋아요.', '재즈를 좋아해요.')]), L('doyun', '무슨 음악 좋아하세요?', 'What kind of music do you like?')),
-      make('like.m2', 'Say you like cooking. 요리하다 is to cook.', say([['저는 요리하는 거 좋아해요.', 'I like cooking.'], ['요리를 좋아해요.', 'I like cooking.']], ['(저는)? 요리(를)? (하는 걸|하는 거|하는 것을)? (정말|진짜)? (좋아해요|좋아합니다)', '(저는)? 요리(하는 게|가) 좋아요'])),
+      make('like.m1', 'Tell Doyun what kind of music you like.', say([['저는 재즈를 좋아해요.', 'I like jazz.'], ['저는 록 음악을 좋아해요.', 'I like rock music.']], [LIKE, '.+(이|가) (정말|진짜|제일)? 좋아요'], [trap('.+(을|를) 좋아요', 'understandable', 'With 을/를, it’s 좋아해요. With 이/가, it’s 좋아요.', '재즈를 좋아해요.')]), L('doyun', '무슨 음악 좋아하세요?', 'What kind of music do you like?')),
+      make('like.m2', 'Say you like cooking.', say([['저는 요리하는 거 좋아해요.', 'I like cooking.'], ['요리를 좋아해요.', 'I like cooking.']], ['(저는)? 요리(를)? (하는 걸|하는 거|하는 것을)? (정말|진짜)? (좋아해요|좋아합니다)', '(저는)? 요리(하는 게|가) 좋아요'])),
     ],
   },
   {
@@ -176,14 +176,14 @@ export const items: Item[] = [
     id: 'dont-like', scene: 'like', can: 'Say you’re not keen, kindly', form: '별로 안 좋아해요', topics: ['interests', 'food'],
     get: [get('dont-like.g1', L('minho', '저는 단 거 별로 안 좋아해요.', 'I’m not that keen on sweet things.'), 'Would Minho like some cake?', ['Probably not', 'Yes, he loves sweets', 'Only if it’s small'])],
     make: [
-      make('dont-like.m1', 'Horror movies aren’t for you. 공포 영화.', say([['공포 영화는 별로 안 좋아해요.', 'I’m not that keen on horror movies.']], ['(아니요|음|저는)? (공포 영화는|공포 영화)? (별로)? (안 좋아해요|좋아하지 않아요)', '(아니요)? 별로요', '(저는)? (공포 영화는|공포 영화)? (잘)? 못 봐요'], [trap('.*싫어해요', 'understandable', 'Clear and strong, close to “I hate them”. 별로 안 좋아해요 is gentler.', '별로 안 좋아해요.')]), L('doyun', '공포 영화 좋아해요?', 'Do you like horror movies?')),
-      make('dont-like.m2', 'You can’t eat meat. 고기.', say([['저는 고기를 못 먹어요.', 'I can’t eat meat.'], ['저는 고기 안 먹어요.', 'I don’t eat meat.']], ['(죄송해요|미안해요|저는)? 고기(를|는)? (못|안) (먹어요|먹습니다)', '(저는)? 채식주의자예요', '(저는)? 채식(을)? 해요']), L('jiwoo', '삼겹살 먹을까요?', 'Shall we have grilled pork belly?')),
+      make('dont-like.m1', 'Horror movies aren’t for you.', say([['공포 영화는 별로 안 좋아해요.', 'I’m not that keen on horror movies.']], ['(아니요|음|저는)? (공포 영화는|공포 영화)? (별로)? (안 좋아해요|좋아하지 않아요)', '(아니요)? 별로요', '(저는)? (공포 영화는|공포 영화)? (잘)? 못 봐요'], [trap('.*싫어해요', 'understandable', 'Clear and strong, close to “I hate them”. 별로 안 좋아해요 is gentler.', '별로 안 좋아해요.')]), L('doyun', '공포 영화 좋아해요?', 'Do you like horror movies?')),
+      make('dont-like.m2', 'You can’t eat meat.', say([['저는 고기를 못 먹어요.', 'I can’t eat meat.'], ['저는 고기 안 먹어요.', 'I don’t eat meat.']], ['(죄송해요|미안해요|저는)? 고기(를|는)? (못|안) (먹어요|먹습니다)', '(저는)? 채식주의자예요', '(저는)? 채식(을)? 해요']), L('jiwoo', '삼겹살 먹을까요?', 'Shall we have grilled pork belly?')),
     ],
   },
   {
     id: 'want-q', scene: 'like', can: 'Understand “what do you want to do?”', form: '뭐 하고 싶어요?',
     get: [
-      get('want-q.g1', L('seoyeon', '생일에 뭐 받고 싶어요?', 'What would you like for your birthday?'), '생일 is birthday. What does she ask?', ['What present you’d like', 'When your birthday is', 'How old you are']),
+      get('want-q.g1', L('seoyeon', '생일에 뭐 받고 싶어요?', 'What would you like for your birthday?'), 'What does she ask about your birthday?', ['What present you’d like', 'When your birthday is', 'How old you are']),
       get('want-q.g2', L('jiwoo', '주말에 어디 가고 싶어요?', 'Where do you want to go on the weekend?'), 'What is she trying to find out?', ['Where you’d like to go', 'Where you went', 'Who you’re going with']),
     ],
     make: [],
@@ -192,17 +192,17 @@ export const items: Item[] = [
     id: 'want', scene: 'like', can: 'Say what you’d like to do', form: '…고 싶어요', topics: ['interests', 'travel'],
     get: [get('want.g1', L('minho', '오늘은 집에서 쉬고 싶어요.', 'I want to rest at home today.'), 'What’s he in the mood for?', ['Staying in and resting', 'Going out', 'Working late'])],
     make: [
-      make('want.m1', 'It’s Friday and you’re tired. Say you want to sleep. 자다.', say([['자고 싶어요.', 'I want to sleep.']], ['(저는|너무 피곤해요|피곤해요|오늘은|그냥)? (집에서)? (일찍|빨리|좀)? (자고|쉬고) 싶어요'], [trap('잠(을)? 원해요', 'understandable', 'Use verb + 고 싶어요: 자고 싶어요.', '자고 싶어요.')]), L('jiwoo', '오늘 저녁에 뭐 하고 싶어요?', 'What do you want to do this evening?')),
-      make('want.m2', 'Say you want to speak Korean well. 한국어를 잘하다.', say([['한국어를 잘하고 싶어요.', 'I want to be good at Korean.']], ['(저는)? (한국어|한국말)(를|을)? (잘|더 잘)? (하고|말하고|배우고) 싶어요']), L('seoyeon', '왜 한국어 배워요?', 'Why are you learning Korean?')),
+      make('want.m1', 'It’s Friday and you’re tired. Say you want to sleep.', say([['자고 싶어요.', 'I want to sleep.']], ['(저는|너무 피곤해요|피곤해요|오늘은|그냥)? (집에서)? (일찍|빨리|좀)? (자고|쉬고) 싶어요'], [trap('잠(을)? 원해요', 'understandable', 'Use verb + 고 싶어요: 자고 싶어요.', '자고 싶어요.')]), L('jiwoo', '오늘 저녁에 뭐 하고 싶어요?', 'What do you want to do this evening?')),
+      make('want.m2', 'Say you want to speak Korean well.', say([['한국어를 잘하고 싶어요.', 'I want to be good at Korean.']], ['(저는)? (한국어|한국말)(를|을)? (잘|더 잘)? (하고|말하고|배우고) 싶어요']), L('seoyeon', '왜 한국어 배워요?', 'Why are you learning Korean?')),
     ],
   },
   {
     id: 'doing-q', scene: 'now', can: 'Understand “what are you doing?”', form: '지금 뭐 해요?',
     get: [
-      get('doing-q.g1', L('doyun', '주말에 보통 뭐 해요?', 'What do you usually do on the weekend?'), '보통 is usually. What does he ask about?', ['Your usual weekend', 'Last weekend', 'What’s happening now']),
+      get('doing-q.g1', L('doyun', '주말에 보통 뭐 해요?', 'What do you usually do on the weekend?'), 'What does he ask about?', ['Your usual weekend', 'Last weekend', 'What’s happening now']),
       get('doing-q.g2', L('minho', '지금 뭐 보고 있어요?', 'What are you watching?'), 'You’re looking at your laptop. What does he ask?', ['What you’re watching', 'What you’re eating', 'What you’re writing']),
     ],
-    make: [make('doing-q.m1', 'Text Doyun: ask what he’s doing right now.', say([['지금 뭐 해요?', 'What are you doing now?']], ['(도윤 씨)? (지금)? 뭐 (해요|하세요|하고 있어요)'], [trap('(지금)? 뭐 해', 'register', 'Add 요 unless you’re close.', '지금 뭐 해요?')]))],
+    make: [make('doing-q.m1', 'Text Doyun to ask what he’s doing right now.', say([['지금 뭐 해요?', 'What are you doing now?']], ['(도윤 씨)? (지금)? 뭐 (해요|하세요|하고 있어요)'], [trap('(지금)? 뭐 해', 'register', 'Add 요 unless you’re close.', '지금 뭐 해요?')]))],
   },
   {
     id: 'doing', scene: 'now', can: 'Say what you’re doing', form: '-아요 / -어요', topics: ['home'],
@@ -211,8 +211,8 @@ export const items: Item[] = [
       get('doing.g2', L('doyun', '집에서 음악 들으면서 요리해요.', 'I’m at home cooking and listening to music.'), 'What’s going on at Doyun’s?', ['Cooking with music on', 'Sleeping with music on', 'Practising an instrument'], 'message'),
     ],
     make: [
-      make('doing.m1', 'You’re having coffee at a café. Tell her. 마시다.', say([['카페에서 커피 마셔요.', 'I’m having coffee at a café.']], ['(저는|지금)? (카페에서)? 커피(를)? (마셔요|마시고 있어요)', '(지금)? 카페(에 있어요|예요)'], [trap('.*카페에 커피(를)? (마셔요|마시고 있어요)', 'understandable', 'Where it happens takes 에서: 카페에서.', '카페에서 커피 마셔요.')]), L('jiwoo', '지금 뭐 해요?', 'What are you doing now?')),
-      make('doing.m2', 'You’re studying Korean. 공부하다.', say([['한국어 공부해요.', 'I’m studying Korean.'], ['한국어 공부하고 있어요.', 'I’m studying Korean.']], ['(저는|지금)? (집에서|카페에서|도서관에서)? (한국어|한국말)(를|을)? (공부(를)? 해요|공부해요|공부하고 있어요|배워요|배우고 있어요)']), L('doyun', '바빠요? 뭐 해요?', 'Are you busy? What are you up to?')),
+      make('doing.m1', 'You’re having coffee at a café. Tell her.', say([['카페에서 커피 마셔요.', 'I’m having coffee at a café.']], ['(저는|지금)? (카페에서)? 커피(를)? (마셔요|마시고 있어요)', '(지금)? 카페(에 있어요|예요)'], [trap('.*카페에 커피(를)? (마셔요|마시고 있어요)', 'understandable', 'Where it happens takes 에서: 카페에서.', '카페에서 커피 마셔요.')]), L('jiwoo', '지금 뭐 해요?', 'What are you doing now?')),
+      make('doing.m2', 'You’re studying Korean.', say([['한국어 공부해요.', 'I’m studying Korean.'], ['한국어 공부하고 있어요.', 'I’m studying Korean.']], ['(저는|지금)? (집에서|카페에서|도서관에서)? (한국어|한국말)(를|을)? (공부(를)? 해요|공부해요|공부하고 있어요|배워요|배우고 있어요)']), L('doyun', '바빠요? 뭐 해요?', 'Are you busy? What are you up to?')),
     ],
   },
   {
@@ -224,7 +224,7 @@ export const items: Item[] = [
     id: 'going', scene: 'now', can: 'Say where you’re going', form: '…에 가요', topics: ['travel'],
     get: [get('going.g1', L('seoyeon', '저는 도서관에 가요. 책을 빌려야 돼요.', 'I’m going to the library. I need to borrow a book.'), 'Where’s she going?', ['To the library', 'To the bookstore', 'To school'])],
     make: [
-      make('going.m1', 'Tell the taxi driver: Seoul Station, please.', say([['서울역으로 가 주세요.', 'To Seoul Station, please.'], ['서울역이요.', 'Seoul Station.']], ['(안녕하세요)? 서울역(으로|에|까지)? (가 주세요|요|이요|가요|부탁드려요|부탁해요|가 주시겠어요)'], [trap('.*서울역에서 가요', 'offtopic', '에서 is from. You’re heading to it: 서울역으로 가 주세요.', '서울역으로 가 주세요.')]), L('staffB', '어디로 갈까요?', 'Where to?')),
+      make('going.m1', 'Ask the taxi driver to take you to Seoul Station.', say([['서울역으로 가 주세요.', 'To Seoul Station, please.'], ['서울역이요.', 'Seoul Station.']], ['(안녕하세요)? 서울역(으로|에|까지)? (가 주세요|요|이요|가요|부탁드려요|부탁해요|가 주시겠어요)'], [trap('.*서울역에서 가요', 'offtopic', '에서 is from. You’re heading to it: 서울역으로 가 주세요.', '서울역으로 가 주세요.')]), L('staffB', '어디로 갈까요?', 'Where to?')),
       make('going.m2', 'You’re on your way home. Say so.', say([['집에 가요.', 'I’m going home.']], ['(지금|저는)? 집에 (가요|가는 중이에요|가고 있어요|가는 길이에요)'], [trap('.*집에서 가요', 'offtopic', 'That’s leaving from home. To home: 집에.', '집에 가요.')]), L('minho', '어디 가세요?', 'Where are you going?')),
     ],
   },
@@ -236,17 +236,17 @@ export const items: Item[] = [
   {
     id: 'free-q', scene: 'when', can: 'Ask if someone is free', form: '시간 있어요?', topics: ['people'],
     get: [get('free-q.g1', L('doyun', '오늘 저녁에 시간 괜찮아요?', 'Does this evening work for you?'), 'When does he have in mind?', ['This evening', 'Tomorrow morning', 'Right now'])],
-    make: [make('free-q.m1', 'Ask Jiwoo whether she’s free on Friday. 금요일.', say([['금요일에 시간 있어요?', 'Are you free on Friday?']], ['(지우 씨)? (혹시)? (이번)? (주)? 금요일(에|은)? (시간(이)? (있어요|돼요|괜찮아요|되세요|있으세요)|괜찮아요|돼요)', '금요일 어때요']))],
+    make: [make('free-q.m1', 'Ask Jiwoo whether she’s free on Friday.', say([['금요일에 시간 있어요?', 'Are you free on Friday?']], ['(지우 씨)? (혹시)? (이번)? (주)? 금요일(에|은)? (시간(이)? (있어요|돼요|괜찮아요|되세요|있으세요)|괜찮아요|돼요)', '금요일 어때요']))],
   },
   {
     id: 'free', scene: 'when', can: 'Say when you’re free', form: '…에 시간 있어요',
     get: [get('free.g1', L('seoyeon', '수요일은 안 돼요. 목요일은 괜찮아요.', 'Wednesday’s no good. Thursday’s fine.'), 'Which day can she do?', ['Thursday', 'Wednesday', 'Neither'])],
-    make: [make('free.m1', 'You’re free on Sunday afternoon. 일요일 오후.', say([['일요일 오후에 시간 있어요.', 'I’m free on Sunday afternoon.'], ['일요일 오후 괜찮아요.', 'Sunday afternoon’s good.']], ['(저는|네)? 일요일(에)? (오후|오후에|오후는)? (시간(이)? (있어요|돼요|괜찮아요)|괜찮아요|돼요|좋아요|어때요)']), L('minho', '언제 시간 괜찮으세요?', 'When are you free?'))],
+    make: [make('free.m1', 'You’re free on Sunday afternoon.', say([['일요일 오후에 시간 있어요.', 'I’m free on Sunday afternoon.'], ['일요일 오후 괜찮아요.', 'Sunday afternoon’s good.']], ['(저는|네)? 일요일(에)? (오후|오후에|오후는)? (시간(이)? (있어요|돼요|괜찮아요)|괜찮아요|돼요|좋아요|어때요)']), L('minho', '언제 시간 괜찮으세요?', 'When are you free?'))],
   },
   {
     id: 'time-q', scene: 'when', can: 'Ask what time', form: '몇 시에…?',
     get: [get('time-q.g1', L('seoyeon', '영화가 몇 시에 끝나요?', 'What time does the movie finish?'), 'What does she want to know?', ['When the movie ends', 'When the movie starts', 'How the movie ends'])],
-    make: [make('time-q.m1', 'Ask what time the shop closes. 문 닫다 is to close.', say([['몇 시에 문 닫아요?', 'What time do you close?']], ['(저기요|혹시)? (오늘)? (몇 시에|몇 시까지|언제) (문(을)? 닫아요|문 닫으세요|해요|닫아요|영업해요|하세요|열어요)', '(문)? 몇 시에 닫아요']))],
+    make: [make('time-q.m1', 'Ask what time the shop closes.', say([['몇 시에 문 닫아요?', 'What time do you close?']], ['(저기요|혹시)? (오늘)? (몇 시에|몇 시까지|언제) (문(을)? 닫아요|문 닫으세요|해요|닫아요|영업해요|하세요|열어요)', '(문)? 몇 시에 닫아요']))],
   },
   {
     id: 'time', scene: 'when', can: 'Say and catch a time', form: '세 시 반',
@@ -273,7 +273,7 @@ export const items: Item[] = [
     ],
     make: [
       make('shall.m1', 'Suggest a coffee.', say([['커피 마실까요?', 'Shall we have a coffee?'], ['커피 한잔할까요?', 'Shall we grab a coffee?']], ['(우리|그럼|혹시)? (같이)? 커피(를)? (한 잔)? (같이)? (마실까요|할까요|마셔요|어때요|마시러 갈까요|하실래요|마실래요)', '커피 한잔(할까요|해요|어때요)'], [trap('.*커피 마실게요', 'offtopic', 'That’s “I’ll have coffee”, just you. For both of you: 마실까요?', '커피 마실까요?')])),
-      make('shall.m2', 'It’s a lovely evening. Suggest walking. 걷다 turns into 걸.', say([['우리 걸을까요?', 'Shall we walk?'], ['산책할까요?', 'Shall we go for a walk?']], ['(우리|그럼)? (같이|좀)? (걸을까요|걸어갈까요|산책할까요|걸어요|산책해요|산책 갈까요|걸어가요)'], [trap('.*걷을까요', 'understandable', 'He’ll follow. 걷다 swaps its ㄷ for ㄹ before a vowel: 걸을까요?', '걸을까요?')]), L('doyun', '집에 버스로 가요?', 'Are you going home by bus?')),
+      make('shall.m2', 'It’s a lovely evening. Suggest walking.', say([['우리 걸을까요?', 'Shall we walk?'], ['산책할까요?', 'Shall we go for a walk?']], ['(우리|그럼)? (같이|좀)? (걸을까요|걸어갈까요|산책할까요|걸어요|산책해요|산책 갈까요|걸어가요)'], [trap('.*걷을까요', 'understandable', 'He’ll follow. 걷다 swaps its ㄷ for ㄹ before a vowel: 걸을까요?', '걸을까요?')]), L('doyun', '집에 버스로 가요?', 'Are you going home by bus?')),
     ],
   },
   {
@@ -284,7 +284,7 @@ export const items: Item[] = [
   {
     id: 'propose', scene: 'shall', can: 'Offer another idea', form: '… 어때요?', topics: ['people'],
     get: [get('propose.g1', L('seoyeon', '영화는 좀 그래요. 전시회는 어때요?', 'I’m not sure about a movie. How about an exhibition?'), 'What would she rather do?', ['See an exhibition', 'See a movie', 'Stay in'])],
-    make: [make('propose.m1', 'You’d rather not have fried chicken again. Suggest something else.', say([['치킨은 좀… 파스타는 어때요?', 'Chicken’s a bit… How about pasta?'], ['다른 거 먹을까요?', 'Shall we have something else?']], ['(음|치킨은 좀|치킨은 별로예요)* .+(은|는)? (어때요|먹을까요|먹어요|어떠세요)', '.+까요'], [trap('(저는)? (치킨)? (싫어요|안 먹어요|안 먹을래요)', 'understandable', 'Clear, and a bit blunt. 치킨은 좀…, then another idea, goes down better.', '치킨은 좀… 파스타는 어때요?')]), L('doyun', '오늘도 치킨 먹을까요?', 'Shall we have chicken again today?'))],
+    make: [make('propose.m1', 'You’d rather not have fried chicken again. Suggest something else.', say([['치킨은 좀… 파스타는 어때요?', 'Chicken’s a bit… How about pasta?'], ['다른 거 먹을까요?', 'Shall we have something else?']], ['(?!.+(안|못) 먹어요)(음|치킨은 좀|치킨은 별로예요)* .+(은|는)? (어때요|먹을까요|먹어요|어떠세요)', '.+까요'], [trap('(저는)? (치킨)? (싫어요|안 먹어요|안 먹을래요)', 'understandable', 'Clear, and a bit blunt. 치킨은 좀…, then another idea, goes down better.', '치킨은 좀… 파스타는 어때요?')]), L('doyun', '오늘도 치킨 먹을까요?', 'Shall we have chicken again today?'))],
   },
   {
     id: 'cant', scene: 'change', can: 'Say you can’t', form: '못 …', topics: ['people'],
@@ -293,7 +293,7 @@ export const items: Item[] = [
       get('cant.g2', L('minho', '어제 잠을 못 잤어요.', 'I couldn’t sleep last night.'), 'Why does Minho look tired?', ['He couldn’t sleep', 'He worked late', 'He got up early']),
     ],
     make: [
-      make('cant.m1', 'You can’t swim. 수영하다.', say([['저는 수영 못 해요.', 'I can’t swim.']], ['(미안해요|죄송해요|저는)? 수영(을|은)? (잘)? 못 (해요|합니다)', '(저는)? 수영할 줄 몰라요'], [trap('(저는)? 못 수영해요', 'understandable', 'With 하다 verbs, 못 goes just before 해요: 수영 못 해요.', '수영 못 해요.'), trap('(저는)? 수영 안 해요', 'understandable', 'That’s “I don’t swim”. Can’t is 못.', '수영 못 해요.')]), L('doyun', '같이 수영할까요?', 'Shall we go swimming?')),
+      make('cant.m1', 'You can’t swim.', say([['저는 수영 못 해요.', 'I can’t swim.']], ['(미안해요|죄송해요|저는)? 수영(을|은)? (잘)? 못 (해요|합니다)', '(저는)? 수영할 줄 몰라요'], [trap('(저는)? 못 수영해요', 'understandable', 'With 하다 verbs, 못 goes just before 해요: 수영 못 해요.', '수영 못 해요.'), trap('(저는)? 수영 안 해요', 'understandable', 'That’s “I don’t swim”. Can’t is 못.', '수영 못 해요.')]), L('doyun', '같이 수영할까요?', 'Shall we go swimming?')),
       make('cant.m2', 'You can’t go tonight. Say sorry and tell her.', say([['미안해요. 오늘 못 가요.', 'Sorry, I can’t go today.']], ['(정말)? (미안해요|죄송해요|미안하지만|죄송하지만)? (저)? (오늘|오늘은|오늘 저녁은)? (못 가요|못 갈 것 같아요|안 될 것 같아요|안 돼요|갈 수 없어요|어려울 것 같아요)', '(오늘)? 못 가요 (미안해요|죄송해요)']), L('seoyeon', '오늘 저녁에 와요?', 'Are you coming this evening?')),
     ],
   },
@@ -310,7 +310,7 @@ export const items: Item[] = [
   {
     id: 'reschedule', scene: 'change', can: 'Find another time', form: '다음 주는 어때요?', topics: ['people', 'work'],
     get: [get('reschedule.g1', L('minho', '회의를 두 시로 바꿀 수 있을까요?', 'Could we move the meeting to two?'), 'What does he need?', ['To move the meeting to two', 'To cancel the meeting', 'Two more people'])],
-    make: [make('reschedule.m1', 'Tuesday doesn’t work. Suggest Thursday. 목요일.', say([['화요일은 안 돼요. 목요일은 어때요?', 'Tuesday’s no good. How about Thursday?'], ['목요일은 어때요?', 'How about Thursday?']], ['(미안해요|죄송해요|음)? (화요일은|화요일에는)? (좀)? (안 돼요|어려워요|바빠요|못 가요|힘들어요)? (혹시)? 목요일(은|에|에는)? (어때요|괜찮아요|돼요|어떠세요|만날까요|시간 있어요|가능해요)', '목요일(에)? 만나요']), L('seoyeon', '화요일에 만날까요?', 'Shall we meet on Tuesday?'))],
+    make: [make('reschedule.m1', 'Tuesday doesn’t work. Suggest Thursday.', say([['화요일은 안 돼요. 목요일은 어때요?', 'Tuesday’s no good. How about Thursday?'], ['목요일은 어때요?', 'How about Thursday?']], ['(미안해요|죄송해요|음)? (화요일은|화요일에는)? (좀)? (안 돼요|어려워요|바빠요|못 가요|힘들어요)? (혹시)? 목요일(은|에|에는)? (어때요|괜찮아요|돼요|어떠세요|만날까요|시간 있어요|가능해요)', '목요일(에)? 만나요']), L('seoyeon', '화요일에 만날까요?', 'Shall we meet on Tuesday?'))],
   },
   {
     id: 'promise', scene: 'change', can: 'Offer to do something', form: '제가 …(으)ㄹ게요', topics: ['people', 'home'],
@@ -319,8 +319,8 @@ export const items: Item[] = [
       get('promise.g2', L('jiwoo', '도착하면 전화할게요.', 'I’ll call when I arrive.'), 'What will Jiwoo do?', ['Call when she gets there', 'Call before she leaves', 'Wait for your call']),
     ],
     make: [
-      make('promise.m1', 'Seoyeon is carrying two heavy bags. Offer to help. 도와주다.', say([['제가 도와줄게요.', 'I’ll help you.'], ['도와드릴게요.', 'Let me help.']], ['(제가|서연 씨)? (도와줄게요|도와드릴게요|들어 줄게요|들어 드릴게요|들게요|하나 들게요)', '(제가)? (도와드릴까요|도와줄까요|들어 드릴까요)'])),
-      make('promise.m2', 'It’s raining hard tomorrow. Tell her what you think will happen. 비가 오다.', say([['내일 비가 올 거예요.', 'It’s going to rain tomorrow.']], ['(네|아마)? (내일)? 비(가)? (올 거예요|올 것 같아요|와요|온대요|많이 올 거예요)'], [trap('(내일)? 비(가)? 올게요', 'wrong', '-ㄹ게요 is a promise, and the rain can’t make one. For a prediction: 올 거예요.', '내일 비가 올 거예요.')]), L('jiwoo', '내일 날씨 어때요?', 'What’s the weather like tomorrow?')),
+      make('promise.m1', 'Seoyeon is carrying two heavy bags. Offer to help.', say([['제가 도와줄게요.', 'I’ll help you.'], ['도와드릴게요.', 'Let me help.']], ['(제가|서연 씨)? (도와줄게요|도와드릴게요|들어 줄게요|들어 드릴게요|들게요|하나 들게요)', '(제가)? (도와드릴까요|도와줄까요|들어 드릴까요)'])),
+      make('promise.m2', 'It’s raining hard tomorrow. Tell her what you think will happen.', say([['내일 비가 올 거예요.', 'It’s going to rain tomorrow.']], ['(네|아마)? (내일)? 비(가)? (올 거예요|올 것 같아요|와요|온대요|많이 올 거예요)'], [trap('(내일)? 비(가)? 올게요', 'wrong', '-ㄹ게요 is a promise, and the rain can’t make one. For a prediction: 올 거예요.', '내일 비가 올 거예요.')]), L('jiwoo', '내일 날씨 어때요?', 'What’s the weather like tomorrow?')),
     ],
   },
 ];

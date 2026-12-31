@@ -20,6 +20,8 @@ import { fresh, storageKey } from '../src/core/store.ts';
 import { ITEMS, SCENES } from '../src/course/en-ko/index.ts';
 import { LETTER_PARTS } from '../src/course/en-ko/letters.ts';
 import { transfers } from '../src/course/en-ko/guides.ts';
+import { REHEARSALS } from '../src/course/en-ko/rehearsals.ts';
+import { EXCHANGES } from '../src/course/en-ko/exchanges.ts';
 import { fillName } from '../src/lang/ko/index.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -374,8 +376,49 @@ test('an idea in English becomes a phrase, changes subject, and is used on someo
   ok(/철학/.test(await p.locator('.carry').innerText()), 'it waits beside a different conversation');
   const s = await saved();
   ok(s.phrases.length === 1 && s.interests.length === 0, 'neither subject was made permanent');
+  await p.goto(url+'#/scene/like'); await p.click('.teaching .forward .btn');
+  const intro = await p.locator('.reply .demonstration').innerText();
+  ok(/철학/.test(intro) && !/음악|music/i.test(intro), 'the course uses my example, without a conflicting hint');
+  await p.goto(url+'#/');
+  await seed({...s, rehearsal:{id:'table',at:'like',line:0,vars:{},help:true,touched:Date.now()}});
+  await p.goto(url+'#/talk/table');
+  ok(/철학/.test(await p.locator('.answer > .models').innerText()), 'a saved preference appears at the right question');
+  await startTyping(p); await p.fill('.hangul-field input','철학에 관심이 있어요.'); await p.keyboard.press('Enter');
+  await p.waitForFunction(() => document.querySelectorAll('.theirs').length > 1);
+  const next = await saved();
+  ok(next.rehearsal.at === 'more' && next.evidence.like.type.helped === 1 && !next.evidence.like.type.solo, 'the answer fits the question and was helped');
   await p.goto(url + '#/own'); await p.fill('#own-idea', 'I want to disagree politely'); await p.click('.idea .btn');
   ok(/won’t guess/.test(await p.locator('.result').innerText()), 'and it says when it can’t');
+});
+
+test('a pause preserves help without turning a copied reply into recall', async ({ p, url, ok, seed, saved }) => {
+  await seed(reader({current:'hello',scenes:{hello:{at:13,log:[],touched:1,turn:{cue:'hello.7',when:'closing',channel:'hear'}}}}));
+  await p.goto(url+'#/scene/hello'); await p.click('.return-turn .reveal');
+  await p.reload(); await p.waitForSelector('.return-turn .invitation .translation');
+  ok((await saved()).scenes.hello.support.kind === 'prompt', 'a translation stays visible after reload');
+  await p.getByRole('button',{name:'Show me a way'}).click();
+  await p.waitForSelector('.return-turn .demonstration');
+  await p.click('.leave'); await p.goto(url+'#/scene/hello'); await p.reload();
+  await p.waitForSelector('.return-turn .demonstration'); await startTyping(p);
+  await p.fill('.hangul-field input','저도 반가워요.'); await p.keyboard.press('Enter');
+  await p.waitForSelector('.finish');
+  const l = await saved();
+  ok(l.evidence.nice.type.helped === 1 && !l.evidence.nice.type.solo && !l.evidence.nice.hear && !l.scenes.hello.support, 'no unassisted or listening credit and no hint on the next turn');
+});
+
+test('reading can be corrected without changing speaking or deleting prior work', async ({ p, url, ok, seed, saved }) => {
+  await seed(reader({introductions:{hello:1},evidence:{hello:{say:{...solo(2,0),last:'helped',helped:1}}}}));
+  await p.goto(url+'#/you');
+  const card = p.locator('.ability').first();
+  ok(/Practised with help/.test(await card.innerText()), 'history distinguishes help from knowing');
+  await card.locator('summary').click();
+  const reading = card.locator('.skill-history').filter({hasText:'Reading'});
+  await reading.getByRole('button',{name:'I know this'}).click();
+  const before = (await saved()).evidence.hello;
+  ok(before.read.said === 'know' && !before.say.said && before.say.helped === 1 && !before.hear, 'reading only');
+  await reading.getByRole('button',{name:'Undo'}).click();
+  const after = (await saved()).evidence.hello;
+  ok(!after.read?.said && after.say.last === 'helped' && after.say.helped === 1, 'undo left the original attempt intact');
 });
 
 test('the note for an assistant: preview, edits respected, copy, blocked clipboard', async ({ p, c, url, ok, seed }) => {
@@ -726,6 +769,65 @@ test('keyboard only, and every control has a name', async ({ p, url, ok, seed })
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `/${r}: nothing spills sideways`);
   }
 });
+
+// Inspect the entire written course in the built app. Keep these hundreds of
+// fresh page loads local. The deployed smoke tests use the journeys above.
+if (!remote) {
+  type Screen = { id: string; path: string; place: object; kind: 'get' | 'make' | 'talk' | 'exchange' };
+  const screens: Screen[] = [];
+  for (const item of ITEMS) {
+    for (const cue of item.get) screens.push({ id:cue.id, path:'practice', kind:'get',
+      place:{ review:{ item:item.id, cue:cue.id, skill:cue.look ? 'read' : 'hear', focus:'mix', touched:1 } } });
+    for (const cue of item.make) screens.push({ id:cue.id, path:'practice', kind:'make',
+      place:{ review:{ item:item.id, cue:cue.id, skill:'say', focus:'mix', touched:1 } } });
+  }
+  for (const r of REHEARSALS) for (const [at,m] of Object.entries(r.moments)) {
+    if (m.end) continue;
+    for (const line of m.say.keys()) screens.push({ id:`${r.id}/${at}/${line}`, path:'talk/'+r.id, kind:'talk',
+      place:{ rehearsal:{ id:r.id,at,line,vars:{},help:true,touched:1 } } });
+  }
+  for (const x of EXCHANGES) {
+    const turn = { cue:x.reply.id, when:'closing', channel:x.prompt ? 'hear' : 'situation' };
+    screens.push({ id:'return/'+x.reply.id, path:'scene/'+x.scene, kind:'exchange',
+      place:{ current:x.scene,scenes:{ [x.scene]:{ at:SCENES.find(s=>s.id===x.scene)!.steps.length,log:[],touched:1,turn } } } });
+  }
+  for (const part of [0,1,2]) test(`whole course screen check ${part+1} of 3`, async ({p,url,ok}) => {
+    await p.setViewportSize({width:1280,height:720});
+    await p.emulateMedia({colorScheme:part === 2 ? 'light' : 'dark',reducedMotion:'reduce'});
+    await p.goto(url);
+    const base = fresh('en-ko'); base.prefs.name = '마야'; base.prefs.displayName = 'Maya';
+    const issues: string[] = [];
+    for (let j=part; j<screens.length; j+=3) {
+      const {id,path,place,kind} = screens[j];
+      await p.evaluate(([key,data,route]: string[]) => {
+        localStorage.setItem(key,data);
+        history.replaceState(null,'','#/'+route);
+      }, [KEY, JSON.stringify({...base,...place}), path]);
+      await p.reload();
+      try {
+        await p.waitForSelector(kind === 'get' ? '.teaching .forward .btn' : '.answer .mic');
+        if (kind === 'exchange') {
+          if (await p.locator('.demonstration').count()) issues.push(id+' already revealed');
+          await p.getByRole('button',{name:'Show me a way'}).click();
+          await p.waitForSelector('.demonstration');
+        }
+        const problem = await p.evaluate(async (kind:string) => {
+          await document.fonts.ready;
+          const m = document.querySelector('main')!;
+          const action = m.querySelector('.forward .btn,.answer .mic')!;
+          const bottom = Math.round(action.getBoundingClientRect().bottom + scrollY);
+          if (bottom > innerHeight-4 || document.documentElement.scrollWidth > innerWidth) return 'overflow '+bottom;
+          if (m.querySelector('.choice')) return 'asks before teaching';
+          if (!m.querySelector(':is(.teaching,.demonstration,.answer) .roman')) return 'missing pronunciation';
+          if ((kind==='make' || kind==='exchange') && !m.querySelector('.reply-guide,.name-bridge')) return 'no clue';
+          if (/[가-힣]/.test(m.querySelector('.asked')?.textContent ?? '')) return 'unexplained Korean in instructions';
+        },kind);
+        if (problem) issues.push(id+' '+problem);
+      } catch(e) { throw Error(id+' '+String(e)); }
+    }
+    ok(!issues.length,issues.join(', ') || 'all examples fit, teach before asking and keep speech in reach');
+  });
+}
 
 if (remote) list.splice(0, list.length, ...list.filter(([name, , o]) => !o?.url && !name.startsWith('signed in')));
 let failed = 0;

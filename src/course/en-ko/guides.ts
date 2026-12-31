@@ -1,3 +1,5 @@
+import { listeningHints, practiceHints } from './practice-guides.ts';
+
 /**
  * Give a beginner something they can actually hear or spot. Keep the Korean span
  * literal so the content check can verify it against the recording's line.
@@ -6,6 +8,7 @@
 /** One usable part of the model, in the context in which the learner needs it.
  * Name slots instead get a live explanation using the chosen name. */
 export const responseHints: Record<string, [string, string]> = {
+  ...practiceHints,
   'hello.2': ['안녕하세요', 'works both ways. You can greet her with the same word.'],
   'hello.7': ['저도', 'means “me too”. Keep the end of her greeting and put this first.'],
   'from.2': ['미국', 'is the US. You can put your own city or country in that spot.'],
@@ -86,6 +89,7 @@ export const inBetween: Record<string, [string, string]> = {
 };
 
 export const guides: Record<string, [string, string]> = {
+  ...listeningHints,
   'hello.1': ['안녕하세요', 'This is a polite hello. When someone greets you, you can say the same thing back.'],
   'hello.3': ['지우', 'Jiwoo sounds like “jee-oo”. To say “I’m …”, put your own name in her place.'],
   'hello.4': ['이름이', '이름 means “name”. Listen for i-reu-mi when she asks for yours.'],

@@ -1,4 +1,6 @@
 /** Course lint: every word explainable, every model accepted by its own checker, every id unique. */
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { clipName } from '../src/core/clip.ts';
 import { ITEMS, SCENES, PARTS, itemById, CAST } from '../src/course/en-ko/index.ts';
 import { guides, inBetween, responseHints, transfers } from '../src/course/en-ko/guides.ts';
 import { EXCHANGES } from '../src/course/en-ko/exchanges.ts';
@@ -58,7 +60,6 @@ for (const s of SCENES) {
     }
   }
 }
-for (const key of [...Object.keys(guides), ...Object.keys(responseHints), ...Object.keys(transfers)]) if (!ids.has(key)) bad(`unused lesson guide ${key}`);
 for (const i of ITEMS) {
   id(`item:${i.id}`);
   if (i.scene !== 'letters' && !SCENES.some((s) => s.id === i.scene)) bad(`scene of ${i.id}`);
@@ -67,14 +68,28 @@ for (const i of ITEMS) {
     const distinct = new Set(i.get.filter((c) => !c.look).map((c) => c.line.ko.replace(/[^가-힣]/g, '')));
     if (distinct.size < 2) bad(`${i.id}: needs two different listening examples`);
   }
-  i.get.forEach((c) => { id(c.id); choices(c.choices, c.id); });
-  i.make.forEach((c) => { id(c.id); expects(c.expect, c.id); });
+  i.get.forEach((c) => {
+    id(c.id); choices(c.choices, c.id);
+    if (i.scene === 'letters') return;
+    if (/[가-힣]/.test(c.ask)) bad(c.id + ': keep the question in English');
+    const g = guides[c.id];
+    if (!g?.[0] || !g[1] || !c.line.ko.includes(g[0])) bad(c.id + ': missing or mismatched listening guide');
+  });
+  i.make.forEach(c => {
+    id(c.id); expects(c.expect, c.id);
+    if (/[가-힣]/.test(c.ask)) bad(c.id + ': keep the task in English and teach Korean with its recording');
+    const hint = responseHints[c.id];
+    if (!c.expect.slot && (!hint?.[0] || !hint[1] || !c.expect.models[0].ko.includes(hint[0]))) bad(c.id + ': missing or mismatched practice guide');
+  });
 }
+for (const key of [...Object.keys(guides), ...Object.keys(responseHints), ...Object.keys(transfers)]) if (!ids.has(key)) bad(`unused guide ${key}`);
 for (const r of REHEARSALS) {
   if (!r.moments[r.start]) bad(`${r.id} start`);
   for (const [k, m] of Object.entries(r.moments)) {
-    if (!m.end && !m.on.length) bad(`${r.id}.${k} is a dead end`);
+    if (!m.say.length || new Set(m.say.map(l => l.ko)).size !== m.say.length) bad(`${r.id}.${k} needs distinct prompts`);
+    for (const i of m.say.keys()) if (!m.end && !m.on.some(b => !b.lines || b.lines.includes(i))) bad(`${r.id}.${k} prompt ${i} is a dead end`);
     for (const b of m.on) {
+      if (b.lines && (!b.lines.length || b.lines.some(i => !m.say[i]))) bad(`${r.id}.${k} unknown prompt`);
       if (b.item && !itemById(b.item)) bad(`${r.id}.${k} item ${b.item}`);
       expects(b.expect, `${r.id}.${k}`);
       const targets = typeof b.go === 'string' ? [b.go] : [b.go({}, () => true), b.go({}, () => false)];
@@ -93,6 +108,20 @@ for (const part of LETTER_PARTS) {
   }
 }
 const lines = courseLines();
+// A beginner must be able to hear the authored example on a machine with
+// no installed Korean voice, no API key and either example pitch selected.
+const audio = new URL('../public/audio/en-ko/', import.meta.url);
+const indexed = new Set<string>(JSON.parse(readFileSync(new URL('index.json', audio), 'utf8')));
+for (const key of indexed) {
+  const file = new URL(`${key}.mp3`, audio);
+  if (!existsSync(file) || statSync(file).size < 128) bad('missing or empty clip ' + key);
+}
+for (const line of lines) {
+  for (const v of line.who === 'you' ? ['you-high','you-low'] : [line.who]) {
+    if (!indexed.has(clipName(v,line.ko))) bad(`${line.from}: no recording for ${v} · ${line.ko}`);
+  }
+}
+console.log(`${indexed.size} recorded clips checked`);
 const missing = new Map<string, string>();
 for (const l of lines) { if (l.from === 'builder' || l.who === 'letters') continue; if (!CAST[l.who]) bad(`speaker ${l.who}`); for (const w of l.ko.split(/[^가-힣]+/)) if (w && !analyze(w)) missing.set(w, l.ko); }
 for (const [w, l] of missing) bad(`no gloss: ${w}  (${l})`);

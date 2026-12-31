@@ -48,7 +48,7 @@ export function usefulReply(l: Learner, scene: Scene, now = Date.now()) {
       const e = l.evidence[step.item]?.[skill];
       if (!e?.solo || e.last !== 'solo' || e.said || reach(e, now) < .5) continue;
       if (e.cues[0] !== step.id && e.cues[0] !== `return:${step.id}`) continue;
-      return { step, skill, suggestion: skill === 'say' ? uses[step.item] : undefined };
+      return { step, log, skill, suggestion: skill === 'say' ? uses[step.item] : undefined };
     }
   }
 }

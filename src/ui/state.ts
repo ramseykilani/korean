@@ -188,14 +188,14 @@ export function openScene(id: string, opening?: ReturnTurn) {
       [id]: saved ? { ...saved, touched } : { at: 0, log: [], touched, turn: opening } } };
   });
 }
-export function rememberLesson(id: string, stage: { followup: string } | { sample: { ko: string; en: string } }) {
+export function rememberLesson(id: string, stage: { followup: string } | { sample: { ko: string; en: string } } | { support: { cue: string; kind: 'hint' | 'prompt' | 'example' } }) {
   change((l) => ({ ...l, scenes: { ...l.scenes, [id]: { ...l.scenes[id], ...stage, touched: Date.now() } } }));
 }
 export function moveScene(id: string, at: number, log?: TurnLog, finished = false) {
   change((l) => {
     const p = l.scenes[id] ?? { at: 0, log: [], touched: 0 };
     const touched = Date.now(), scene = sceneById(id);
-    const place = { ...p, at, followup: undefined, touched, log: log ? [...p.log.filter((x) => x.step !== log.step), log] : p.log };
+    const place = { ...p, at, followup: undefined, support: undefined, touched, log: log ? [...p.log.filter((x) => x.step !== log.step), log] : p.log };
     const scenes = { ...l.scenes, [id]: place };
     if (finished && scene) {
       place.turn = closingTurn({ ...l, scenes }, scene, EXCHANGES, touched);
@@ -210,7 +210,7 @@ export function finishTurn(id: string, cue: string) {
     if (p?.turn?.cue !== cue) return l;
     const touched = Date.now(), closed = p.turn.when === 'closing';
     return { ...l, current: closed ? undefined : id, scenes: { ...l.scenes, [id]: {
-      ...p, turn: undefined, revisited: { cue, at: touched }, touched, ...(closed ? { finished: touched } : {}),
+      ...p, turn: undefined, support: undefined, revisited: { cue, at: touched }, touched, ...(closed ? { finished: touched } : {}),
     } } };
   });
 }

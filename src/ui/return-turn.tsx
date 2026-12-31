@@ -5,18 +5,26 @@ import { stop, useCapture } from './audio.ts';
 import { useMarginOpen } from './margin.tsx';
 import { Sound, useListen } from './meaning.tsx';
 import { Ko, Play } from './parts.tsx';
-import { learner, noteDown } from './state.ts';
+import { learner, noteDown, rememberLesson } from './state.ts';
 import { Reply } from './steps.tsx';
 
 /** One useful reply after the original example is out of view. The chosen
  * prompt is fixed for this visit, even if a hint or an answer changes evidence. */
-export function ReturnExchange({ exchange: x, turn, done }: { exchange: Exchange; turn: ReturnTurn; done: () => void }) {
+export function ReturnExchange({ lesson, exchange: x, turn, done }: { lesson: string; exchange: Exchange; turn: ReturnTurn; done: () => void }) {
   const read = turn.channel === 'read', cue = x.prompt;
-  const { audio, listen, heard, watch } = useListen(cue?.line ?? x.reply.expect.models[0], read || !cue);
-  const [shown, setShown] = useState(false);
-  const [example, setExample] = useState(false);
+  const id = `return:${x.reply.id}`, support = learner().scenes[lesson]?.support;
+  const prior = support?.cue === id ? support.kind : undefined;
+  const [shown, setShown] = useState(prior === 'prompt' || prior === 'example');
+  const [example, setExample] = useState(prior === 'example');
+  const { audio, listen, heard, watch } = useListen(cue?.line ?? x.reply.expect.models[0], read || !cue || example);
   const recording = useCapture(), margin = useMarginOpen();
-  const helped = useRef(false), beganAlone = useRef(false), finished = useRef(false);
+  const helped = useRef(!!prior), beganAlone = useRef(false), finished = useRef(false);
+  const reveal = (kind: 'hint' | 'prompt' | 'example') => {
+    helped.current = true;
+    if (kind !== 'hint') setShown(true);
+    if (kind === 'example') setExample(true);
+    if (!prior || kind === 'example' || (prior === 'hint' && kind === 'prompt')) rememberLesson(lesson, { support: { cue:id, kind } });
+  };
   const visible = shown || audio === 'none';
   useEffect(() => { if (visible || margin) helped.current = true; }, [visible, margin]);
   const finish = (attempt?: Observation) => {
@@ -37,7 +45,7 @@ export function ReturnExchange({ exchange: x, turn, done }: { exchange: Exchange
       {visible && <p class="translation">{cue.line.en}</p>}
       {read ? visible && <Play text={cue.line.ko} who={cue.line.who} label="Hear it" /> :
         <Sound line={cue.line} audio={audio} replay={listen} />}
-      {!visible && !recording && <button type="button" class="link reveal" onClick={() => setShown(true)}>{read ? 'Help me read it' : 'Show what they said'}</button>}
+      {!visible && !recording && <button type="button" class="link reveal" onClick={() => reveal('prompt')}>{read ? 'Help me read it' : 'Show what they said'}</button>}
     </div>}
     <Reply {...x.reply} id={`return:${x.reply.id}`} guideId={x.reply.id} repeat after={cue?.line}
       ask={!cue ? 'Say it in Korean.' : visible ? x.reply.ask : read ? 'Reply to this message in Korean.' : 'Listen, then answer in Korean.'}
@@ -46,7 +54,7 @@ export function ReturnExchange({ exchange: x, turn, done }: { exchange: Exchange
         beganAlone.current = !visible && !margin && (!cue || read || heard.current);
         return beganAlone.current && !helped.current ? watch.current.read() : null;
       }}
-      onHelp={() => { helped.current = true; setShown(true); setExample(true); }}
+      onHelp={reveal} exampleSeen={example} consulted={prior === 'hint'}
       onDone={(_, attempt) => finish(attempt)} onSkip={() => finish()} />
   </section>;
 }
