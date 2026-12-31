@@ -4,6 +4,7 @@
  */
 import type { GetCue, Item, Learner, MakeCue, SavedPhrase, Scene, Skill } from './types.ts';
 import { handlesScript } from './support.ts';
+import { usedRecently } from './review.ts';
 import { DAY, evidenceFor, met, reach, skillsOf, standing } from './evidence.ts';
 
 export type Focus = 'mix' | Skill;
@@ -74,7 +75,7 @@ export function pickTask(l: Learner, items: Item[], o: PickOptions = {}): Task |
     }
   }
   // Someone's own phrases come back too, as things they once wanted to say.
-  const mine = l.phrases.filter((p) => p.source !== 'course' && !recent.some((r) => r.item === `mine:${p.id}`) && now - p.at > 0.02 * DAY);
+  const mine = l.phrases.filter((p) => p.source !== 'course' && !recent.some((r) => r.item === `mine:${p.id}`) && now - p.at > 0.02 * DAY && (o.extra || !usedRecently(l,p.id,now)));
   const canMine = (reads || focus === 'say' || (o.prefer === 'say' && !o.noVoice)) && focus !== 'hear' && focus !== 'read';
   for (const p of canMine ? mine : []) {
     const skill = focus === 'say' || (focus === 'mix' && o.prefer === 'say' && !o.noVoice) ? 'say' : 'type';
@@ -186,7 +187,7 @@ export function outsideReadiness(l: Learner, scene: Scene, items: Item[], now = 
   const ear = own.filter((i) => i.get.length), mouth = own.filter((i) => i.make.length);
   const ok = (list: Item[], skills: Skill[]) => list.length > 0 && list.filter((i) => skills.some(s => {
     const e = evidenceFor(l, i.id, s);
-    return e && e.solo > 0 && e.last === 'solo' && standing(e, now) === 'shown';
+    return e && e.solo > 0 && e.last === 'solo' && e.lastBy !== 'self' && standing(e, now) === 'shown';
   })).length >= Math.ceil(list.length * 0.5);
   if (!ok(ear, ['hear'])) return 'none';
   if (ok(mouth, ['say'])) return 'spoken';

@@ -1,5 +1,5 @@
 import { render } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import '@fontsource-variable/hahmlet/index.css';
 import '@fontsource/ibm-plex-sans-kr/400.css';
 import '@fontsource/ibm-plex-sans-kr/500.css';
@@ -16,7 +16,7 @@ import { Scenes } from './pages/scenes.tsx';
 import { ScenePage } from './pages/scene.tsx';
 import { Practice } from './pages/practice.tsx';
 import { Talk, TalkList } from './pages/talk.tsx';
-import { Own, SayMine } from './pages/own.tsx';
+import { Own, Saved, SayMine } from './pages/own.tsx';
 import { Elsewhere } from './pages/elsewhere.tsx';
 import { You } from './pages/you.tsx';
 import { Letters } from './pages/letters.tsx';
@@ -35,7 +35,7 @@ const NAV: [string, string, string][] = [
 function Navigation({ page }: { page?: string }) {
   const [expanded, set] = useState(false), st = useStatus();
   const nav = useRef<HTMLElement>(null), trigger = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!expanded) return;
     const away = (e: Event) => { if (!nav.current?.contains(e.target as Node)) set(false); };
     const close = (e: KeyboardEvent) => {
@@ -68,7 +68,7 @@ function Page({ route: [a, b, c, d] }: { route: string[] }) {
     case 'letters': return <Letters part={b} />;
     case 'practice': return <Practice key={`${c}/${d}`} from={b === 'from' && (c === 'media' || c === 'outside') && d ? { kind: c, id: d } : undefined} />;
     case 'talk': return b ? <Talk key={b} id={b} /> : <TalkList />;
-    case 'own': return b === 'say' && c ? <SayMine key={c} id={c} /> : <Own />;
+    case 'own': return b === 'say' && c ? <SayMine key={c} id={c} /> : b === 'saved' ? <Saved /> : <Own />;
     case 'elsewhere': return <Elsewhere part={b} />;
     case 'you': return <You note={b} />;
     default: return <Home />;
@@ -97,7 +97,7 @@ function App() {
         </header>
       )}
       {unclaimed() && <section class="offer" aria-label="Earlier progress"><p>This browser has some progress from before you signed in. If it’s yours, bring it along.</p><button class="btn small" onClick={() => claim(true)}>It’s mine</button><button class="link" onClick={() => claim(false)}>Leave it here</button></section>}
-      {landing ? <Landing /> : <div class={`body ${!a || ['scene', 'scenes', 'practice', 'talk', 'letters', 'elsewhere', 'you'].includes(a) || (a === 'own' && route[1] === 'say') ? 'wide' : ''}`}><Page route={route} /><Margin /></div>}
+      {landing ? <Landing /> : <div class="body wide"><Page route={route} /><Margin /></div>}
     </div>
   );
 }

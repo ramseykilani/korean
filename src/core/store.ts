@@ -1,5 +1,5 @@
 /** One readable record of one learner on one course. Lives in the browser, with an optional copy on this computer or in their account. */
-import type { Evidence, Learner, Prefs, Skill } from './types.ts';
+import type { Evidence, Learner, Prefs, RehearsalPlace, Skill } from './types.ts';
 
 export const DEFAULT_PREFS: Prefs = { reads: 'no', roman: true, sounds: false, typing: 'app', speak: 'recognize', timing: true, theme: 'auto', outside: true, voice: 'high', earsFirst: false };
 
@@ -11,9 +11,17 @@ export const storageKey = (course: string) => `yourself-in:${course}:v1`;
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 
-function places(x: Record<string, unknown>): Pick<Learner, 'review' | 'rounds' | 'rehearsal' | 'letters'> {
+function position(s:unknown):RehearsalPlace|undefined {
+  if (isObj(s) && typeof s.id === 'string' && typeof s.at === 'string' && typeof s.touched === 'number'
+    && typeof s.line === 'number' && Number.isInteger(s.line) && isObj(s.vars)) {
+    const vars = Object.fromEntries(Object.entries(s.vars).filter(([,v]) => typeof v === 'boolean' || typeof v === 'string')) as Record<string, boolean | string>;
+    return { id:s.id, at:s.at, line:s.line, vars, help:s.help===true, touched:s.touched };
+  }
+}
+type Places = Pick<Learner, 'review' | 'rounds' | 'rehearsal' | 'pausedTalks' | 'letters'>;
+function places(x: Record<string, unknown>): Places {
   const r = x.review, s = x.rehearsal, skills = ['hear', 'read', 'say', 'type'];
-  const saved: Pick<Learner, 'review' | 'rounds' | 'rehearsal' | 'letters'> = {};
+  const saved: Places = {};
   if (Array.isArray(x.rounds)) saved.rounds = x.rounds.slice(0,10).flatMap(round => {
     if (!isObj(round) || typeof round.touched !== 'number' || !Array.isArray(round.recent) ||
         !(round.focus === 'mix' || skills.includes(String(round.focus)))) return [];
@@ -21,7 +29,7 @@ function places(x: Record<string, unknown>): Pick<Learner, 'review' | 'rounds' |
     if (f !== undefined && (!isObj(f) || (f.kind !== 'media' && f.kind !== 'outside') || typeof f.id !== 'string')) return [];
     const recent = round.recent.slice(0,512).flatMap(v => isObj(v) && typeof v.item === 'string' && typeof v.cue === 'string'
       && skills.includes(String(v.skill)) ? [{item:v.item, cue:v.cue, skill:v.skill as Skill}] : []);
-    return [{focus:round.focus as Skill | 'mix', touched:round.touched, recent,
+    return [{focus:round.focus as Skill | 'mix', touched:round.touched, recent, extra:round.extra === true || undefined,
       from: f ? {kind:f.kind as 'media'|'outside',id:f.id as string} : undefined}];
   });
   const letters = x.letters;
@@ -37,11 +45,9 @@ function places(x: Record<string, unknown>): Pick<Learner, 'review' | 'rounds' |
     const f = r.from;
     if (isObj(f) && (f.kind === 'media' || f.kind === 'outside') && typeof f.id === 'string') saved.review.from = { kind: f.kind, id: f.id };
   }
-  if (isObj(s) && typeof s.id === 'string' && typeof s.at === 'string' && typeof s.touched === 'number'
-    && typeof s.line === 'number' && Number.isInteger(s.line) && isObj(s.vars)) {
-    const vars = Object.fromEntries(Object.entries(s.vars).filter(([,v]) => typeof v === 'boolean' || typeof v === 'string')) as Record<string, boolean | string>;
-    saved.rehearsal = { id: s.id, at: s.at, line: s.line, vars, help: s.help === true, touched: s.touched };
-  }
+  const active=position(s);
+  if (active) saved.rehearsal=active;
+  if (Array.isArray(x.pausedTalks)) saved.pausedTalks=x.pausedTalks.map(position).filter((p):p is RehearsalPlace=>!!p && p.id!==active?.id);
   return saved;
 }
 
@@ -58,6 +64,7 @@ export function parseLearner(raw: unknown, course: string): { ok: true; learner:
     ...(isObj(x.introductions) ? { introductions: Object.fromEntries(Object.entries(x.introductions).filter(([, t]) => typeof t === 'number' && Number.isFinite(t))) as Record<string, number> } : {}),
     ...(isObj(x.forms) ? { forms: Object.fromEntries(Object.entries(x.forms).filter(([, t]) => typeof t === 'number' && Number.isFinite(t))) as Record<string, number> } : {}),
     ...places(x),
+    ...(typeof x.lettersEnd === 'string' ? {lettersEnd:x.lettersEnd} : {}),
     created: typeof x.created === 'number' ? x.created : base.created,
     updated: typeof x.updated === 'number' ? x.updated : base.updated,
     evidence: {}, scenes: obj(x.scenes, {}), drafts: obj(x.drafts, {}), pace: obj(x.pace, {}), shownOutside: obj(x.shownOutside, {}),
@@ -82,7 +89,7 @@ export function parseLearner(raw: unknown, course: string): { ok: true; learner:
   return { ok: true, learner };
 }
 
-export const isBlank = (l: Learner) => !l.review && !l.rehearsal && !l.letters && !Object.keys(l.drafts).length && !Object.keys(l.evidence).length && !Object.keys(l.introductions ?? {}).length && !Object.keys(l.scenes).length && !l.phrases.length && !l.interests.length;
+export const isBlank = (l: Learner) => !l.review && !l.rehearsal && !l.pausedTalks?.length && !l.letters && !l.lettersEnd && !Object.keys(l.drafts).length && !Object.keys(l.evidence).length && !Object.keys(l.introductions ?? {}).length && !Object.keys(l.scenes).length && !l.phrases.length && !l.interests.length;
 
 /** Two copies of the same record: the newer one wins, but an empty one never replaces a real one. */
 export function newer(a: Learner | null, b: Learner | null): Learner | null {
@@ -101,7 +108,7 @@ export function merge(a: Learner, b: Learner): Learner {
   delete out.introductions;
   delete out.forms;
   for (const l of [old, now]) {
-    for (const [id, at] of Object.entries(l.introductions ?? {})) if (counts(l, at)) {
+    for (const [id, at] of Object.entries(l.introductions ?? {})) if (counts(l, at) && !(id.startsWith('mine:') && gone[id.slice(5)])) {
       out.introductions ??= {};
       out.introductions[id] = Math.max(at, out.introductions[id] ?? 0);
     }

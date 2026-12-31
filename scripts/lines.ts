@@ -4,6 +4,7 @@ import { ITEMS, SCENES } from '../src/course/en-ko/index.ts';
 import { BUILDER_SYLLABLES, LETTER_PARTS } from '../src/course/en-ko/letters.ts';
 import { ENGLISH, PUZZLED, REHEARSALS, REPAIR } from '../src/course/en-ko/rehearsals.ts';
 import { MEDIA } from '../src/course/en-ko/media.ts';
+import { confirmationLines } from '../src/course/en-ko/follow.ts';
 import { join } from '../src/lang/ko/hangul.ts';
 
 export interface Spoken { ko: string; who: string }
@@ -32,6 +33,7 @@ export function courseLines(): (Line & { who: string; from: string })[] {
     m.say.forEach((l) => add(l, `talk ${r.id}`)); add(m.back, `talk ${r.id}`);
     m.on.forEach((b) => { b.ack?.forEach((l) => add(l, `talk ${r.id}`)); exp(b.expect, `talk ${r.id}`); });
   }
+  for (const l of confirmationLines()) add(l,'follow-up');
   const voices = [...new Set(REHEARSALS.map((r) => r.who))];
   for (const w of voices) [...PUZZLED, ENGLISH].forEach((l) => add({ ...l, who: w }, 'talk'));
   Object.values(REPAIR).forEach((e) => exp(e, 'repair'));

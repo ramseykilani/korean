@@ -1,4 +1,5 @@
 import { nextUse } from '../course/en-ko/next-use.ts';
+import { rememberTalk } from '../core/talk.ts';
 import { conversationFor } from '../course/en-ko/personal.ts';
 import { change, useLearner } from './state.ts';
 import { go } from './route.ts';
@@ -13,7 +14,7 @@ export function NextUse({ home=false, secondary=false }: { home?:boolean; second
     } else if (next.kind === 'phrase') {
       const target = conversationFor(next.phrase);
       if (target) {
-        change(l => ({...l,rehearsal:target.place}));
+        change(l => rememberTalk(l,target.place.id,target.place));
         go(`talk/${target.place.id}`);
       } else go(`own/say/${next.phrase.id}`);
     } else if (next.kind === 'conversation') go(`talk/${next.id}`);

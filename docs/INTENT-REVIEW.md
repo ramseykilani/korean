@@ -50,6 +50,28 @@ Start a test with a sentence you want someone else to hear. Write down which det
 
 The same checks apply when writing a new lesson or adding another language. Run `npm run e2e -- walkthrough` after building. The [expression tests](../tests/expression.test.ts) follow several English ideas through Korean, a matching prompt, an answer and a saved place. Try a sentence missing from those tests too. A useful failure is a reply that the software accepted while losing the very thing the learner cared about.
 
+## Put a person's meaning to the test
+
+Three simulated beginners took the same starter course through its endings, returned to Review and tried again after changes. Each had a reason to speak. The hardest step was taking a phrase that was almost right and making it their own. Copying a fluent line could get someone all the way through a conversation. That alone told us very little about what they could say later.
+
+To test a change, bring a new example and keep the other person's next line in the test. Start with the smallest detail that would matter outside the app.
+
+| Try this | What to look for |
+| --- | --- |
+| Use a different name and add another thought to the greeting. | The name stays intact. A single saved introduction can appear as an example. It never sets the learner's identity. A second possible name makes the choice ambiguous again. |
+| Introduce yourself and say what you enjoy in the same breath. Then try giving a time or a price instead. | [The introduction](../src/course/en-ko/introduction.ts) needs an actual name. The next question can follow the interest. Only the introduction was being practised. A price or a count with the same polite ending should never pass for a name. |
+| Change “I’m a cook” to “I like to cook.” Then say why you’re learning Korean. | The job, activity and reason each belong with a different question. Try similar words the course hasn't taught. Keep unsupported details visible. |
+| Put two details in one request, reverse their order and shorten the next reply. | Acknowledgements and follow-up questions reflect what was already said. The app asks before adapting a quantity or leaving part of a reply out. |
+| Begin with a polite acknowledgement, then turn down an invitation. Offer to pay on the next run. | The complete response determines whether plans continue. Avoid scoring acceptance from one familiar word. |
+| Pause between clauses or miss a shifted vowel. | A partial transcript gets a chance to recover. Keyboard support uses the visible reference, including in the personal editor. Neither event proves that the person misunderstood the language. |
+| Return on a quiet day. Change the example, type a little, leave and resume. Try leaving again immediately after a skip. | The prompt, choice and draft still belong together. A skipped prompt stays skipped on return within that round. Selecting an example gives no speaking credit. A supported attempt stays distinct from recalling a line unaided. |
+
+[Activities](../src/course/en-ko/activities.ts) and [course wording](../src/course/en-ko/wording.ts) help compose a thought locally. [Personal examples](../src/course/en-ko/personal.ts) look for a suitable place to use it. The question still has to accept the Korean independently. The learner can take a phrase into another conversation, practise it separately, or keep a draft and leave. Reopening the app never submits an English draft to a language model.
+
+For a new answer pattern, also try model replies from other parts of the course. If several end the same way, check what distinguishes them. For example, the plain statement “I like coffee” and the question “Do you like coffee?” can use the same words in Korean. A follow-up about when you started an activity makes little sense for a favourite drink. Verify the question a learner actually hears after the answer and again after a reload.
+
+During the next real visit, try recalling a saved reply after a break. Pay attention to which part needs help and whether the other person's answer makes sense. A simulated visit can establish that this path works. Only using the language can establish how much it helped.
+
 ## How to check the next change
 
 1. Run `npm run typecheck`, `npm run content` and `npm test`. The content check ties each clue to text in the recording, checks that expected replies and fixes work, and verifies the local audio index and files. Try a plausible answer to a different question as well as a correct one.

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Line, Scene as S, Step, TurnLog } from '../../core/types.ts';
 import { ITEMS, sceneById, SCENES } from '../../course/en-ko/index.ts';
 import { rankedMedia, usefulReply } from '../../course/en-ko/bridges.ts';
@@ -75,7 +75,7 @@ function Player({ s }: { s: S }) {
     stop(); closeMargin();
     moveScene(s.id, at + 1, log && { step: at, ...log }, at + 1 >= s.steps.length);
   };
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!learner().scenes[s.id]) openScene(s.id);
     return () => { stop(); closeMargin(); };
   }, []);

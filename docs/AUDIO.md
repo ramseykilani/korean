@@ -1,14 +1,20 @@
 # Voices
 
-Every line in the course has a recorded voice, so the app sounds the same everywhere and works offline. All of them are **synthetic**. The app says so under You.
+Every authored course line has a recorded voice. All recordings are **synthetic**. The app discloses this in Progress and settings.
 
 | Who | Voice |
 |---|---|
 | Jiwoo, Seoyeon, Doyun, Minho, staff | One each, so listening practice has variety |
-| Your own lines | A higher and a lower one. Choose under You |
+| Your own lines | A higher and a lower one. Choose under Progress and settings |
 | Letters and single words | One clear voice, a little slower |
 
 Made with [Supertonic 3](https://huggingface.co/Supertone/supertonic-3), which runs on an ordinary computer. The code is MIT and the model is OpenRAIL-M. Its licence claims no rights over the output but does restrict some uses and asks that machine-made output be disclosed. Read it before reusing the clips.
+
+## Personal replies
+
+The [recording list](../scripts/audio-list.ts) includes both learner voices for the built-in names, common orders and ways to talk about people and interests. It uses the course dictionary and example templates. It never reads a learner profile. A joined story can have one recording for the whole sentence and shorter recordings for the parts a learner can explore.
+
+[Playback](../src/ui/audio.ts) looks for a whole recording first. If every sentence has a recording in the same voice, it can play them in order. A new combination without complete coverage needs a configured voice service or a Korean voice on the device. The content check covers the authored course. It cannot guarantee audio for every possible personal sentence.
 
 ## Make them again
 
@@ -36,4 +42,4 @@ To redo particular clips, put their file names in a JSON list and pass `--redo l
 
 ## How far to trust the check
 
-A recogniser confirms that a clip is intelligible as the right words. It can't hear flat intonation, and it guesses at single syllables like 가 or 달, where there's no context. A native speaker's ear is still the real test.
+A recogniser can flag words to listen to again. It sometimes writes a name in English, joins sounds across syllables or guesses at a single letter. Compare the recording with the expected line before replacing it. Naturalness and intonation still need a listener.

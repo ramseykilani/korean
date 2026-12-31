@@ -30,7 +30,7 @@ export class Mic {
   onQuiet?: () => void;
   level = 0;
 
-  async start(): Promise<{ ok: true } | { ok: false; why: 'denied' | 'nomic' }> {
+  async start(allowPauses = false): Promise<{ ok: true } | { ok: false; why: 'denied' | 'nomic' }> {
     try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
     catch (e) { return { ok: false, why: ['NotAllowedError', 'SecurityError'].includes((e as Error).name) ? 'denied' : 'nomic' }; }
     // Permission can arrive after Cancel or after the learner leaves.
@@ -45,7 +45,9 @@ export class Mic {
     if (this.route === 'browser') {
       try {
         const sr = new (Recognizer as new () => Recognition)();
-        sr.lang = 'ko-KR'; sr.interimResults = false; sr.maxAlternatives = 1; sr.continuous = false;
+        // In continuous mode each result event contains all final phrases
+        // so far. Wait for Done speaking across clause boundaries.
+        sr.lang = 'ko-KR'; sr.interimResults = false; sr.maxAlternatives = 1; sr.continuous = allowPauses;
         sr.onresult = (e) => { this.text = Array.from(e.results).map((r) => r[0].transcript).join(' ').trim() || null; };
         this.srDone = new Promise((done) => { sr.onend = () => { done(); if (this.text) this.onQuiet?.(); }; sr.onerror = () => done(); });
         sr.start(); this.sr = sr;

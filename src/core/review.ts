@@ -5,6 +5,11 @@ import { metCue } from './support.ts';
 // Going home, changing focus or reloading is still the same sitting. A
 // break opens a new round. Round history never counts as learning evidence.
 export const ROUND_GAP = 90 * 60 * 1000;
+export function usedRecently(l:Learner, id:string, now:number) {
+  const key = `mine:${id}`;
+  const seen = Math.max(l.introductions?.[key] ?? -Infinity, l.evidence[key]?.say?.at ?? -Infinity, l.evidence[key]?.type?.at ?? -Infinity);
+  return seen <= now && now - seen < ROUND_GAP;
+}
 export function reviewRound(l:Learner, from?:ReviewPlace['from'], focus?:Focus, now=Date.now()) {
   return l.rounds?.find(r => r.from?.kind === from?.kind && r.from?.id === from?.id
     && (!focus || r.focus === focus) && r.touched <= now && now - r.touched < ROUND_GAP);

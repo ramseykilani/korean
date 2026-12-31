@@ -9,7 +9,7 @@ import { rehearsalById } from '../../course/en-ko/rehearsals.ts';
 import { LETTER_PARTS } from '../../course/en-ko/letters.ts';
 import { EXCHANGES } from '../../course/en-ko/exchanges.ts';
 import { DAY } from '../../core/evidence.ts';
-import { change, dismissSuggested, openScene, useLearner } from '../state.ts';
+import { change, dismissSuggested, openScene, setDraft, useLearner, useStatus } from '../state.ts';
 import { go } from '../route.ts';
 import { submitIdea } from './own.tsx';
 import { Cloth } from '../cloth.tsx';
@@ -102,9 +102,9 @@ export function Home() {
           </div>
         </section>
       )}
+      <Say />
       <details class="interests">
         <summary>What else are you curious about?</summary>
-        <Say />
         <div class="ways outside-links">
           <a class="link" href="#/elsewhere/watch">Find something to watch</a>
           <a class="link" href="#/elsewhere/assistant">Use Korean in my usual AI chats</a>
@@ -118,12 +118,25 @@ export function Home() {
 }
 
 function Say() {
-  const [v, set] = useState('');
+  const l=useLearner(), st=useStatus();
+  const [v, set] = useState(l.drafts.homeIdea ?? '');
+  const ready = v.trim().length > 0 && v.trim().length <= 400;
   return (
-    <form class="other say" onSubmit={(e) => { e.preventDefault(); submitIdea(v); }}>
-      <Cloth name="own" w={90} h={90} size={30} />
-      <span><label for="idea"><b>Say something of your own</b></label>
-        <span class="type-row"><input id="idea" value={v} onInput={(e) => set(e.currentTarget.value)} placeholder="I want to talk about philosophy" autocomplete="off" /><button class="btn small">In Korean</button></span></span>
+    <form class="say" onSubmit={e => {
+      e.preventDefault();
+      if (ready) { setDraft('homeIdea',''); submitIdea(v); }
+    }}>
+      <div class="say-heading">
+        <label for="idea">Say something of your own</label>
+        {!!l.phrases.length && <a href="#/own/saved">My saved phrases</a>}
+      </div>
+      <div class="type-row">
+        <input id="idea" value={v} onInput={e => { set(e.currentTarget.value); setDraft('homeIdea',e.currentTarget.value); }}
+          placeholder="Write your idea in English" autocomplete="off" />
+        <button class="btn small" disabled={!ready}>In Korean</button>
+      </div>
+      {v.trim().length>400 ? <p role="status">Try one reply of up to 400 characters. Your words are still here.</p>
+        : st.llm && !!v && <p class="hint">If the course needs help, AI gets your idea when you press In Korean.</p>}
     </form>
   );
 }

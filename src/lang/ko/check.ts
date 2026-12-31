@@ -52,6 +52,9 @@ export interface JudgeOptions { spoken?: boolean }
 export function judge(answer: string, expect: Expect, { spoken = false }: JudgeOptions = {}): Judgement {
   const by = 'course' as const;
   const text = answer.trim();
+  // In Korean the same words can ask a question or make a statement.
+  // Preserve the question mark where it changes which turn should follow.
+  if (expect.question !== undefined && expect.question !== /[?？]\s*$/.test(text)) return {verdict:'unsure',by};
   if (expect.slot === 'name' && missingName(text)) return {
     by, verdict: 'wrong', why: spoken
       ? 'I didn’t catch the name. The microphone may have missed it. Try again or use the example.'
@@ -72,7 +75,7 @@ export function judge(answer: string, expect: Expect, { spoken = false }: JudgeO
     if (forms.some((f) => t.match.test(f))) return { verdict: t.verdict, why: t.why, better: t.better, by };
   }
   const shape = particleShape(text);
-  const accepted = (fs: string[]) => fs.some((f) => (expect.accept ?? []).some((r) => r.test(f)));
+  const accepted = (fs: string[]) => fs.some((f) => (expect.accept ?? []).some((r) => typeof r === 'function' ? r(f) : r.test(f)));
   if (accepted(forms)) {
     if (shape && !spoken) return { verdict: 'understandable', by, why: `Anyone would follow you. The particle changes shape after this word: ${shape.right}.`, better: text.replace(shape.wrong, shape.right) };
     return { verdict: 'fine', by };

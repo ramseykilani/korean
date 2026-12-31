@@ -21,6 +21,8 @@ export const NOUNS: Word[] = rows(`
 시간|time, hour|time;오늘|today|time;내일|tomorrow|time;모레|the day after tomorrow|time;어제|yesterday|time;지금|now, right now|time;요즘|these days|time;이제|now, from now on|time;주말|weekend|time;주|week|time;평일|weekday|time;월요일|Monday|time;화요일|Tuesday|time;수요일|Wednesday|time;목요일|Thursday|time;금요일|Friday|time;토요일|Saturday|time;일요일|Sunday|time;오전|morning, a.m.|time;오후|afternoon, p.m.|time;밤|night|time;반|half|time;하루|a day, one day|time;작년|last year|time;올해|this year|time;내년|next year|time;그때|then, at that time|time;그날|that day|time;다음|next|time;이번|this (time)|time;월|month|time;분|minute; person (respectful)|time;설날|lunar new year|time;추석|chuseok, harvest festival|time;방학|school holidays|time;휴가|holiday, vacation, time off|time
 와이파이|wifi|home;비밀번호|password|home;전화|phone, phone call|body;핸드폰|mobile phone, phone|body;컴퓨터|computer|home;노트북|laptop|home;인터넷|internet|home;카메라|camera|home;라디오|radio|home;텔레비전|television, tv|home;통화|phone call|body;문자|text message|body;잠|sleep|body;감기|a cold|body;머리|head, hair|body;배|stomach, boat, pear|body;건강|health|body;스트레스|stress|body;휴식|rest|body;알레르기|allergy|counter;관심|interest|misc;인기|popularity|misc;구경|looking around, sightseeing|where;추천|recommendation|misc;샤워|shower|body;파티|party|life;귀|ear|body;유리|glass (the material)|body;연락|contact, being in touch|life;직원|staff|work;한강식당|Hangang Restaurant (A Made-Up Name)|places;대박|“jackpot”, awesome|people;탈|mask|interests;달|moon, month|time;불|fire, light|body;풀|grass, glue|travel;뿔|horn|travel;오디|mulberry|food;가지|eggplant, aubergine|food;값|price|counter
 거|thing, one|ideas;것|thing, one|ideas;데|place|travel;수|way, possibility|ideas;분식|snack food|food;말|speech|ideas;제|my (polite)|people
+오트|oat|food;밀크|milk (on a menu)|food;귀리|oats|food;두유|soy milk, soya milk|food;아몬드|almond|food;락토프리|lactose free|food;말차|matcha|food;블랙커피|black coffee|food;아이스티|iced tea|food;레시피|recipe|food;찌개|stew|food;옆집|the place next door|home
+바닐라|vanilla|food;에스프레소|espresso|food;레모네이드|lemonade|food;카푸치노|cappuccino|food;콜드브루|cold brew|food;핫초코|hot chocolate|food
 `.replace(/차\|tea; 자동차/, '차|tea|food;자동차')).filter((r) => r[0] && r[1]).map(([ko, en, topic]) => ({ ko, en, topic }));
 
 /** Verbs and describing words. Format: dictionary form|english|v or a|irregular family */
@@ -31,6 +33,8 @@ export const VERBS: (Verb & { past?: string })[] = rows(`
 
 /** Whole words that are best explained as they are heard. */
 export const CHUNKS: Record<string, string> = Object.fromEntries(rows(`
+알겠어요|Okay, I understand
+가능해요|that’s possible, we can do that;그쪽은요|and you? (turning the question back);들었다니|in 마음에 들었다니, “hearing that they liked it”;따뜻하게|warm, served hot;알려|tell, let someone know (before another verb);주셔서|for doing that for me (respectful);끓였는데|I cooked it, and… (literally brought to a boil);좋아하셨어요|liked it (showing respect to the person who liked it)
 네|yes, I see;네요|(softens what comes before with mild surprise);예|yes (more formal);아니요|no;아뇨|no (quick);아니에요|it isn’t; not at all;아니면|or, otherwise;안|not;못|can’t, didn’t manage to
 안녕|hi, bye (casual);안녕하세요|hello;안녕히|in peace, well (part of goodbye);계세요|please stay: goodbye, to someone staying;가세요|please go; (are you) going;오세요|please come;어서|quickly, do come;어서요|come on, hurry
 저|I (polite);저는|I, as for me;저도|I, too;저도요|me too;제가|I (it’s me who…);제|my, I (polite);나|I, me (casual);저희는|we (humble);우리|we, our;우리는|we, as for us

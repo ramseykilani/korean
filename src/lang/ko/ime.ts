@@ -40,20 +40,44 @@ export function copiedSound(model:string | undefined, value:string) {
  * A consonant may look like the end of the previous syllable until the next
  * vowel arrives. A text-prefix comparison would lose the learner there. */
 export function typingHint(example:string, value:string) {
-  const clean = (s:string) => s.normalize('NFC').replace(/\p{P}/gu,'').replace(/\s+/g,' ');
+  const clean = (s:string) => s.normalize('NFC').replace(/[.,!?，。！？]/gu,'').replace(/\s+/g,' ');
   const target = clean(example).trim();
-  if (!target || [...target].some(c => c !== ' ' && !isSyllable(c))) return;
+  if (!target) return;
   const typed = strokes(clean(value).trimStart());
   let offset = 0;
-  for (const syllable of target) {
+  const different = () => ({kind:'different' as const, prefix:compose(typed.slice(0,offset))});
+  for (const syllable of target.match(/[가-힣 ]|[^가-힣 ]+/gu) ?? []) {
+    // Names without a known Korean spelling, numbers and other literal
+    // text shouldn't make the keyboard guide disappear for the whole line.
+    if (syllable !== ' ' && !isSyllable(syllable)) {
+      const literal = [...syllable];
+      for (const [index,c] of literal.entries()) {
+        if (offset === typed.length) return {kind:'literal' as const, text:literal.slice(index).join('')};
+        if (typed[offset] !== c) return different();
+        offset++;
+      }
+      continue;
+    }
     const letters = strokes(syllable);
     const keys = letters.map(j => ({...physical.get(j)!, j}));
     for (const [index,key] of keys.entries()) {
       if (offset === typed.length) return { kind:'next' as const, syllable, keys, key, index };
-      if (typed[offset++] !== key.j) return {kind:'different' as const};
+      if (typed[offset] !== key.j) {
+        // A single unshifted key (에 instead of 예, for example). Only
+        // offer the change if every other keystroke matches the model.
+        if (key.shift && LAYOUT[key.code] === typed[offset]) {
+          const repaired = typed.with(offset,key.j);
+          const goal = strokes(target);
+          if (repaired.every((j,i) => j === goal[i])) {
+            return {kind:'shift' as const,key,got:typed[offset],text:compose(repaired)};
+          }
+        }
+        return different();
+      }
+      offset++;
     }
   }
-  return {kind:offset === typed.length ? 'complete' as const : 'different' as const};
+  return offset === typed.length ? {kind:'complete' as const} : different();
 }
 
 /** Turn a run of keystrokes (jamo) into composed text. */

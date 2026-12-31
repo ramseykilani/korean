@@ -10,7 +10,8 @@ import { showReply } from '../core/support.ts';
 import { encounter, noteDown, setPrefs, useLearner, useStatus } from './state.ts';
 import { playKey, stop, useCapture, usePlaying } from './audio.ts';
 import { checkAnswer } from './live.ts';
-import { MyWords, type PersonalLine } from './my-words.tsx';
+import { ChangeExample, clearReply, MyWords, pendingLine, useExample } from './my-words.tsx';
+import { PhraseParts } from './phrase-help.tsx';
 import { Answer, PlayBack, type How } from './answer.tsx';
 import { Ko, mixed, Play } from './parts.tsx';
 import { Ask, Mixed, useMarginOpen } from './margin.tsx';
@@ -21,7 +22,7 @@ import { missingName, nameLabel, validName } from '../lang/ko/names.ts';
 export { NoteButton };
 export { Catch } from './meaning.tsx';
 
-export function Said({ line, veil, plain, mute, example }: { line: Line; example?: boolean; veil?: boolean; plain?: boolean; mute?: boolean }) {
+export function Said({ line, veil, plain, mute, example, slower }: { line: Line; example?: boolean; veil?: boolean; plain?: boolean; mute?: boolean; slower?:boolean }) {
   const mine = line.who === 'you', c = CAST[line.who ?? 'you'];
   return (
     <div class={`said ${mine ? 'mine' : ''}`}>
@@ -30,7 +31,10 @@ export function Said({ line, veil, plain, mute, example }: { line: Line; example
         {veil ? <Veil line={line} /> : <Ko line={line} />}
         {!veil && !plain && line.en && <span class="en">{line.en}</span>}
       </div>
-      {!mute && !line.ko.includes('○') && <div class="again"><Play text={line.ko} who={line.who} /></div>}
+      {!mute && !line.ko.includes('○') && <div class="again">
+        <Play text={line.ko} who={line.who} />
+        {slower && <Play text={line.ko} who={line.who} rate={.72} label="Slower" class="slower" />}
+      </div>}
     </div>
   );
 }
@@ -55,21 +59,25 @@ interface ReplyProps {
 }
 type Phase = { at: 'open' } | { at: 'checking'; text: string } | { at: 'heard' | 'retry' | 'advice' | 'unsure'; text: string; how: How; j: Judgement } | { at: 'voice'; url: string | null };
 
-export function Reply({ id, item, ask, expect: raw, after, note, only, focus, repeat, echo, rehearsal, sample, onBorrow, onDone, onSkip, onHelp, exampleSeen, onStart, consulted, demonstrate, guideId = id, promptVisible = true }: ReplyProps) {
+export function Reply({ id, item, ask, expect: raw, after, note, only, focus, repeat, echo, rehearsal, sample, onBorrow, onDone, onSkip:skip, onHelp, exampleSeen, onStart, consulted, demonstrate, guideId = id, promptVisible = true }: ReplyProps) {
   const l = useLearner(), st = useStatus(), recording = useCapture();
   const [name, setName] = useState(l.prefs.name || sample?.ko || '');
   const [display, setDisplay] = useState(l.prefs.name ? l.prefs.displayName : sample?.en);
-  const [personal, setPersonal] = useState<PersonalLine>();
+  const [personal, setPersonal] = useState(() => !echo && !rehearsal ? pendingLine(id) : undefined);
+  const onSkip = skip && (() => { clearReply(id); skip(); });
   const [saved] = useState(() => {
     const candidate = !echo && personalExample(l.phrases, guideId,l.prefs.name);
     return candidate && judge(candidate.ko,raw).verdict === 'fine' ? candidate : undefined;
   });
   const selected = personal ?? saved;
-  const expect = useMemo(() => {
+  const original = useMemo(() => {
     const course = withName(raw, name || undefined, display);
     return selected ? { ...course, models: examples(course.models, selected), pieces: undefined } : course;
   }, [raw, name, display, selected]);
-  const [shown, setShown] = useState(() => !!echo || !!rehearsal || !!exampleSeen || ((demonstrate ?? showReply(l, item, only, repeat)) && !l.drafts[id])), [help, setHelp] = useState<Help>(shown || l.drafts[id] ? 'text' : consulted ? 'hint' : 'none'), [pieces, setPieces] = useState<string[] | null>(null);
+  const canChange = !echo && !personal && !raw.slot && !rehearsal;
+  const choice = useExample(id,original.models,canChange);
+  const expect = { ...original, models:choice.models };
+  const [shown, setShown] = useState(() => choice.restored || !!personal || !!echo || !!rehearsal || !!exampleSeen || ((demonstrate ?? showReply(l, item, only, repeat)) && !l.drafts[id])), [help, setHelp] = useState<Help>(shown || l.drafts[id] ? 'text' : consulted ? 'hint' : 'none'), [pieces, setPieces] = useState<string[] | null>(null);
   const [phase, setPhase] = useState<Phase>({ at: 'open' });
   const [returnToTyping, setReturnToTyping] = useState(false);
   const watch = useRef(new Stopwatch()), ms = useRef<number | null>(null), missed = useRef(false), started = useRef(false);
@@ -95,6 +103,7 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
     return expect.models.find(m => bare(m.ko) === key)?.en ?? '';
   };
   const settle = (text: string, how: How, j: Judgement, h: Help = help) => {
+    clearReply(id);
     if (shown && !rehearsal) encounter(item, guideId);
     const attempt: Observation | undefined = item ? { item, skill: how, cue: id, ok: true, help: missed.current && h === 'none' ? 'hint' : h, open: true, verdict: j.verdict, by: j.by } : undefined;
     if (attempt) noteDown(attempt, `make-${how}`, ms.current);
@@ -128,6 +137,7 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
     stop();
     if (!shown) { onSkip?.(); return; }
     const model = expect.models[0];
+    clearReply(id);
     encounter(item, guideId);
     onDone({ ko: model.ko, en: model.en, how: 'tap' });
   };
@@ -141,13 +151,16 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
     setName(n); setDisplay(english); setShown(true); setHelp('text');
   }} />;
   return (
-    <section class="step reply" aria-label={ask}>
+    <section class="step reply" aria-label={ask} tabIndex={-1}>
       {echo && phase.at === 'open' && <ListenLine line={echo} item={item} />}
       {phase.at !== 'heard' && <p class="asked"><Mixed text={ask} /></p>}
       {phase.at === 'open' && (
         <>
-          {shown && !echo && <Demonstration line={expect.models[0]} item={item} guideId={guideId} saved={!!saved && !personal} own={!!personal}
+          {shown && !echo && <Demonstration key={expect.models[0].ko} line={expect.models[0]} item={item} guideId={choice.changed ? '' : guideId} saved={!!saved && !personal && !choice.changed} own={!!personal}
             name={raw.slot && !selected ? name : undefined} display={display} />}
+          {shown && !recording && !echo && !choice.changed && (selected || item?.startsWith('mine:')) &&
+            <PhraseParts key={expect.models[0].ko} line={personal ?? l.phrases.find(p=>p.ko===expect.models[0].ko) ?? expect.models[0]} />}
+          {shown && canChange && !recording && <ChangeExample models={choice.models} pick={choice.pick} />}
           {!shown && repeat && !onStart && <p class="hint recall">Try the reply from earlier. You can always hear it again.</p>}
           {pieces
             ? <Pieces id={id} list={pieces} onSend={(t) => { first(); void send(t, 'type'); }} onBack={() => setPieces(null)} />
@@ -155,7 +168,7 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
               <Answer id={id} onSend={send} onVoice={(url) => setPhase({ at: 'voice', url })} onFirst={first} autoFocus={focus && !shown}
                 onInterrupt={interrupt}
                 model={shown ? expect.models[0]?.ko : undefined} onPaste={helped}
-                afterActions={() => !echo && !item?.startsWith('mine:') && <MyWords context={ask} line={personal}
+                afterActions={() => !echo && !item?.startsWith('mine:') && <MyWords id={rehearsal ? undefined : id} context={ask} line={personal}
                   fits={ko => {
                     const v = judge(ko, raw).verdict;
                     return v === 'fine' || (!!st.llm && v === 'unsure');
@@ -168,7 +181,7 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
               </Answer>
             )}
           {!recording && <div class="after-reply">
-            {shown && expect.models.length > 1 && <details><summary>Other ways to say it</summary><Ways models={expect.models.slice(1)} item={item} /></details>}
+            {shown && !canChange && expect.models.length > 1 && <details><summary>Other ways to say it</summary><Ways models={expect.models.slice(1)} item={item} /></details>}
             <NoteButton note={note} />
           </div>}
           {visibleLine && <Ask line={visibleLine} onFocus={interrupt} onHelp={helped} />}

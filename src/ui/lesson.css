@@ -11,8 +11,27 @@
 .body.wide .page.home { margin-inline:auto; width:100%; max-width:62rem; padding-top:clamp(2.6rem, 9vh, 7.5rem) }
 .home .interests { border-top:1px solid var(--line); margin-top:2rem; padding:.95rem 0 0 }
 .home .interests summary { color:var(--indigo); cursor:pointer; width:fit-content; font-weight:500 }
-.home .interests .say { max-width:37rem; margin-top:1rem }
+.home .say { margin-top:1.8rem }
+.home .say-heading { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.5rem; margin-bottom:.5rem }
+.home .say-heading label { font-size:1.02rem; font-weight:600 }
+.home .say-heading a { font-size:.95rem }
+.home .say .type-row { display:flex; align-items:stretch }
+.home .say .btn { color:var(--indigo); background:transparent; border:1px solid var(--line-2) }
+.home .say .btn:hover:not(:disabled) { border-color:var(--indigo); background:var(--sheet) }
+.home .say p { margin-top:.5rem }
+.home .say .type-row input { min-width:0 }
+@media (max-width:600px) {
+  .home .say .type-row { flex-wrap:nowrap; gap:.5rem }
+  .home .say .btn { padding-inline:.7rem }
+}
 .home .interests .today { margin-top:1.3rem }
+.body.wide .page.own { margin-inline:auto; width:100%; max-width:52rem }
+.own > .page-head + .kept { margin-top:1rem }
+.own .edit .hint { margin-top:.65rem }
+.own .kept .models li { padding:1.15rem 0 }
+.own .kept .models .ways { margin:.65rem 0 0; font-size:.94rem; gap:.45rem 1.2rem }
+.own .kept .remove { color:var(--soft); font-size:.9rem }
+.own .kept .remove-choice { grid-column:2 / -1; font-size:.95rem; border-left:2px solid var(--line-2); padding-left:.85rem }
 .home .lead-card h2 { font:500 clamp(1.8rem,3vw,2.45rem)/1.28 var(--ko); margin:.7rem 0; text-wrap:balance }
 .home .outside-card { max-width:none; margin-top:1.6rem }
 .home .takeaway { display:flex; gap:.85rem; align-items:center; margin:.8rem 0 }
@@ -24,7 +43,7 @@
 .home:has(.return-card .btn) .lead-card :is(.cloth,.over,p) { display:none }
 .home:has(.return-card .btn) .lead-card h2 { font-size:1.25rem }
 @media (min-width:1220px) {
-  .margin-open .body.wide:has(.page:is(.scene,.practice)) { padding-right:27rem }
+  .margin-open .body.wide:has(.page:is(.scene,.practice,.own)) { padding-right:27rem }
 }
 
 /* One reading column. The cloth identifies the lesson without competing
@@ -46,9 +65,17 @@
 .talk .active-turn .said { grid-template-columns:minmax(0, 1fr) auto; gap:.5rem 1rem; padding:0 }
 .talk .active-turn .said .who { grid-column:1/-1; padding-top:0; margin:0 }
 .talk .active-turn .ack { color:var(--soft); margin-bottom:1rem }
+.talk .active-turn .ack summary { cursor:pointer; width:fit-content }
+.talk .active-turn .ack[open] .said { margin:.65rem 0 1rem; color:var(--ink) }
 .talk .active-turn .said .again { opacity:1 }
 .talk .active-turn .hint { margin:.4rem 0 0 }
 .talk .active-turn .reveal { margin:.5rem 0 }
+.talk .active-turn .again { display:flex; flex-wrap:wrap; gap:.5rem; justify-content:flex-end }
+.talk .active-turn .slower { margin:0; font-size:.95rem }
+@media (max-width:600px) {
+  .talk .active-turn .again { grid-column:1/-1; justify-content:flex-start }
+}
+.talk .asked .meaning { display:block; font-weight:400; margin-top:.25rem }
 .talk .active-turn .en { font-size:1.03rem; margin:.3rem 0 0 }
 .talk .reply .asked { margin:.9rem 0 }
 .talk .answer > .models li { padding:.85rem 0 }
@@ -92,7 +119,6 @@
   .page:is(.lesson,.practice) .reply > .asked { margin:.55rem 0 }
   .page.practice .reason { margin-bottom:.55rem }
   .page.practice .reply .demonstration .sound-row { margin:.7rem 0 }
-  .return-turn > .reply { padding-top:.6rem }
 }
 .current:focus, .rehearse:focus { outline:0 }
 .situation { color:var(--soft); font-size:1.07rem; line-height:1.5; margin-bottom:1rem }
@@ -128,6 +154,9 @@
 .step.reply .demonstration :is(.reply-guide,.name-bridge) { margin:0; font-size:1rem; line-height:1.55; text-wrap:pretty }
 .after-reply { display:flex; flex-wrap:wrap; gap:.5rem 1.35rem; color:var(--indigo); font-size:.94rem; align-items:baseline; margin-top:1rem }
 .after-reply:empty { display:none }
+.change-example { display:block; width:fit-content; margin:-.35rem 0 1rem; color:var(--indigo); font-size:.95rem }
+.change-example summary { cursor:pointer }
+.change-example button { display:block; padding:.35rem 0; text-align:left }
 .after-reply summary { cursor:pointer; width:fit-content }
 .after-reply details[open] { width:100% }
 .after-reply .models { color:var(--ink) }
@@ -195,7 +224,8 @@
 .sample-audio p { flex:1; min-width:12rem }
 .sample-names { display:flex; flex-wrap:wrap; gap:.55rem }
 .reply .models li { grid-template-columns:auto minmax(0,1fr); padding:1.1rem .2rem; gap:1rem }
-.talk .reply .models li:has(.use) { grid-template-columns:auto minmax(0,1fr) auto }
+.reply .models li:has(.use) { grid-template-columns:auto minmax(0,1fr) auto }
+.carry .models .use { white-space:normal; max-width:12rem; height:auto; line-height:1.35; text-align:left }
 .reply .models .ko-line > .ko { font-size:1.48rem }
 .reply .models .en { margin-top:.25rem; font-size:1rem }
 .step .alternate { display:block; margin:-.65rem 0 1.2rem; font-size:.94rem }
@@ -216,35 +246,84 @@
   .earlier .link.why { margin-left:0 }
   .notice { gap:.55rem; flex-direction:column; padding:.9rem 1rem }
   .noticing { display:flex; align-items:baseline; gap:.5rem; flex-wrap:wrap; max-width:100% }
-  .reply .models li, .talk .reply .models li:has(.use) { grid-template-columns:auto minmax(0, 1fr); gap:.85rem }
+  .reply .models li, .reply .models li:has(.use) { grid-template-columns:auto minmax(0, 1fr); gap:.85rem }
   .reply .models .use { grid-column:2; justify-self:start }
   .name-ask .type-row { flex-wrap:wrap }
 }
 @media (max-width:480px) {
   .top { gap:.5rem .7rem }
   .top .mark { font-size:1.04rem; gap:.4rem }
-  .lookup { min-width:6rem }
+  .lookup { min-width:8.8rem; padding-inline:.5rem; gap:.35rem }
   .top .lookup input { font-size:.9rem }
 }
 
 .my-words { margin:.65rem 0 .3rem }
+.step.reply { scroll-margin-top:5rem }
+.step.reply:focus { outline:0 }
+/* Give the learner one task while editing. Preserve the paused answer,
+   mic preference and Hangul draft in place when returning. */
+.step.reply:has(.my-words.composing) > :not(.asked,.answer),
+.answer:has(.my-words.composing) > :not(.my-words),
+.talk .step.reply:has(.my-words.composing) ~ :is(.inline-question,.other-replies),
+.practice .now:has(.my-words.composing) > :is(.after,.review-pause) { display:none }
+.practice .review-pause { margin-top:.5rem; font-size:.94rem; color:var(--soft) }
+.my-words.composing { padding:.8rem 0; border-block:1px solid var(--line) }
+.my-words.composing .separate > p { margin:.55rem 0 }
+.my-words.composing .separate > .ko-line > .ko { font-size:1.3rem; line-height:1.5 }
+.my-words.composing .separate .ways { margin-top:.8rem }
+.my-words .carry { color:var(--ink) }
+.my-words .carry .models { width:100% }
 .my-words .ways { gap:.5rem 1rem; margin:0 }
 .my-words form { display:grid; grid-template-columns:1fr auto; align-items:end; gap:.65rem; margin:.55rem 0 1rem }
 .my-words form label { min-width:0; font-weight:600 }
 .my-words form input { display:block; width:100%; margin-top:.45rem; font-weight:400 }
 .my-words form > p, .my-words .separate { grid-column:1/-1; margin:0 }
 .my-words .separate { border-left:2px solid var(--soft); padding-left:1rem }
+.phrase-parts, .translation-help { margin:.75rem 0 1rem }
+.phrase-parts summary, .translation-help summary { width:fit-content; color:var(--indigo); cursor:pointer }
+.phrase-parts ol { list-style:none; padding:0; margin:.65rem 0 }
+.phrase-parts li { display:grid; grid-template-columns:auto minmax(0,1fr); gap:.8rem; padding:.65rem 0; align-items:center; border-top:1px solid var(--line) }
+.phrase-parts .ko-line > .ko { font-size:1.25rem }
+.phrase-parts .roman { display:block; color:var(--soft); font-size:.95rem; overflow-wrap:anywhere }
+.translation-help label { display:block; margin:.75rem 0; font-weight:600 }
+.translation-help input { display:block; width:100%; margin-top:.35rem; font-weight:400 }
+.translation-help .known-parts .ways { margin:.6rem 0 }
+.translation-help .known-parts .link { text-align:left; overflow-wrap:anywhere }
 .talk .last-reply { font-size:.95rem; color:var(--soft); margin-bottom:1rem; overflow-wrap:anywhere }
 .talk .unmatched { margin:.5rem 0 1rem; border-left:2px solid var(--soft); padding-left:1rem }
 .talk .unmatched .link { display:block; margin:.5rem 0; text-align:left }
 .key-guide { display:flex; align-items:center; flex-wrap:wrap; gap:.35rem; margin:.6rem 0 .45rem; color:var(--soft); font-size:.91rem }
-.key-guide kbd { font:600 .86rem var(--ui); padding:.15rem .42rem; border-radius:4px; border:1px solid var(--line-2) }
+.key-guide kbd, .key-guide button.next { font:600 .9rem var(--ui); padding:.28rem .5rem; border-radius:4px; border:1px solid var(--line-2) }
+.key-guide button.next { cursor:pointer }
+.key-guide .shift-tip { flex-basis:100%; color:var(--ink) }
 .key-guide kbd.used { opacity:.6 }
 .key-guide b { color:var(--ink); font-size:1.2rem; margin-right:.3rem }
 .board .next, .key-guide .next { color:var(--on-indigo); background:var(--indigo); border-color:var(--indigo) }
 .board .next i { color:inherit }
 .board .editing { padding-left:4rem }
 .board .editing button { width:7rem; font-size:.8rem; height:1.8rem }
+@media (min-width:761px) and (max-height:760px) {
+  .return-turn > .reply { padding-top:.6rem }
+  .return-turn .situation { margin-bottom:.6rem }
+  .return-turn .demonstration .sound-row { margin:.7rem 0 }
+  .step.reply > .demonstration.models { margin-bottom:.9rem }
+  .change-example { margin:-.2rem 0 .55rem }
+  .practice .setting:has(.review-options:not([open])) { grid-template-columns:auto minmax(0,1fr) auto auto }
+  .practice .review-options:not([open]) { grid-column:3; grid-row:1; margin-right:1rem }
+  .practice .setting:has(.review-options:not([open])) .leave { grid-column:4; grid-row:1 }
+  .talk .step.reply { padding-top:.3rem }
+  .talk .answer > .models li { padding:.6rem 0 }
+  .talk .answer > :is(.phrase-parts,.change-example):not([open]) { display:inline-block; vertical-align:top; margin:.25rem 1rem .2rem 0 }
+  .talk .answer > .answer-actions { margin-top:.65rem }
+  .talk .active-turn .said { row-gap:.15rem }
+  .talk .active-turn .said .who { font-size:.94rem }
+  .talk .active-turn .last-reply { margin-bottom:.35rem }
+  .talk .active-turn .ack { margin-bottom:.5rem }
+  .talk .reply .asked { margin:.55rem 0 }
+  .talk .answer > .models { margin-bottom:.65rem }
+  .page:is(.lesson,.practice) .prompt-line.recap { padding-bottom:.55rem }
+  .page:is(.lesson,.practice) .my-words { margin-top:.3rem }
+}
 @media (min-width:761px) and (max-height:850px) {
   .answer:has(.board) .board { gap:.2rem; margin-top:.35rem }
   .answer:has(.board) .board button { height:2rem }

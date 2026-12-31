@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { contrasts, LETTER_PARTS, type LetterPart } from '../../course/en-ko/letters.ts';
 import { itemById } from '../../course/en-ko/index.ts';
 import { freshCue } from '../../core/select.ts';
@@ -12,7 +12,8 @@ import { Cloth } from '../cloth.tsx';
 import { Mixed } from '../margin.tsx';
 
 export function Letters({ part }: { part?: string }) {
-  const p = LETTER_PARTS.find(x => x.id === (part || learner().letters?.part)) ?? LETTER_PARTS[0];
+  const l = learner();
+  const p = LETTER_PARTS.find(x => x.id === (part || l.letters?.part || l.lettersEnd)) ?? LETTER_PARTS[0];
   return <Sounds key={p.id} p={p} />;
 }
 
@@ -23,7 +24,7 @@ function Sounds({ p }: { p: LetterPart }) {
   const count = p.flow?.length ?? Math.ceil((p.letters?.length ?? 0)/size);
   const compare = count + Number(!!p.builder), question = compare+1;
   const prior = learner().letters, saved = prior?.part === p.id ? prior : undefined;
-  const [at, setAt] = useState(() => Math.max(0,Math.min(saved?.at ?? 0, question)));
+  const [at, setAt] = useState(() => !saved && learner().lettersEnd === p.id ? question+1 : Math.max(0,Math.min(saved?.at ?? 0, question)));
   const [cue] = useState(() => pair.find(c => c.id === saved?.cue) ?? freshCue(pair,learner(),p.item,[],Math.random,true));
   const group = p.letters?.slice(at*size,(at+1)*size), flow = p.flow?.[at];
   useEffect(() => () => stop(), []);
@@ -38,9 +39,11 @@ function Sounds({ p }: { p: LetterPart }) {
     void run();
     return () => { here = false; };
   },[at]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     window.scrollTo(0,0);
-    change(l => ({ ...l, letters:at <= question ? { part:p.id,at,cue:cue.id,touched:Date.now() } : undefined }));
+    if (at > question && learner().lettersEnd === p.id && !learner().letters) return;
+    change(l => ({ ...l, letters:at <= question ? { part:p.id,at,cue:cue.id,touched:Date.now() } : undefined,
+      lettersEnd:at > question ? p.id : undefined }));
   },[at]);
   const step = (i:number) => { stop(); setAt(i); };
   return <main class="page lesson letters">

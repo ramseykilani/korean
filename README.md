@@ -12,7 +12,9 @@ When a familiar expression changes, the lesson points out what changed. Click a 
 
 When a phrase is familiar, the app may bring it back in a different situation. **Show me a way** gives you an example. The app remembers the help you used. You can correct listening, reading, speaking and writing separately in **Menu → Progress and settings**.
 
-Have something else in mind? Open **What else are you curious about?** on Home. Start with a sentence you’d like to say, find something to watch or copy a short note for your usual AI chats.
+On Home, write a thought in English under **Say something of your own**. In a lesson or a conversation, choose **Say it my way**. Listen to the whole reply or open **How the parts fit** when it has several pieces. **My saved phrases** can take you to the question your phrase answers.
+
+The course can put familiar pieces together without an account. When a thought goes beyond the course, you can bring your own translation or use a connected model. Open **What else are you curious about?** to change topics, find something to watch or take a little Korean into your usual AI chats.
 
 ## Run it
 

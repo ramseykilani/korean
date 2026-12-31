@@ -3,7 +3,7 @@ import { DAY, introduce, record } from '../src/core/evidence.ts';
 import { bookmark, metForm, resumeReview } from '../src/core/review.ts';
 import { pickTask, type Task } from '../src/core/select.ts';
 import { fresh, merge, parseLearner } from '../src/core/store.ts';
-import { modelNeeded, resumeTalk, saveTalk } from '../src/core/talk.ts';
+import { modelNeeded, rememberTalk, resumeTalk, saveTalk, talkPlace } from '../src/core/talk.ts';
 import { ITEMS, SCENES } from '../src/course/en-ko/index.ts';
 import { REHEARSALS } from '../src/course/en-ko/rehearsals.ts';
 import type { Learner } from '../src/core/types.ts';
@@ -68,10 +68,29 @@ describe('Remember what was on the screen separately from what the person can do
       }
     }
   });
+  it('keeps a bookmark per conversation across a detour and removes only the one that ended', () => {
+    const entry = (id:string) => {
+      const map = REHEARSALS.find(r=>r.id === id)!;
+      const state = {at:map.start,last:map.moments[map.start].say[0],vars:{},misses:0};
+      return saveTalk(id,map,state,true,T)!;
+    };
+    const first = entry('plans'), second = entry('monday'), third = entry('cafe');
+    let l = fresh('en-ko',T);
+    for (const p of [first,second,third,first,second]) l = roundTrip(rememberTalk(l,p.id,p));
+    expect(l.pausedTalks).toHaveLength(2);
+    expect(JSON.stringify(l.pausedTalks)).not.toMatch(/[가-힣]/);
+    expect(l.rehearsal).toEqual(second);
+    l = roundTrip(rememberTalk(l,'monday'));
+    expect(talkPlace(l,'monday')).toBeUndefined();
+    expect(talkPlace(l,'cafe')).toEqual(third);
+    expect(talkPlace(l,'plans')).toEqual(first);
+  });
   it('leaves room for an independent reply after a supported order', () => {
     const map = REHEARSALS.find(r => r.id === 'cafe')!;
     const event = { item:'juseyo', skill:'say' as const, cue:'coffee.2', ok:true, help:'text' as const, open:true };
-    const l = record(fresh('en-ko',T), event, T);
+    const side = record(fresh('en-ko',T), {...event,item:'have-q'}, T);
+    expect(modelNeeded(side, map.moments[map.start])).toBe(true);
+    const l = record(side, event, T);
     expect(modelNeeded(l, map.moments[map.start])).toBe(false);
     expect(modelNeeded(record(l, { ...event, ok:false }, T+DAY), map.moments[map.start])).toBe(true);
   });

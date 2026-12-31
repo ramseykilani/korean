@@ -6,6 +6,8 @@ const NAMES = new Map(RAW.split('|').map((p) => p.split(' ') as [string, string]
 for (const [ko, en] of Object.entries(CAST_NAMES)) NAMES.set(en.toLowerCase(), ko);
 for (const spelling of ['ji-u', 'ji-woo', 'jiu']) NAMES.set(spelling, '지우');
 export const nameInHangul = (name: string): string | null => NAMES.get(name.trim().toLowerCase()) ?? null;
+// Built-in spellings only. The audio build never reads a learner profile.
+export const courseNames = () => [...new Set(NAMES.values())];
 
 /** A transcription service may drop an unfamiliar name entirely. */
 export const missingName = (line: string) =>

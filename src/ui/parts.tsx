@@ -18,7 +18,9 @@ export const Icon = ({ name, fill }: { name: keyof typeof PATHS & string; fill?:
 
 /** Hear a line. Press again while it plays to stop. */
 export function Play({ text, who, rate = 1, label, quietIfNone, onUnavailable, class: cls }: { text: string; who?: string; rate?: number; label?: string; quietIfNone?: boolean; onUnavailable?: () => void; class?: string }) {
-  const on = usePlaying(playKey(text, who)), [none, setNone] = useState(false), recording = useCapture();
+  // "Slower" always restarts at the slower speed, including while the
+  // initial line is playing. The main control can stop either version.
+  const on = usePlaying(playKey(text, who)) && rate === 1, [none, setNone] = useState(false), recording = useCapture();
   if (none && quietIfNone) return null;
   return (
     <button type="button" class={`play ${on ? 'on' : ''} ${label ? 'with-label' : ''} ${cls ?? ''}`} title={none ? 'No Korean voice is available for this on your browser' : undefined}

@@ -225,8 +225,9 @@ export function keepPhrase(p: Omit<SavedPhrase, 'id' | 'at'>): SavedPhrase {
 }
 export const dropPhrase = (id: string) => change(l => {
   const key = `mine:${id}`, evidence = { ...l.evidence }, drafts = { ...l.drafts };
-  delete evidence[key]; delete drafts[key];
-  return { ...l, evidence, drafts, review: l.review?.item === key ? undefined : l.review,
+  const introductions = {...l.introductions};
+  delete evidence[key]; delete drafts[key]; delete introductions[key];
+  return { ...l, evidence, drafts, introductions, review: l.review?.item === key ? undefined : l.review,
     rounds: l.rounds?.map(r => ({ ...r, recent:r.recent.filter(x => x.item !== key) })),
     phrases: l.phrases.filter(p => p.id !== id), gone: { ...l.gone, [id]: Date.now() } };
 });

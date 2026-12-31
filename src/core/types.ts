@@ -15,14 +15,17 @@ export interface Line {
 export interface Expect {
   /** Ways that work. The first is the one shown if someone asks for a model. */
   models: Line[];
-  /** Patterns for other good answers. Compared without spaces or punctuation. */
-  accept?: RegExp[];
+  /** Compare complete answers without spaces or punctuation. A course may
+   * check several clauses together when a single pattern would lose meaning. */
+  accept?: (RegExp | ((form:string) => boolean))[];
   /** Understood or wrong in an instructive way. Checked before `accept`. */
   traps?: Trap[];
   /** Pieces to build from, offered as a hint. Defaults to the words of the first model. */
   pieces?: string[];
   /** A name the learner fills in. */
   slot?: 'name';
+  /** Only for two otherwise identical forms that differ in intonation. */
+  question?: boolean;
 }
 export type Verdict = 'fine' | 'understandable' | 'register' | 'spelling' | 'wrong' | 'offtopic' | 'unsure';
 export interface Trap { match: RegExp; verdict: Exclude<Verdict, 'fine' | 'unsure'>; why: string; better?: string }
@@ -131,6 +134,8 @@ export interface SavedPhrase {
   en: string;
   /** The idea in the learner's own words. */
   idea?: string;
+  /** Short, ordered pieces of this exact line, when available. */
+  pieces?: {ko:string; en:string}[];
   topic?: string;
   at: number;
   source: 'course' | 'frame' | 'model' | 'own';
@@ -188,6 +193,8 @@ export interface ReviewPlace {
 }
 export interface ReviewRound {
   focus: ReviewPlace['focus']; from?: ReviewPlace['from']; touched: number;
+  /** This round was explicitly requested after the natural stopping point. */
+  extra?: boolean;
   recent: Pick<ReviewPlace,'item'|'cue'|'skill'>[];
 }
 /** Only a position in an authored script. No recording, user text or live chat. */
@@ -210,7 +217,11 @@ export interface Learner {
   review?: ReviewPlace;
   rounds?: ReviewRound[];
   rehearsal?: RehearsalPlace;
+  /** Bookmarks for other guided conversations. No transcript is stored. */
+  pausedTalks?: RehearsalPlace[];
   letters?: { part: string; at: number; cue?: string; touched: number };
+  /** Where to offer the next group of sounds, without an unfinished task. */
+  lettersEnd?: string;
   drafts: Record<string, string>;
   phrases: SavedPhrase[];
   interests: string[];

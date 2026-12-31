@@ -2,11 +2,15 @@
 import type { Expect, Judgement, Learner, Line, RehearsalPlace } from './types.ts';
 
 export interface TalkBranch { lines?: number[]; item?: string; expect: Expect; go: string | ((s: Record<string, string | boolean | undefined>, chance: (p: number) => boolean) => string); set?: Record<string, string | boolean | undefined>; ack?: Line[] }
-export interface TalkMoment { say: Line[]; ask: string; asks?: Record<number, string>; on: TalkBranch[]; back?: Line; end?: boolean }
+export interface TalkMoment {
+  say: Line[]; ask: string; asks?: Record<number, string>; on: TalkBranch[]; back?: Line; end?: boolean;
+  /** Lead with a relevant example for an already-known choice. */
+  suggest?: (vars:TalkState['vars']) => Line | undefined;
+}
 /** A course can acknowledge details and skip questions already answered.
  * Only small flags go in vars. The learner's raw answer stays in this turn. */
 export type Follow = (where:string, item:string | undefined, answer:string, next:string, vars:TalkState['vars']) =>
-  { at?:string; ack?:Line } | undefined;
+  { at?:string; ack?:Line; lineIndex?:number } | undefined;
 export interface TalkMap { start: string; who: string; moments: Record<string, TalkMoment>; follow?:Follow }
 export interface TalkKit {
   judge: (answer: string, e: Expect, o?: { spoken?: boolean }) => Judgement;
@@ -44,6 +48,18 @@ export function resumeTalk(id: string, map: TalkMap, saved?: RehearsalPlace): Ta
   if (last && !m.end) return { at: saved.at, vars: saved.vars, last, misses: 0 };
 }
 
+export function talkPlace(l:Learner,id:string) {
+  return l.rehearsal?.id === id ? l.rehearsal : l.pausedTalks?.find(p=>p.id===id);
+}
+
+/** A conversation reached through a saved phrase is a detour. Keep a
+ * single position per guided conversation so there's a way back. */
+export function rememberTalk(l:Learner,id:string,place?:RehearsalPlace):Learner {
+  const others = (l.pausedTalks ?? []).filter(p=>p.id!==id && p.id!==l.rehearsal?.id);
+  if (l.rehearsal && l.rehearsal.id!==id) others.unshift(l.rehearsal);
+  return {...l,rehearsal:place,pausedTalks:others.length ? others : undefined};
+}
+
 /** A variation can change the question itself. Use the exact same prompt
  * and valid replies for teaching, accepting a reply and resuming it later. */
 export function activeMoment(map: TalkMap, state: TalkState): TalkMoment {
@@ -56,10 +72,13 @@ export function activeMoment(map: TalkMap, state: TalkState): TalkMoment {
  * comes back after a miss. Having a model in view affects the whole turn. */
 export function modelNeeded(l: Learner, moment: TalkMoment) {
   if (moment.end) return false;
-  return !moment.on.some(b => b.item && (['say', 'type'] as const).some(s => {
-    const e = l.evidence[b.item!]?.[s];
+  // Knowing how to ask a side question doesn't mean the learner can
+  // answer the main prompt yet. Use the item we'd demonstrate first.
+  const item=moment.on.find(b=>b.item)?.item;
+  return !item || !(['say', 'type'] as const).some(s => {
+    const e = l.evidence[item]?.[s];
     return e && e.said !== 'more' && (e.said === 'know' || (e.last !== 'missed' && (e.solo > 0 || e.helped > 0)));
-  }));
+  });
 }
 
 export function takeTurn(map: TalkMap, kit: TalkKit, state: TalkState, answer: string, o: { spoken?: boolean; rnd?: () => number } = {}): TalkTurn {
@@ -83,10 +102,14 @@ export function takeTurn(map: TalkMap, kit: TalkKit, state: TalkState, answer: s
   const askedBack = kit.askBack.test(answer) && here.back;
   if (hit) {
     const vars = { ...state.vars, ...hit.b.set };
+    // A saved line is the starting point only. Once used it must not
+    // displace the next appropriate example or suggest asking it again.
+    delete vars.phrase;
     const proposed = typeof hit.b.go === 'string' ? hit.b.go : hit.b.go(vars, (p) => rnd() < p);
     const follow = map.follow?.(state.at, hit.b.item, answer, proposed, vars);
     const at = follow?.at ?? proposed;
-    const next = map.moments[at], line = one(next.say, rnd);
+    const next = map.moments[at];
+    const line = (follow?.lineIndex != null && next.say[follow.lineIndex]) || one(next.say, rnd);
     const ack = askedBack ? here.back : follow?.ack ?? (hit.b.ack ? one(hit.b.ack, rnd) : undefined);
     const says = ack ? [ack, line] : [line];
     return { kind: 'moved', state: { at, vars, last: line, misses: 0 }, says, judgement: hit.j, item: hit.b.item, end: !!next.end };

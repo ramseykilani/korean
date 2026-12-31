@@ -12,6 +12,17 @@ describe('bringing an idea, with no model', () => {
     ['I think films are important', '영화는 중요한 것 같아요.'], ['It was delicious', '맛있었어요.'], ['I want to make friends', '친구를 사귀고 싶어요.'], ['I’m tired', '피곤해요.'], ['Where is the bathroom?', '화장실이 어디예요?'], ['I missed you', '보고 싶었어요.'],
   ])('%s → %s', (en, ko) => expect(fromIdea(en)?.ko).toBe(ko));
   it('keeps the writer’s capitals', () => expect(fromIdea('i’m from Canada')?.en).toBe('I’m from Canada.'));
+  it.each([
+    ['I like to cook','저는 요리를 좋아해요.'],['I like a cook','저는 요리사를 좋아해요.'],
+    ['I like to fish','저는 낚시를 좋아해요.'],['I like fish','저는 생선을 좋아해요.'],
+    ['I like to read books','저는 책을 읽는 것을 좋아해요.'],
+    ['I like to listen to music','저는 음악을 듣는 것을 좋아해요.'],
+    ['I want to talk about my mom','엄마에 대해 이야기하고 싶어요.'],
+    ['I’m learning how to cook Korean food','저는 한국 음식을 요리하는 법을 배우고 있어요.'],
+    ['I like to make kimchi stew','저는 김치찌개를 끓이는 것을 좋아해요.'],
+    ['Because I like cooking','요리를 좋아해서요.'],
+    ['Do you like to cook?','요리 좋아해요?'],
+  ])('distinguishes people, activities and topics in %s', (idea,ko)=>expect(fromIdea(idea)?.ko).toBe(ko));
   it('says what’s missing instead of guessing', () => {
     expect(fromIdea('Do you have spelt milk?')).toMatchObject({ missing: 'spelt milk' });
     expect(fromIdea('Do you have oat milk?')?.ko).toBe('혹시 오트 밀크 있어요?');
@@ -19,6 +30,8 @@ describe('bringing an idea, with no model', () => {
     expect(fromIdea('Colourless green ideas sleep furiously')).toBeNull();
     expect(fromIdea('I like cooking with garlic because it reminds me of home')).toBeNull();
     expect(fromIdea('I want to cook with garlic because it reminds me of home')).toBeNull();
+    expect(fromIdea('I want to talk to someone I met on the train')).toBeNull();
+    expect(fromIdea('I like to cook but I want to stop')).toBeNull();
   });
   it('one gap can carry someone from cooking to philosophy', () => {
     const b = fromIdea('I’m interested in cooking')!;

@@ -19,7 +19,7 @@ export function setCapture(on: boolean) {
 const DIR = `audio/${COURSE.id}`;
 const VOICES = ['jiwoo', 'doyun', 'seoyeon', 'minho', 'staffA', 'staffB', 'staffC', 'passerA', 'passerB', 'letters', 'you-high', 'you-low'];
 let clips: Set<string> = new Set();
-export const clipsReady = fetch(`${DIR}/index.json`).then((r) => r.json()).then((l: string[]) => { clips = new Set(l); }).catch(() => {});
+export const clipsReady = fetch(`${DIR}/index.json`,{ cache:'no-cache' }).then((r) => r.json()).then((l: string[]) => { clips = new Set(l); }).catch(() => {});
 
 export type Played = 'ended' | 'stopped' | 'blocked' | 'none';
 let element: HTMLAudioElement | null = null;
@@ -39,9 +39,17 @@ function clipFor(text: string, who?: string): string | null {
   for (const v of [voiceFor(who), ...VOICES]) { const n = clipName(v, text); if (clips.has(n)) return `${DIR}/${n}.mp3`; }
   return null;
 }
+// Combine full sentences only, in a single voice. Never assemble a
+// pronunciation from isolated words: connected Korean sounds different.
+function sentences(text:string, who?:string) {
+  const lines = text.trim().split(/(?<=[.!?])\s+/);
+  if (lines.length < 2 || lines.length > 8) return;
+  const files = lines.map(line=>clipName(voiceFor(who),line));
+  if (files.every(f=>clips.has(f))) return files.map(f=>`${DIR}/${f}.mp3`);
+}
 const browserVoice = () => (typeof speechSynthesis === 'undefined' ? undefined : speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith('ko')));
 /** Whether anything at all can say this line. */
-export const canSay = (text: string, who?: string) => !!clipFor(text, who) || live().tts || !!browserVoice();
+export const canSay = (text: string, who?: string) => !!clipFor(text, who) || !!sentences(text,who) || live().tts || !!browserVoice();
 
 export function stop() {
   request++;
@@ -70,6 +78,14 @@ export async function play(text: string, who?: string, rate = 1): Promise<Played
   if (ticket !== request) return 'stopped';
   const key = playKey(text, who), clip = clipFor(text, who);
   if (clip) return playUrl(clip, key, rate);
+  const sequence = sentences(text,who);
+  if (sequence) {
+    for (const file of sequence) {
+      const result = await playUrl(file,key,rate);
+      if (result !== 'ended') return result;
+    }
+    return 'ended';
+  }
   if (live().tts) {
     try {
       const r = await fetch('api/speak', { method: 'POST', headers: { 'content-type': 'application/json', 'x-access-code': accessCode() }, body: JSON.stringify({ text }) });

@@ -16,6 +16,7 @@ import router from '../router/index.ts';
 import { createHosted } from '../functions/api/[[route]].ts';
 import { fakeGoogle, hostedEnv, MemoryKV } from '../tests/standins.ts';
 import { DAY } from '../src/core/evidence.ts';
+import { clipName } from '../src/core/clip.ts';
 import { fresh, storageKey } from '../src/core/store.ts';
 import { ITEMS, SCENES } from '../src/course/en-ko/index.ts';
 import { LETTER_PARTS } from '../src/course/en-ko/letters.ts';
@@ -365,8 +366,17 @@ test('Hangul teaches both examples, plays their real clips and restores the same
       await p.waitForSelector('.choice');
       ok(here.cue === (await saved()).letters.cue, 'the same recording is offered after a pause');
     }
+    if (part === LETTER_PARTS[2]) {
+      await p.goto(url+'#/letters'); await p.reload(); await p.waitForSelector('.choice');
+      ok((await p.locator('h1').innerText())===part.title,'the menu resumes a later group of sounds');
+    }
     await p.click('.explain'); await p.click('.forward .btn'); await p.waitForSelector('.finish');
     ok(!(await saved()).letters && !(await saved()).evidence[part.item], 'a reveal gives no independent credit');
+    if (part === LETTER_PARTS[2]) {
+      await p.reload(); await p.waitForSelector('.finish');
+      ok((await p.locator('h1').innerText())===part.title && (await p.locator('.finish a').innerText()).includes(LETTER_PARTS[3].title),
+        'clearing the question preserves the right ending and its next section after a reload');
+    }
   }
 });
 
@@ -424,14 +434,286 @@ test('walkthrough · bring a custom order through a lesson, saved phrases and th
   await p.goto(url+'#/own/say/'+l.phrases[0].id);
   await startTyping(p); await p.fill('.hangul-field input',ko); await p.keyboard.press('Enter');
   await p.click('text=Order it at the café');
-  await p.waitForSelector('.talk .models');
+  await p.waitForSelector('.talk .asked .meaning');
+  ok((await p.locator('.talk .asked .meaning').innerText())===en && !await p.locator('.answer > .models').count(),
+    'after practice the conversation invites recall of my meaning before showing the words');
+  await p.reload(); await p.click('text=Show my phrase'); await p.waitForSelector('.answer > .models');
   ok((await p.locator('.answer > .models').innerText()).includes(ko),'the matching conversation opens with this exact reply');
   if (await p.locator('.without-mic').isVisible()) await p.click('.without-mic');
   await p.click('.answer > .models .use');
   await p.waitForSelector('.last-reply');
   ok(/oat milk/.test(await p.locator('.active-turn').innerText()) && (await saved()).rehearsal.at==='here','their reply acknowledges the customization and asks a new question');
+  await p.click('.active-turn .ack summary');
+  ok((await p.locator('.active-turn .ack .what').innerText()).includes('오트 밀크') && await p.isVisible('.active-turn .ack .slower'),'the confirmation itself is available to hear and read');
   ok(!(await saved()).evidence.juseyo.say,'selecting a phrase earns no speech credit');
 });
+
+test('walkthrough · asking for slower speech immediately replays the same question', async ({p,c,url,ok,seed,saved}) => {
+  await c.addInitScript(()=>{
+    (window as any).rates=[];
+    HTMLMediaElement.prototype.play=function(){
+      (window as any).rates.push([this.src,this.playbackRate]);
+      return Promise.resolve();
+    };
+  });
+  await seed(reader()); await p.goto(url+'#/talk/cafe');
+  await p.waitForSelector('.active-turn .theirs .play.on');
+  await p.click('.active-turn .theirs .slower');
+  const rates=await p.evaluate(()=>(window as any).rates);
+  ok(rates.length===2 && rates[0][0]===rates[1][0] && rates[0][1]===1 && rates[1][1]<1,'Slower while playing restarts at a lower speed');
+  await p.click('.active-turn .theirs .play.on');
+  ok(!Object.keys((await saved()).evidence).length,'hearing the question again makes no assessment');
+});
+
+test('walkthrough · change what the example means without answering for the learner', async ({p,url,ok,seed,saved}) => {
+  await seed(reader({current:'coffee',scenes:{coffee:{at:4,touched:Date.now(),log:[]}}}));
+  await p.goto(url+'#/scene/coffee');
+  await p.click('button.change-example');
+  await p.reload();
+  ok((await p.locator('.demonstration').innerText()).includes('아이스') && !(await saved()).evidence.choose,
+    'the iced example survives a pause without being sent');
+  await startTyping(p);
+  ok((await p.locator('.key-guide').innerText()).includes('아'),'the typing guide follows the new meaning');
+  await p.fill('.hangul-field input','아이스로 주세요'); await p.keyboard.press('Enter');
+  await p.waitForSelector('.lesson-line');
+  const l=await saved();
+  ok(!l.drafts['example:coffee.4'] && l.evidence.choose.type.helped===1 && !l.evidence.choose.say,
+    'only the typed answer counts, with help');
+});
+
+test('walkthrough · switch examples in a guided conversation and keep a draft', async ({p,url,ok,seed,saved}) => {
+  await seed(reader({rehearsal:{id:'cafe',at:'temp',line:0,vars:{},help:true,touched:Date.now()}}));
+  await p.goto(url+'#/talk/cafe'); await startTyping(p);
+  await p.fill('.hangul-field input','아');
+  await p.click('button.change-example'); await p.reload();
+  ok((await p.locator('.answer > .models').innerText()).includes('아이스') && await p.locator('.hangul-field input').inputValue()==='아',
+    'a change of example keeps the person’s own draft intact');
+  ok((await saved()).rehearsal.at==='temp' && !(await saved()).evidence.choose,'nothing said on the learner’s behalf');
+  await p.fill('.hangul-field input','아이스로 주세요'); await p.keyboard.press('Enter');
+  await p.waitForSelector('.last-reply');
+  const l=await saved();
+  ok(!l.drafts['example:talk:cafe:temp'] && l.evidence.choose.type.helped===1 && !l.evidence.choose.say,'changed example was help');
+});
+
+test('walkthrough · bring an idea from home, pause, and use the saved reply in context', async ({p,url,ok,seed,saved}) => {
+  await p.setViewportSize({width:1280,height:720});
+  await seed(reader({introductions:{hello:1}})); await p.goto(url+'#/');
+  const phrase='My mom loved the stew.';
+  await p.fill('#idea',phrase);
+  const top=await p.locator('.lead-card .btn').innerText();
+  await p.reload(); await p.waitForSelector('.home .say input');
+  ok(await p.inputValue('#idea')===phrase && top===await p.locator('.lead-card .btn').innerText(),'the lesson stays primary and the English is still here');
+  ok(await p.locator('.home .say input').evaluate((el:HTMLElement)=>el.getBoundingClientRect().bottom<=innerHeight),'the personal field is visible on a short desktop');
+  await p.click('.home .say .btn'); await p.waitForSelector('.result');
+  ok(!(await saved()).drafts.homeIdea && await p.inputValue('#own-idea')===phrase,'one copy of the current idea');
+  await p.click('text=Save for later'); await p.click('.mark'); await p.click('.say a');
+  await p.waitForSelector('.kept li');
+  ok((await p.locator('.kept').innerText()).includes(phrase) && !await p.locator('.idea').count(),'no unrelated composer on the saved list');
+  await p.click('.kept .remove'); await p.click('.remove-choice :text("Keep it")');
+  await p.click('text=Say how it went');
+  ok((await p.locator('.answer > .models').innerText()).includes('엄마가 찌개를 정말 좋아하셨어요.') && (await saved()).rehearsal.at==='how','start at the moment where the actual words belong');
+});
+
+test('walkthrough · join a greeting, my name and a real ending, with the same voice throughout', async ({p,c,url,ok,seed,saved}) => {
+  let calls = 0;
+  p.on('request',(r:any)=>{ if (/api\/(phrase|speak)/.test(r.url())) calls++; });
+  await c.addInitScript(() => {
+    const original = HTMLMediaElement.prototype.play;
+    (window as any).heard = [];
+    HTMLMediaElement.prototype.play = function () {
+      this.addEventListener('ended', () => (window as any).heard.push(this.currentSrc), {once:true});
+      return original.call(this);
+    };
+  });
+  await seed(reader({prefs:{voice:'low'}})); await p.goto(url+'#/own');
+  for (const [idea,end] of [['Hello, I’m Jordan. I’m glad to meet you.','만나서 반가워요.'],['Hello, I’m Jordan. It’s nice to meet you too.','저도 반가워요.']]) {
+    await p.fill('#own-idea',idea); await p.click('.idea .btn');
+    const parts=['안녕하세요.','저는 조던이에요.',end];
+    ok(await p.locator('.result .big-line .ko-line > .ko').innerText()===parts.join(' '),'all three parts stay together');
+    await p.click('.result .phrase-parts summary');
+    ok(await p.locator('.result .phrase-parts li .play').count()===3,'each part has audio');
+    await p.evaluate(()=>{(window as any).heard=[];});
+    await p.click('.result .big-line .play');
+    await p.waitForFunction(()=>(window as any).heard.length===3);
+    const heard:string[]=await p.evaluate(()=>(window as any).heard);
+    ok(parts.every((s,i)=>heard[i]?.endsWith(clipName('you-low',s)+'.mp3')),'all three recordings played to the end in order');
+  }
+  await p.click('text=Keep this phrase and say it'); await skipSpeaking(p);
+  await p.click('text=Introduce yourself'); await p.waitForSelector('.talk .answer > .models');
+  ok(!calls && (await p.locator('.talk .answer > .models').innerText()).includes('저도 반가워요.'),'no provider, same ending in conversation');
+  ok(!(await saved()).evidence.im,'hearing an introduction is not independent speech');
+});
+
+test('walkthrough · a name and interest stay together through the next question', async ({p,url,ok,saved}) => {
+  const idea='My name is Ben. I like to cook.', ko='저는 벤이에요. 요리를 좋아해요.';
+  await p.goto(url+'#/own'); await p.fill('#own-idea',idea); await p.click('.idea .btn');
+  await p.click('text=Keep this phrase and say it'); await skipSpeaking(p);
+  await p.click('text=Introduce yourself'); await p.waitForSelector('.talk .answer > .models');
+  ok((await p.locator('.talk .answer > .models').innerText()).includes(ko),'both parts are there to use');
+  await startTyping(p); await p.fill('.hangul-field input',ko); await p.click('.type-row .btn:has-text("Send reply")');
+  await p.waitForSelector('.talk .asked:has-text("Tell her why you like it")'); await p.reload();
+  await p.waitForSelector('.talk .asked:has-text("Tell her why you like it")');
+  const l=await saved();
+  ok(l.rehearsal.at==='more' && l.rehearsal.line===0,'the next question follows the interest, even after a break');
+  ok(!l.prefs.name && !l.evidence.like && !l.evidence.from && !l.evidence.job && l.evidence.im.type.helped===1,'one supported introduction, no inferred profile or credit for skipped questions');
+});
+
+test('walkthrough · a saved introduction replaces a stock example without setting the learner’s name', async ({p,url,ok,seed,saved}) => {
+  const ko='안녕하세요. 저는 조던이에요. 만나서 반가워요.', en='Hello, I’m Jordan. I’m glad to meet you.';
+  const phrases=[{id:'demo',ko,en,idea:en,at:1,source:'frame'}];
+  const rehearsal={id:'table',at:'hello',vars:{},line:0,touched:1,help:true};
+  await seed(reader({phrases,rehearsal})); await p.goto(url+'#/talk/table');
+  const demo=await p.locator('.answer > .models').innerText();
+  ok(demo.includes(ko) && !demo.includes('Ben') && !((await saved()).prefs.name),'saved example, no inferred identity');
+  await seed(reader({prefs:{name:'마야',displayName:'Maya'},phrases,rehearsal})); await p.goto(url+'#/talk/table');
+  ok((await p.locator('.answer > .models').innerText()).includes('Maya'),'an explicit preference always wins');
+});
+
+test('walkthrough · an order for one can become an order for two by choice', async ({p,url,ok,seed,saved}) => {
+  const idea='Could I get one decaf latte with oat milk over ice, please?';
+  const ko='디카페인 아이스 라떼 두 잔 주세요. 우유는 오트 밀크로 바꿔 주세요.';
+  await seed(reader({current:'coffee',scenes:{coffee:{at:9,touched:Date.now(),log:[]}}}));
+  await p.goto(url+'#/scene/coffee'); await p.click('text=Say it my way');
+  ok(!await p.isVisible('.demonstration') && !await p.isVisible('.mic'),'no competing task when writing an idea');
+  await p.fill('.my-words input',idea); await p.click('.my-words form .btn');
+  const offer=await p.locator('.my-words .separate').innerText();
+  ok(offer.includes('한 잔') && offer.includes('two cups') && offer.includes('오트 밀크'),'the one-cup order stays intact with an explanation');
+  await p.click('text=Practise my order for two'); await p.reload();
+  ok((await p.locator('.demonstration .ko-line > .ko').innerText())===ko && !Object.keys((await saved()).evidence).length,'only the quantity changed, nothing sent');
+  await startTyping(p); await p.fill('.hangul-field input',ko); await p.keyboard.press('Enter');
+  await p.waitForFunction(()=>!document.querySelector('.my-words :is(form,.separate)') && !document.querySelector('.step.reply .demonstration'));
+  const l=await saved();
+  ok(l.evidence.count?.type?.helped===1 && !l.evidence.count.type.solo && !l.evidence.choose,'help, quantity and temperature are separate');
+});
+
+test('walkthrough · take a story to a different conversation without losing either place', async ({p,url,ok,seed,saved}) => {
+  const en='I made your kimchi jjigae with my mom, and she loved it.';
+  const ko='알려 주신 레시피로 엄마랑 김치찌개를 끓였는데 엄마가 정말 좋아하셨어요.';
+  await seed(reader({phrases:[{ko,en,idea:en,source:'frame',id:'soup',at:1}]}));
+  await p.goto(url+'#/talk/plans'); await p.click('.saved-replies summary');
+  const before=(await saved()).rehearsal;
+  await p.click('.carry button.use:has-text("Tell a friend about it")'); await p.waitForURL('**/#/talk/monday');
+  await p.waitForSelector('.talk .answer > .models');
+  ok((await p.locator('.talk .answer > .models').innerText()).includes(ko),'a saved story reaches the matching question');
+  await p.click('.without-mic'); await p.click('.answer > .models .use'); await p.waitForSelector('.active-turn .ack');
+  const l=await saved();
+  ok(l.rehearsal.at==='again' && (await p.locator('.active-turn .ack').innerText()).includes('glad') && !l.evidence.did,'the response follows what happened, no credit for a click');
+  await p.reload(); await p.goto(url+'#/talk/plans'); await p.waitForSelector('.talk .step.reply');
+  const back=await saved();
+  ok(back.rehearsal.at===before.at && back.rehearsal.line===before.line && back.pausedTalks.some((x:any)=>x.id==='monday' && x.at==='again'),'both exact positions survive');
+});
+
+test('walkthrough · an unknown clause stays in the learner’s words until they supply a translation', async ({p,url,ok,seed,saved}) => {
+  const en='Hello. My name is Claire. I lost my favourite yellow spoon.';
+  const ko='안녕하세요. 저는 클레어예요. 제일 아끼는 노란 숟가락을 잃어버렸어요.';
+  await seed(reader()); await p.goto(url+'#/own'); await p.fill('#own-idea',en); await p.click('.idea .btn');
+  await p.waitForSelector('.known-parts');
+  ok((await p.locator('.known-parts').innerText()).includes('Save and practise just') && !(await saved()).phrases.length,'available parts are labelled and never automatically saved');
+  await p.reload(); ok(await p.inputValue('#own-idea')===en,'the original English survived');
+  await p.click('.idea .btn'); await p.click('.translation-help summary'); await p.fill('.translation-help input',ko);
+  await p.click('text=Save and practise my translation'); await p.waitForSelector('.step.reply .demonstration');
+  const phrase=(await saved()).phrases[0];
+  ok(phrase.ko===ko && phrase.en===en && phrase.source==='own','a supplied translation is credited to its author');
+});
+
+test('walkthrough · pause with my own idea, resume without resending, then finish', async ({p,url,ok,seed,saved}) => {
+  let calls=0;
+  const idea='I like cooking because it reminds me of my family.';
+  const ko='가족이 생각나서 요리를 좋아해요.';
+  await p.route('**/api/status',(r:any)=>r.fulfill({json:{llm:'fixture',stt:false,tts:false,disk:false}}));
+  await p.route('**/api/phrase',(r:any)=>{
+    calls++;
+    return r.fulfill({json:{ko,en:idea,note:'',caution:'',pieces:[],variations:[]}});
+  });
+  await seed(reader({current:'like',scenes:{like:{at:2,touched:Date.now(),log:[]}}}));
+  await p.goto(url+'#/scene/like'); await p.click('text=Say it my way');
+  await p.fill('.my-words input',idea); await p.reload();
+  ok(await p.locator('.my-words input').inputValue()===idea && !calls,'restoring English does not send the draft');
+  await p.click('.my-words form .btn');
+  await p.waitForSelector('.my-words :text("Save my phrase")');
+  await p.reload();
+  ok(await p.locator('.demonstration .ko-line > .ko').innerText()===ko && calls===1,'the exact translation survives without a second call');
+  await startTyping(p); await p.fill('.hangul-field input',ko); await p.keyboard.press('Enter');
+  await p.waitForSelector('.lesson-line');
+  const l=await saved();
+  ok(!Object.keys(l.drafts).some(k=>k.endsWith('like.2')) && !l.phrases.length && l.evidence.like.type.helped===1,'finishing clears just the draft and records support');
+});
+
+test('walkthrough · a missing Shift in a name can be fixed without starting over', async ({p,url,ok,seed,saved}) => {
+  await seed(reader({current:'hello',prefs:{name:'클레어',displayName:'Claire'},scenes:{hello:{at:5,touched:Date.now(),log:[]}}}));
+  await p.goto(url+'#/scene/hello'); await startTyping(p);
+  const field=p.locator('.hangul-field input');
+  await field.fill('저는 클레어'); await p.keyboard.press('d');
+  ok((await p.locator('.shift-tip').innerText()).includes('press P'),'Shift and the physical key are explicit');
+  await p.click('.key-guide button.next');
+  ok(await field.inputValue()==='저는 클레어예','a click types exactly the shifted vowel');
+  await field.fill('저는 클레어에요'); await p.keyboard.press('Enter');
+  await p.click('text=Change it');
+  ok(await field.inputValue()==='저는 클레어에요','the whole draft survives comparison');
+  await p.click('.fix-shift');
+  ok(await field.inputValue()==='저는 클레어예요' && !(await saved()).evidence.im,'one-key repair waits for an explicit send');
+  await p.click('text=Send reply'); await p.waitForSelector('.lesson-line');
+  ok((await saved()).evidence.im.type.helped===1,'a repaired name counts as supported writing');
+});
+
+test('walkthrough · the personal editor catches a missed Shift without policing intentional edits', async ({p,url,ok,seed,saved}) => {
+  await seed(reader({prefs:{typing:'app'}})); await p.goto(url+'#/own');
+  await p.fill('#own-idea','I’m Claire.'); await p.click('.idea .btn');
+  await p.click('text=Change the Korean yourself');
+  const input=p.locator('#edit-korean');
+  await input.fill(''); await p.keyboard.type('wjsms zmffpdjdpdy');
+  ok(await input.inputValue()==='저는 클레어에요' && (await p.innerText('.edit .hint')).includes('Shift + P'),'a precise hint at the point of editing');
+  await p.click('text=Use suggested spelling');
+  ok((await p.innerText('.big-line')).includes('클레어예요') && !(await saved()).phrases.length,'the fix does not save on its own');
+  await p.click('text=Change the Korean yourself'); await input.fill('저는 클레어입니다.');
+  await p.keyboard.press('Enter'); await p.click('text=Save for later');
+  const phrase=(await saved()).phrases[0];
+  ok(phrase.ko==='저는 클레어입니다.' && phrase.source==='own','the editor preserves a deliberate rewrite and its source');
+});
+
+test('walkthrough · a brief counter reply works through the English field and the next real turn', async ({p,url,ok,seed,saved}) => {
+  await seed(reader({rehearsal:{id:'cafe',at:'here',line:1,vars:{},help:true,touched:Date.now()}}));
+  await p.goto(url+'#/talk/cafe'); await p.click('text=Say it my way');
+  await p.fill('.my-words input','For here, please'); await p.click('.my-words form .btn');
+  ok((await p.innerText('.answer > .models')).includes('먹고 갈게요.'),'a counter reply can be short');
+  await startTyping(p); await p.fill('.hangul-field input','먹고 갈게요.'); await p.keyboard.press('Enter');
+  await p.waitForSelector('.last-reply');
+  const l=await saved();
+  ok(l.rehearsal.at==='else' && !l.rehearsal.vars.togo && l.evidence.stay.type.helped===1,'stay advances, takeout was not requested');
+});
+
+test('walkthrough · pause between clauses and recover a short microphone transcript', async ({p,c,url,ok,seed,saved}) => {
+  await c.addInitScript(() => {
+    (window as any).SpeechRecognition = class {
+      continuous=false;
+      onresult?:(e:unknown)=>void;
+      onend?:()=>void;
+      start() { (window as any).listening=this; }
+      say(...parts:string[]) { this.onresult?.({results:parts.map(transcript=>[{transcript}])}); }
+      stop() { this.onend?.(); }
+      abort() { this.onend?.(); }
+    };
+  });
+  await seed(reader({current:'change',scenes:{change:{at:5,log:[],touched:Date.now()}}}));
+  await p.goto(url+'#/scene/change');
+  const start=async()=>{ await p.locator('button.mic').click(); await p.waitForSelector('.mic.on'); };
+  await start();
+  const first='토요일은 좀 어려워요.',second='일요일은 어때요?';
+  ok(await p.evaluate(() => (window as any).listening.continuous),'a pause does not have to end this turn');
+  await p.evaluate((phrase:string) => (window as any).listening.say(phrase),first);
+  await p.click('.mic.on');
+  await p.waitForSelector('.part-heard');
+  ok((await p.locator('.part-heard').innerText()).includes(first) && !(await saved()).evidence.reschedule,'only a fragment was heard, with no mistake or progress recorded');
+  await start();
+  await p.evaluate((a:string) => (window as any).listening.say(a),first);
+  ok(await p.locator('.mic.on').isVisible(),'still listening after the first part');
+  await p.evaluate((parts:string[]) => (window as any).listening.say(...parts),[first,second]);
+  await p.click('.mic.on'); await p.waitForSelector('.heard');
+  ok((await p.locator('.heard .ko-line > .ko').innerText())===first+' '+second,'both parts appear once in the transcript');
+  await p.click('.heard .btn');
+  const record=await saved();
+  ok(record.evidence.reschedule?.say?.helped===1 && record.scenes.change.log.at(-1)?.ko===first+' '+second,'only the final complete answer counts');
+}, {browser:talking});
 
 test('walkthrough · copied pronunciation, physical keys, alternate answers and quiet recovery', async ({p,url,ok,saved}) => {
   await p.setViewportSize({width:1366,height:768});
@@ -456,6 +738,33 @@ test('walkthrough · copied pronunciation, physical keys, alternate answers and 
   ok(row.type.helped===1 && !row.type.solo && !row.say,'the conversion counts only as supported writing');
 });
 
+test('walkthrough · even an immediate pause or skip keeps the right review place', async ({p,ok,seed,saved}) => {
+  await seed(reader({introductions:{hello:1}}));
+  await p.waitForSelector('main.home');
+  // Act as soon as the new controls exist, before the next paint. Waiting for
+  // a normal Playwright click would mask a deferred bookmark overwriting it.
+  const cue = await p.evaluate((key:string) => new Promise<string | undefined>((resolve,reject)=>{
+    const timeout=setTimeout(()=>reject(new Error('The first review prompt never appeared')),5000);
+    const ready = new MutationObserver(()=>{
+      const skip = document.querySelector<HTMLButtonElement>('.practice .now .after .link');
+      if (!skip) return;
+      ready.disconnect();
+      clearTimeout(timeout);
+      const showing = JSON.parse(localStorage.getItem(key)!).review?.cue;
+      skip.click();
+      resolve(showing);
+    });
+    ready.observe(document,{childList:true,subtree:true});
+    location.hash = '#/practice';
+  }),KEY);
+  await p.waitForSelector('.now.empty');
+  const end = await saved();
+  ok(!!cue && end.rounds[0].recent[0].cue === cue,'the question was saved before its controls were usable');
+  ok(!end.review && !end.evidence.hello,'skipping removes the place without adding evidence');
+  await p.reload(); await p.waitForSelector('.now.empty');
+  ok(!(await saved()).review,'the skipped question stays skipped after a reload');
+});
+
 test('walkthrough · a saved review survives reload, next and another visit without restarting', async ({p,url,ok,seed,saved}) => {
   const errors:string[]=[];
   p.on('pageerror',(e:Error)=>errors.push(e.message));
@@ -468,7 +777,8 @@ test('walkthrough · a saved review survives reload, next and another visit with
   ok(!(await saved()).review && (await saved()).rounds[0].recent[0].item==='hello','answered state survives clearing the bookmark');
   await p.click('.after .btn'); await p.waitForSelector('.step.reply');
   ok((await saved()).review.item==='nice','the next phrase is a different ability');
-  await p.click('text=Something else'); await p.waitForSelector('.now.empty');
+  await p.click('text=Skip this phrase'); await p.waitForSelector('.now.empty');
+  ok(!(await saved()).evidence.nice,'skipping a review phrase leaves its skill history alone');
   await p.reload(); await p.waitForSelector('.now.empty');
   ok(/end of this round/.test(await p.locator('.now.empty').innerText()) && !errors.length,'no inferred mastery or restart on reload');
   await p.click('text=Start another round'); await p.waitForSelector('.step.reply');
@@ -548,7 +858,9 @@ test('an idea in English becomes a phrase, changes subject, and is used on someo
   await p.click('text=Keep this phrase'); await p.waitForSelector('.mic');
   ok(/철학/.test(await p.locator('.demonstration').innerText()), 'the phrase itself becomes a speaking turn');
   await startTyping(p); await p.fill('.hangul-field input','철학에 관심이 있어요.'); await p.keyboard.press('Enter');
-  await p.click('text=Talk about your interests'); await p.click('.saved-replies summary'); await p.waitForSelector('.carry');
+  await p.click('text=Talk about your interests');
+  if (await p.locator('text=Show my phrase').isVisible()) await p.click('text=Show my phrase');
+  await p.click('.saved-replies summary'); await p.waitForSelector('.carry');
   ok(/철학/.test(await p.locator('.carry').innerText()), 'it waits beside a different conversation');
   const s = await saved();
   ok(s.phrases.length === 1 && s.interests.length === 0, 'neither subject was made permanent');
@@ -800,7 +1112,13 @@ test('a failed live opener can be retried without sending saved phrases', async 
 test('with the canned test model: open conversation, checking and phrases', async ({ p, url, ok, seed }) => {
   await seed(reader()); await p.goto(url + '#/talk'); await p.fill('#open-topic', 'A philosophy meetup'); await p.click('.open-talk .btn'); await p.waitForSelector('.theirs');
   await startTyping(p); await p.fill('.hangul-field input', '저는 철학을 좋아해요'); await p.keyboard.press('Enter'); await p.waitForFunction(() => document.querySelectorAll('.theirs').length > 1); ok(true, 'the conversation goes back and forth');
-  await p.goto(url + '#/own'); await p.fill('#own-idea', 'I disagree but I’m enjoying this'); await p.click('.idea .btn'); await p.waitForSelector('.bits', {state:'attached'});
+  await p.goto(url + '#/own'); await p.fill('#own-idea', 'I disagree but I’m enjoying this'); await p.click('.idea .btn');
+  await p.click('.result .phrase-parts summary');
+  ok(await p.locator('.result .phrase-parts li').count() === 3 && (await p.locator('.result .phrase-parts').innerText()).includes('they differ, but'), 'the phrase can be heard and understood one part at a time');
+  let sent = 0;
+  p.on('request', (r: any) => { if (r.method() === 'POST') sent++; });
+  await p.reload(); await p.waitForSelector('.result .phrase-parts');
+  ok(!sent && (await p.locator('.result').innerText()).includes('의견은 다르지만'), 'reload restores the translation without sending a new question');
   ok(/Written by a language model/.test(await p.locator('.result').innerText()), 'model phrases are labelled as such');
 }, { url: canned.url });
 

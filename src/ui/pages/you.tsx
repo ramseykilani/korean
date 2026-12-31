@@ -20,7 +20,7 @@ function report(e?: Evidence) {
   if (e.lastBy === 'self') return 'You checked your own reply';
   if (e.lastBy === 'model') return 'Accepted by AI';
   if (e.recognized?.length && e.appliedAt !== e.at) return 'Recognized in a choice';
-  return 'Answered independently';
+  return 'Answered without a hint';
 }
 
 export function You({ note }: { note?: string }) {
@@ -35,7 +35,8 @@ export function You({ note }: { note?: string }) {
         </nav>
       </header>
       <Account note={note} />
-      <section class="split"><header><h2 id="progress" tabIndex={-1}>Practice history</h2><p>See what you last tried. You can correct any skill, including things you learned elsewhere.</p>
+      <section class="split"><header><h2 id="progress" tabIndex={-1}>Practice history</h2><p>This shows your last attempt at each skill. If the example was on screen or you pasted an answer, you’ll see “Practised with help”. Skipping leaves the skill alone.</p>
+        <p>You can correct any skill, including things you learned elsewhere.</p>
         <p><button class="link" onClick={() => setAll(!all)}>{all ? 'Only what I’ve met' : 'Show the whole course'}</button></p></header>
         <div>
           {!groups.length && <p>Nothing yet. If you already know some Korean, <a href="#/scenes">choose a lesson you’re curious about</a>, or just begin and let it work it out.</p>}

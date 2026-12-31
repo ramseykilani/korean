@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Skill } from '../../core/types.ts';
 import { ITEMS, sceneById } from '../../course/en-ko/index.ts';
 import { mediaById } from '../../course/en-ko/media.ts';
@@ -22,7 +22,8 @@ export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: str
   // Read the resume bookmark exactly once. Completing a reply clears it
   // before this screen has finished showing the learner what they said.
   const [focus, setFocus] = useState<Focus>(() => (saved && l.review?.focus) || reviewRound(l,from)?.focus || 'mix');
-  const [n, setN] = useState(0), [extra, setExtra] = useState(false), [done, setDone] = useState(false);
+  const [n, setN] = useState(0), [done, setDone] = useState(false);
+  const [extra, setExtra] = useState(() => !!reviewRound(l,from,focus)?.extra);
   const recording = useCapture();
   const [recent, setRecent] = useState<Recent>(() => reviewRound(l,from,focus)?.recent ?? []);
   const round = useRef(recent);
@@ -46,7 +47,9 @@ export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: str
     [focus, n, extra, source?.title],
   );
   useEffect(() => () => { stop(); closeMargin(); }, []);
-  useEffect(() => {
+  // Save before the question can be acted on. A deferred write can otherwise
+  // put the old cue back just after a fast answer has cleared it.
+  useLayoutEffect(() => {
     if (task) change(x => ({ ...x, review: { ...bookmark(task, focus, from), ...(task === saved && x.review ? {support:x.review.support, intent:x.review.intent} : {}) } }));
     else if (learner().review) change(x => ({ ...x, review: undefined }));
     window.scrollTo(0, 0);
@@ -56,7 +59,7 @@ export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: str
     if (!task) return;
     const { item, cue, skill } = bookmark(task,focus);
     round.current = [{item,cue,skill}, ...recent.filter(x => x.item !== item)];
-    change(x => rememberRound(x,{ focus, from, recent:round.current, touched:Date.now() }));
+    change(x => rememberRound(x,{ focus, from, extra, recent:round.current, touched:Date.now() }));
   };
   const on = () => {
     stop(); if (!done) mark();
@@ -73,8 +76,9 @@ export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: str
           <summary>{focus === 'mix' ? 'Focus on one skill' : FOCUS.find(([f]) => focus === f)?.[1]}</summary>
           <div class="chips" role="group" aria-label="Practice by">{FOCUS.map(([f, label]) => <button key={f} class="chip" aria-pressed={focus === f} onClick={e => {
             if (f !== focus) {
-              stop(); closeMargin(); setFocus(f); setN(n + 1); setDone(false); setExtra(false);
-              round.current = reviewRound(l,from,f)?.recent ?? []; setRecent(round.current);
+              stop(); closeMargin(); setFocus(f); setN(n + 1); setDone(false);
+              const back = reviewRound(l,from,f);
+              setExtra(!!back?.extra); round.current = back?.recent ?? []; setRecent(round.current);
             }
             e.currentTarget.closest('details')!.open = false;
           }}>{label}</button>)}</div>
@@ -89,10 +93,11 @@ export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: str
               else { mark(); setDone(true); }
             }} />
             {!recording && <div class="ways after">
-              {done ? <button class="btn" autoFocus onClick={on}>Next phrase</button> : <button class="link" onClick={on}>Something else</button>}
+              {done ? <button class="btn" autoFocus onClick={on}>Next phrase</button> : <button class="link" onClick={on}>Skip this phrase</button>}
               {!done && task.kind !== 'mine' && <button class="link" onClick={known}>I know this</button>}
               {done && <a class="link" href="#/">That’s enough</a>}
             </div>}
+            {!recording && !done && <p class="hint review-pause">One phrase is enough. Pause anywhere in this round and come back to the same line.</p>}
           </div>
         ) : (
           <div class="now empty">
@@ -100,7 +105,7 @@ export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: str
             <p>{recent.length ? 'You’ve reached the end of this round. You can leave it here.' : source || hasMaterial ? 'There’s nothing lined up for this review right now.' : 'Try a lesson first. You’ll see its phrases here in new situations.'}</p>
             <div class="ways"><a class="btn" href="#/">Back home</a>{(source || hasMaterial) && (!extra || recent.length > 0) && <button class="link" onClick={() => {
               round.current = []; setRecent([]); setN(n + 1); setExtra(true);
-              change(x => rememberRound(x,{focus,from,recent:[],touched:Date.now()}));
+              change(x => rememberRound(x,{focus,from,extra:true,recent:[],touched:Date.now()}));
             }}>{recent.length ? 'Start another round' : 'Go over things anyway'}</button>}</div>
           </div>
         )}

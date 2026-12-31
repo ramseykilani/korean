@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { learner, setDraft } from './state.ts';
 import { HangulField } from './input.tsx';
 import { copiedSound } from '../lang/ko/ime.ts';
+import { heardPart, needsRoom } from '../lang/ko/utterance.ts';
 import { Icon } from './parts.tsx';
 import { Mic, willRecognize } from './mic.ts';
 import { play, playUrl, setCapture, stop, usePlaying } from './audio.ts';
@@ -22,6 +23,7 @@ interface Props {
   onFirst?: () => void;
   onInterrupt?: () => void;
   model?: string;
+  allowPauses?: boolean;
   onPaste?: () => void;
   autoFocus?: boolean;
   only?: How;
@@ -29,13 +31,15 @@ interface Props {
   transient?: boolean;
   onPass?: () => void;
   onPieces?: () => void;
-  examples?: (canSelect: boolean) => ComponentChildren;
+  examples?: (canSelect: boolean, idle: boolean) => ComponentChildren;
   afterActions?: (canSelect: boolean) => ComponentChildren;
   children?: ComponentChildren;
 }
 
-export function Answer({ id, busy, onSend, onVoice, onFirst, onInterrupt, autoFocus, only, resumeTyping, transient, onPass, onPieces, examples, afterActions, children, model, onPaste }: Props) {
+export function Answer({ id, busy, onSend, onVoice, onFirst, onInterrupt, autoFocus, only, resumeTyping, transient, onPass, onPieces, examples, afterActions, children, model, allowPauses, onPaste }: Props) {
   const [text, setText] = useState(() => transient ? '' : learner().drafts[id] ?? '');
+  const [fragment,setFragment] = useState('');
+  const multi = allowPauses || needsRoom(model);
   // Being able to read Hangul tells us nothing about wanting to type.
   const [mode, setMode] = useState<Mode>(() => only === 'say' ? 'speak' : only === 'type' || text || resumeTyping ? 'type' : thisVisit);
   const choose = (next: Mode) => { if (!only) thisVisit = next; setMode(next); };
@@ -58,7 +62,8 @@ export function Answer({ id, busy, onSend, onVoice, onFirst, onInterrupt, autoFo
     const t = text.trim();
     if (!t || busy || mic.current) return;
     if (sound && model) { onPaste?.(); edit(model); return; }
-    if (!transient) setDraft(id, '');
+    // The owner clears a completed turn. Keep the draft through feedback
+    // so fixing one vowel never means retyping a whole introduction.
     onSend(t,'type');
   };
   const failed = (why: 'denied' | 'nomic' | 'silent') => { release(); onInterrupt?.(); setRec('idle'); setTrouble(why); if (mode === 'speak' && why !== 'silent') choose('quiet'); };
@@ -72,22 +77,34 @@ export function Answer({ id, busy, onSend, onVoice, onFirst, onInterrupt, autoFo
     if (!h.text && !h.url) return failed('silent');
     release();
     setRec('idle');
+    if (h.text && heardPart(model,h.text)) {
+      onInterrupt?.(); setFragment(h.text); return;
+    }
     if (h.text) onSend(h.text, 'say'); else onVoice(h.url);
   };
   const begin = async () => {
     if (mic.current || busy) return;
-    setCapture(true); onFirst?.(); setTrouble(''); setRec('starting');
+    setCapture(true); onFirst?.(); setTrouble(''); setFragment(''); setRec('starting');
     const m = new Mic(); mic.current = m; m.onQuiet = () => void end(m);
-    const r = await m.start();
+    const r = await m.start(multi);
     if (mic.current !== m) return m.cancel();
     if (!r.ok) return failed(r.why);
     choose('speak'); setRec('on');
   };
   const canType = only !== 'say' || trouble === 'denied' || trouble === 'nomic';
   const quiet = mode !== 'speak', typing = mode === 'type';
+  if (fragment && rec === 'idle') return <div class="answer part-heard">
+    <p role="status">I heard part of the example. <span lang="ko">{fragment}</span></p>
+    <p class="hint">You can pause between sentences. Press Done speaking after the whole reply.</p>
+    <div class="ways">
+      <button type="button" class="mic" onClick={begin}><Icon name="mic" />Say it again</button>
+      <button type="button" class="link" onClick={() => { setFragment(''); onSend(fragment,'say'); }}>Send the shorter reply</button>
+      <button type="button" class="link" onClick={() => {setFragment(''); choose('quiet');}}>Without a mic</button>
+    </div>
+  </div>;
   return (
     <div class="answer">
-      {examples?.(quiet && rec === 'idle' && !busy)}
+      {examples?.(quiet && rec === 'idle' && !busy, rec === 'idle' && !busy)}
       {trouble && <p class="trouble" role="status">{trouble === 'denied' ? 'The microphone is blocked for this page.' : trouble === 'nomic' ? 'No microphone is available.' : 'Nothing came through. Try again when you’re ready.'}</p>}
       {typing && rec === 'idle' && (
         <div class="type-row">
@@ -106,7 +123,7 @@ export function Answer({ id, busy, onSend, onVoice, onFirst, onInterrupt, autoFo
           {typing && onPieces && <button type="button" class="link" onClick={onPieces}>Build it from pieces</button>}
           {children}
         </> : <>
-          <span role="status">{rec === 'on' ? 'Listening…' : rec === 'starting' ? 'Waiting for microphone access' : 'Mic off'}</span>
+          <span role="status">{rec === 'on' ? multi ? 'Take your time. Press Done speaking at the end.' : 'Listening…' : rec === 'starting' ? 'Waiting for microphone access' : 'Mic off'}</span>
           <button type="button" class="link" onClick={cancel}>Cancel</button>
         </>}
       </div>
