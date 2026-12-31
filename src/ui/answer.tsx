@@ -1,12 +1,11 @@
 /** Where the learner speaks or types. It knows nothing about right and wrong. */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { handlesScript } from '../core/support.ts';
-import { learner, setDraft, useLearner } from './state.ts';
+import { learner, setDraft } from './state.ts';
 import { HangulField } from './input.tsx';
 import { Icon } from './parts.tsx';
 import { Mic, willRecognize } from './mic.ts';
-import { playUrl, stop, usePlaying } from './audio.ts';
+import { playUrl, setCapture, stop, usePlaying } from './audio.ts';
 
 export type How = 'type' | 'say';
 interface Props {
@@ -16,54 +15,86 @@ interface Props {
   /** Recorded, but nothing here can turn it into text. */
   onVoice: (url: string | null) => void;
   onFirst?: () => void;
+  onInterrupt?: () => void;
   autoFocus?: boolean;
   only?: How;
+  resumeTyping?: boolean;
+  onPass?: () => void;
+  onPieces?: () => void;
+  examples?: (canSelect: boolean) => ComponentChildren;
+  afterActions?: (canSelect: boolean) => ComponentChildren;
   children?: ComponentChildren;
 }
 
-export function Answer({ id, busy, onSend, onVoice, onFirst, autoFocus, only, children }: Props) {
-  const l = useLearner();
+export function Answer({ id, busy, onSend, onVoice, onFirst, onInterrupt, autoFocus, only, resumeTyping, onPass, onPieces, examples, afterActions, children }: Props) {
   const [text, setText] = useState(() => learner().drafts[id] ?? '');
-  const [typing, setTyping] = useState(only === 'type' || (only !== 'say' && (handlesScript(l) || l.prefs.reads !== 'no')) || !!text);
+  // Being able to read Hangul tells us nothing about wanting to type.
+  const [mode, setMode] = useState<'speak' | 'quiet' | 'type'>(() => only === 'type' || (only !== 'say' && (text || resumeTyping)) ? 'type' : 'speak');
   const [rec, setRec] = useState<'idle' | 'starting' | 'on' | 'working'>('idle'), [trouble, setTrouble] = useState<'' | 'denied' | 'nomic' | 'silent'>('');
-  const mic = useRef<Mic | null>(null), meter = useRef<HTMLSpanElement>(null), alive = useRef(true);
-  useEffect(() => { alive.current = true; return () => { alive.current = false; mic.current?.cancel(); }; }, []);
+  const mic = useRef<Mic | null>(null), meter = useRef<HTMLSpanElement>(null);
+  const release = () => { mic.current = null; setCapture(false); };
+  const cancel = () => { mic.current?.cancel(); release(); onInterrupt?.(); setRec('idle'); };
+  useEffect(() => () => { if (mic.current) { mic.current.cancel(); release(); } }, []);
+  useEffect(() => {
+    if (rec === 'idle') return;
+    const away = () => { if (document.hidden && mic.current) cancel(); };
+    document.addEventListener('visibilitychange', away);
+    return () => document.removeEventListener('visibilitychange', away);
+  }, [rec]);
   useEffect(() => { if (rec !== 'on') return; let raf = 0; const t = () => { meter.current?.style.setProperty('--level', String(mic.current?.level ?? 0)); raf = requestAnimationFrame(t); }; t(); return () => cancelAnimationFrame(raf); }, [rec]);
 
-  const send = () => { const t = text.trim(); if (!t || busy) return; setDraft(id, ''); onSend(t, 'type'); };
-  const end = async () => {
-    const m = mic.current; if (!m) return; mic.current = null; setRec('working');
-    const h = await m.stop();
-    if (!alive.current) return;
+  const send = () => { const t = text.trim(); if (!t || busy || mic.current) return; setDraft(id, ''); onSend(t, 'type'); };
+  const failed = (why: 'denied' | 'nomic' | 'silent') => { release(); onInterrupt?.(); setRec('idle'); setTrouble(why); if (mode === 'speak') setMode('quiet'); };
+  const end = async (m: Mic) => {
+    if (mic.current !== m || !m.onQuiet) return;
+    m.onQuiet = undefined;
+    setRec('working');
+    const h = await m.stop().catch(() => { m.cancel(); return null; });
+    if (mic.current !== m) { if (h?.ok && h.url) URL.revokeObjectURL(h.url); return; }
+    if (!h || !h.ok) return failed(h?.why ?? 'nomic');
+    if (!h.text && !h.url) return failed('silent');
+    release();
     setRec('idle');
-    if (!h.ok) return setTrouble(h.why);
     if (h.text) onSend(h.text, 'say'); else onVoice(h.url);
   };
   const begin = async () => {
-    stop(); onFirst?.(); setTrouble(''); setRec('starting');
-    const m = new Mic(); mic.current = m; m.onQuiet = end;
+    if (mic.current || busy) return;
+    setCapture(true); onFirst?.(); setTrouble(''); setRec('starting');
+    const m = new Mic(); mic.current = m; m.onQuiet = () => void end(m);
     const r = await m.start();
-    if (!alive.current) return m.cancel();
-    if (!r.ok) { mic.current = null; setRec('idle'); setTrouble(r.why); return; }
+    if (mic.current !== m) return m.cancel();
+    if (!r.ok) return failed(r.why);
     setRec('on');
   };
+  const canType = only !== 'say';
+  const quiet = mode !== 'speak', typing = mode === 'type';
   return (
     <div class="answer">
-      {typing && only !== 'say' && (
+      {examples?.(quiet && rec === 'idle' && !busy)}
+      {trouble && <p class="trouble" role="status">{trouble === 'denied' ? 'The microphone is blocked for this page.' : trouble === 'nomic' ? 'No microphone is available.' : 'Nothing came through. Try again when you’re ready.'}</p>}
+      {typing && rec === 'idle' && (
         <div class="type-row">
-          <HangulField id={`a-${id}`} label="Your answer in Korean" value={text} onChange={(v) => { setText(v); setDraft(id, v); }} onEnter={send} onFirst={onFirst} autoFocus={autoFocus} />
-          <button type="button" class="btn" disabled={!text.trim() || busy} onClick={send}>Say this</button>
+          <HangulField id={`a-${id}`} label="Your answer in Korean" value={text} onChange={(v) => { setText(v); setDraft(id, v); }} onEnter={send} onFirst={onFirst} autoFocus={autoFocus || !trouble} />
+          <button type="button" class="btn" disabled={!text.trim() || busy} onClick={send}>Send reply</button>
         </div>
       )}
-      <div class="ways">
+      <div class="ways answer-actions" role="group" aria-label="Your reply">
+        {mode === 'quiet' && rec === 'idle' && canType && <button type="button" autoFocus class="btn type-instead" onClick={() => setMode('type')}><Icon name="keys" />Type instead</button>}
+        {quiet && rec === 'idle' && onPass && <button type="button" class="link skip-reply" onClick={onPass}>{only === 'type' ? 'Skip writing' : 'Skip speaking'}</button>}
         {only !== 'type' && (rec === 'on'
-          ? <button type="button" class="mic on" onClick={end}><span class="meter" ref={meter} /><Icon name="stop" fill />Done</button>
-          : <button type="button" class="mic" disabled={rec !== 'idle' || busy} onClick={begin}><Icon name="mic" />{rec === 'working' ? 'Listening back' : 'Use mic'}</button>)}
-        {!typing && only !== 'say' && <button type="button" class="link" onClick={() => setTyping(true)}>Type instead</button>}
-        {children}
+          ? <button type="button" class="mic on" autoFocus onClick={() => mic.current?.onQuiet?.()}><span class="meter" ref={meter} /><Icon name="stop" fill />Done speaking</button>
+          : <button type="button" class={quiet && canType && rec === 'idle' ? 'link retry-mic' : 'mic'} disabled={rec !== 'idle' || busy} onClick={begin}><Icon name="mic" />{rec === 'starting' ? 'Starting mic…' : rec === 'working' ? 'Listening back…' : trouble ? 'Try mic again' : 'Speak with mic'}</button>)}
+        {rec === 'idle' ? <>
+          {!quiet && (canType || onPass) && <button type="button" class="link without-mic" disabled={busy} onClick={() => setMode('quiet')}>Without a mic</button>}
+          {typing && onPieces && <button type="button" class="link" onClick={onPieces}>Build it from pieces</button>}
+          {children}
+        </> : <>
+          <span role="status">{rec === 'on' ? 'Listening…' : rec === 'starting' ? 'Waiting for microphone access' : 'Mic off'}</span>
+          <button type="button" class="link" onClick={cancel}>Cancel</button>
+        </>}
       </div>
-      {trouble && <p class="trouble" role="status">{trouble === 'denied' ? 'The microphone is blocked for this page. That’s fine: say it aloud anyway, or type it.' : trouble === 'nomic' ? 'No microphone was found. Say it aloud anyway, or type it.' : 'Nothing came through.'}</p>}
-      {only === 'say' && !willRecognize() && <p class="hint">Nothing here can transcribe you, so you’ll hear yourself back beside the model.</p>}
+      {rec === 'idle' && !busy && afterActions?.(quiet)}
+      {only !== 'type' && !quiet && !willRecognize() && rec === 'idle' && <p class="hint">You’ll hear your recording alongside the example.</p>}
     </div>
   );
 }

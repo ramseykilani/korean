@@ -46,6 +46,7 @@ export function Talk({ id }: { id: string }) {
 
 function Conversation({ id, r, live, canLive, onMode }: { id: string; r?: Rehearsal; live: boolean; canLive: boolean; onMode: () => void }) {
   const l = useLearner(), topic = r ? '' : sessionStorage.getItem('open-talk') ?? 'A friendly chat with someone new.';
+  const [typed, setTyped] = useState(false);
   const [log, setLog] = useState<Entry[]>([]), [state, setState] = useState<TalkState | null>(null), [over, setOver] = useState(false), [busy, setBusy] = useState(false), [help, setHelp] = useState(false), [voice, setVoice] = useState<string | null | undefined>(undefined), [trouble, setTrouble] = useState('');
   const end = useRef<HTMLDivElement>(null), who = r?.who ?? 'jiwoo', alive = useRef(true), latest = useRef(log); latest.current = log;
   const setting = r ? `${r.title}. ${r.blurb} You are ${r.id === 'cafe' ? 'the barista' : r.id === 'shop' ? 'the shopkeeper' : 'a friend or new acquaintance'}.` : topic;
@@ -73,6 +74,7 @@ function Conversation({ id, r, live, canLive, onMode }: { id: string; r?: Rehear
 
   const moment = !live && state ? r!.moments[state.at] : undefined;
   const send = async (text: string, how: How | 'tap', helped = help) => {
+    if (how !== 'tap') setTyped(how === 'type');
     setVoice(undefined);
     if (live) {
       const turns: Turn[] = [...latest.current.map((e) => ({ who: e.mine ? 'learner' as const : 'them' as const, ko: e.line.ko })), { who: 'learner', ko: text }];
@@ -112,17 +114,17 @@ function Conversation({ id, r, live, canLive, onMode }: { id: string; r?: Rehear
           ) : (log.length > 0 && (
             <section class="step reply">
               {moment?.ask && <p class="asked"><Mixed text={moment.ask} /></p>}
-              {help && models.length > 0 && <Ways models={models} onUse={(m) => void send(m.ko, 'tap', true)} />}
               {voice !== undefined ? (
                 <div class="verdict"><p>I can’t turn speech into text here. Which was closest to what you said?</p>{voice && <PlayBack url={voice} />}
                   {models.length ? <Ways models={models} onUse={(m) => void send(m.ko, 'tap', true)} /> : null}<div class="ways"><button class="link" onClick={() => setVoice(undefined)}>Try again, or type it</button></div></div>
               ) : (
-                <Answer id={`talk:${id}`} key={log.length} busy={busy} onSend={(t, h) => void send(t, h)} onVoice={setVoice} autoFocus>
+                <Answer id={`talk:${id}`} key={log.length} busy={busy} onSend={(t, h) => void send(t, h)} onVoice={setVoice} autoFocus resumeTyping={typed}
+                  examples={(canSelect) => help && models.length > 0 && <Ways models={models} onUse={canSelect ? (m) => void send(m.ko, 'tap', true) : undefined} />}
+                  afterActions={(canSelect) => l.phrases.length > 0 && <Carry onUse={canSelect ? (ko) => void send(ko, 'tap', true) : undefined} />}>
                   {moment && !help && <button type="button" class="link" onClick={() => setHelp(true)}>Show me a way</button>}
                   <button type="button" class="link" onClick={() => void send('다시 한번 말씀해 주세요.', 'tap', true)}>Ask them to repeat</button>
                 </Answer>
               )}
-              {l.phrases.length > 0 && <Carry onUse={(ko) => void send(ko, 'tap', true)} />}
             </section>
           ))}
         </div>
@@ -131,9 +133,12 @@ function Conversation({ id, r, live, canLive, onMode }: { id: string; r?: Rehear
     </main>
   );
 }
-function Carry({ onUse }: { onUse: (ko: string) => void }) {
+function Carry({ onUse }: { onUse?: (ko: string) => void }) {
   const l = useLearner();
-  return <div class="carry"><p>Yours, if it fits:</p>{l.phrases.slice(0, 4).map((p) => <button type="button" class="chip" key={p.id} title={p.en} onClick={() => onUse(p.ko)}><span class="ko" lang="ko">{p.ko}</span></button>)}</div>;
+  return <div class="carry"><p>{onUse ? 'Send a saved phrase' : 'Hear a saved phrase'}</p>{l.phrases.slice(0, 4).map((p) =>
+    onUse ? <button type="button" class="chip" key={p.id} title={p.en} onClick={() => onUse(p.ko)}><span class="ko" lang="ko">{p.ko}</span></button>
+      : <Play key={p.id} text={p.ko} label={p.ko} />
+  )}</div>;
 }
 function Spoken({ e }: { e: Entry }) {
   const [open, setOpen] = useState(!e.hidden);

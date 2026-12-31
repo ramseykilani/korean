@@ -88,7 +88,12 @@ export function pickTask(l: Learner, items: Item[], o: PickOptions = {}): Task |
   if (!top) return null;
   const { item, skill } = top;
   const why = reason(l, item, skill, now);
-  if (skill === 'hear' || skill === 'read') return { kind: 'get', item, skill, why, cue: freshCue(item.get, l, item.id, recent, rnd, skill === 'read') };
+  if (skill === 'hear' || skill === 'read') {
+    const result = evidenceFor(l, item.id, skill);
+    const simple = item.get.filter((cue) => cue.starter && (skill === 'read' || !cue.look));
+    const useSimple = simple.length > 0 && (!result?.solo || result.last === 'missed');
+    return { kind: 'get', item, skill, why, cue: freshCue(useSimple ? simple : item.get, l, item.id, recent, rnd, skill === 'read') };
+  }
   return { kind: 'make', item, skill, why, cue: freshCue(item.make, l, item.id, recent, rnd) };
 }
 

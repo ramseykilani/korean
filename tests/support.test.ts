@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DAY, declare, introduce, met, record, standing } from '../src/core/evidence.ts';
 import { fresh, isBlank, merge, parseLearner } from '../src/core/store.ts';
-import { choiceObservation, handlesScript, needsPronunciation, showReply, teachFirst } from '../src/core/support.ts';
+import { choiceObservation, handlesScript, needsPronunciation, showReply, teachFirst, varyListening } from '../src/core/support.ts';
 import { pickTask } from '../src/core/select.ts';
 import type { Learner, Observation } from '../src/core/types.ts';
 import { ITEMS, SCENES } from '../src/course/en-ko/index.ts';
@@ -18,6 +18,31 @@ const allThree = (l: Learner, o: Partial<Observation>) =>
   ['hello', 'im', 'nice'].reduce((state, item) => record(state, attempt({ item, cue: item + '.1', ...o }), T), l);
 
 describe('Learning an expression before being asked about it', () => {
+  it('waits for an independent success before changing a listening example', () => {
+    const seen = introduce(start(), 'im', T);
+    const vary = (l: Learner) => varyListening(l, 'im', 'im.name', T);
+    expect(vary(seen)).toBe(false);
+    for (const help of ['hint', 'text', 'answer'] as const) {
+      expect(vary(record(seen, attempt({ item: 'im', skill: 'say', open: true, help }), T))).toBe(false);
+    }
+    const spoken = record(seen, attempt({ item: 'im', skill: 'say', open: true }), T);
+    expect(vary(spoken)).toBe(true);
+    expect(varyListening(spoken, 'im', 'im.name', T + 200 * DAY)).toBe(false);
+    expect(vary(record(spoken, attempt({ item: 'im', cue: 'im.name' }), T))).toBe(false);
+    expect(vary(record(spoken, attempt({ item: 'im', ok: false }), T))).toBe(false);
+    expect(vary(declare(spoken, 'im', ['hear'], 'more', T))).toBe(false);
+  });
+  it('uses just a new name for the first check before asking about relationships', () => {
+    const seen = introduce(start(), 'im', T);
+    const select = (l: Learner, now = T) => pickTask(l, ITEMS, { now, focus: 'hear', random: () => 0.7 });
+    const task = select(seen);
+    if (task?.kind !== 'get') throw Error('Missing first check');
+    expect(task.cue.line.ko).toBe('저는 마야예요.');
+    const tried = record(seen, attempt({ item: 'im', cue: 'im.name' }), T);
+    const later = select(tried, T + 3 * DAY);
+    if (later?.kind !== 'get') throw Error('Missing later listening check');
+    expect(later.cue.id).not.toBe('im.name');
+  });
   it('introduces every first encounter including direct links into later lessons', () => {
     for (const s of SCENES) for (const step of s.steps) {
       if (step.kind === 'catch' || step.kind === 'read') expect(teachFirst(start(), step.item, step.kind === 'read' ? 'read' : 'hear', true, T)).toBe(true);

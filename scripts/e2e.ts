@@ -44,6 +44,14 @@ const list: [string, (x: Ctx) => Promise<void>, { url?: string; browser?: any; c
 const test = (name: string, f: (x: Ctx) => Promise<void>, o = {}) => { if (!only || name.includes(only)) list.push([name, f, o]); };
 const reader = (over: object = {}) => ({ ...fresh('en-ko', Date.now() - 9 * DAY), ...over, prefs: { ...fresh('en-ko').prefs, reads: 'yes', roman: false, ...((over as any).prefs ?? {}) } });
 const solo = (hold: number, ago: number) => ({ hold, at: Date.now() - ago * DAY, solo: 2, helped: 0, missed: 0, last: 'solo', cues: [] });
+const skipSpeaking = async (p: any) => {
+  await p.getByRole('button', { name: 'Without a mic', exact: true }).click();
+  await p.getByRole('button', { name: 'Skip speaking', exact: true }).click();
+};
+const startTyping = async (p: any) => {
+  await p.getByRole('button', { name: 'Without a mic', exact: true }).click();
+  await p.getByRole('button', { name: 'Type instead', exact: true }).click();
+};
 
 test('first visit: start mid-rotation, finish a scene without typing, notes closed, microphone refused', async ({ p, url, ok, saved }) => {
   const outside: string[] = [];
@@ -55,7 +63,12 @@ test('first visit: start mid-rotation, finish a scene without typing, notes clos
   await p.waitForFunction(() => !/Korean/.test(document.querySelector('.tongue')!.textContent!));
   ok((await box()) === at0, 'nothing moves while the headline turns');
   await p.click('text=Start learning Korean');
-  await p.waitForSelector('.teaching');
+  await p.waitForSelector('.mic');
+  ok(await p.getByRole('button', { name: 'Speak with mic' }).isVisible(), 'speaking is the main action on the greeting itself');
+  ok(!await p.locator('.skip-reply, .type-instead, .current .btn, .hangul-field').count(), 'no button can silently pass or submit the example');
+  ok(await p.locator('.current .ko-line').count() === 1, 'the greeting and reply share one phrase');
+  const layout = await p.evaluate(() => ['.setting', '.situation', '.spoken-line', '.answer'].map((s) => document.querySelector(s)!.getBoundingClientRect().left));
+  ok(Math.max(...layout) - Math.min(...layout) < 3, 'the situation, phrase and next action share a reading column');
   ok(!(await p.locator('.choice').count()) && /Hello!/.test(await p.locator('.translation').innerText()), 'a greeting is heard and explained before any quiz');
   ok(!(await p.locator('.top nav a:visible').count()) && !/romanization|I can read Hangul/i.test(await p.locator('main').innerText()), 'no navigation wall or reading decision');
   ok(!(await p.locator('textarea, input:not(#lookup)').count()), 'no prompt, test or form stands in the way');
@@ -63,21 +76,19 @@ test('first visit: start mid-rotation, finish a scene without typing, notes clos
   for (let i = 0; i < 60 && !(await p.locator('.finish').count()); i++) {
     if (await p.locator('.current .forward .btn').count()) {
       await p.click('.current .forward .btn');
-    } else if (await p.locator('.choice').count()) {
-      await p.click('.explain');
-      ok(/Seoyeon/.test(await p.locator('.translation').innerText()), 'a new example has a direct path to its meaning');
     } else if (await p.locator('.name-ask').count()) await p.click('.name-ask button:has-text("Maya")');
-    else if (await p.locator('.use').count()) {
+    else if (await p.locator('.reply .answer').count()) {
       if (!reloaded) {
         await p.click('.mic'); await p.waitForSelector('.trouble');
         ok(/blocked|No microphone/.test(await p.locator('.trouble').innerText()), 'a refused microphone is explained and nothing breaks');
-        const before = await p.locator('.prompt-line').innerText();
-        await p.reload(); await p.waitForSelector('.use'); reloaded = true;
-        ok((await p.locator('.prompt-line').innerText()) === before, 'reopening mid-scene returns to the same place');
+        ok(await p.locator('.skip-reply').isVisible() && await p.locator('.type-instead').isVisible(), 'a blocked mic exposes alternatives without moving forward');
+        const before = await p.locator('.spoken-line .ko').innerText();
+        await p.reload(); await p.waitForSelector('.mic'); reloaded = true;
+        ok((await p.locator('.spoken-line .ko').innerText()) === before, 'reopening mid-scene returns to the same place');
       }
-      await p.click('.use >> nth=0');
+      if (await p.getByText('Show me a way', { exact: true }).isVisible()) await p.click('text=Show me a way');
+      await skipSpeaking(p);
     } else if (await p.locator('.current > .ways .btn').count()) await p.click('.current > .ways .btn');
-    else if (await p.locator('.reply .answer').count()) await p.click('text=Show me a way');
     else await p.waitForTimeout(150);
   }
   ok(await p.locator('.finish').count(), 'the scene finishes');
@@ -110,39 +121,64 @@ test('an old interrupted lesson stays readable and the menu explains the tools',
   await p.click('.mark'); await p.click('.lead-card .btn'); await p.waitForSelector('.reply');
   ok((await saved()).scenes.hello.at === 7, 'opening the menu, settings or home keeps the position');
   await p.click('.earlier summary'); await p.click('text=Start this lesson again');
-  await p.waitForSelector('.teaching');
+  await p.waitForSelector('.spoken-line');
   ok((await saved()).scenes.hello.at === 0, 'a fresh walkthrough remains available');
 }, { context: { viewport: { width: 1920, height: 1000 }, colorScheme: 'dark' } });
 
-test('names, pause during an extra example, guessing and a missing name', async ({ p, url, ok, saved }) => {
+test('after hello, guide one name at a time without an exercise decision', async ({ p, url, ok, saved }) => {
   await p.goto(url); await p.click('.start .btn');
-  await p.click('.teaching .btn'); await p.click('.use');
+  await skipSpeaking(p);
   const name = await p.locator('.notice').innerText();
   ok(['지우', 'ji-u', 'Jiwoo'].every((w) => name.includes(w)), 'Korean, pronunciation and English spelling are connected');
-  await p.click('.teaching .btn'); await p.waitForSelector('.choice');
-  await p.click('.leave'); await p.click('.lead-card .btn'); await p.waitForSelector('.choice');
-  ok((await saved()).scenes.hello.followup === 'hello.3', 'an optional example survives a pause');
-  await p.click('.choice:has-text("Seoyeon")');
-  ok((await p.locator('.meaning').innerText()).includes('seo-yeo-ni-e-yo'), 'the changed sound in a new name is explained');
-  await p.click('.guessed'); await p.waitForSelector('.teaching');
-  ok(!(await saved()).evidence.im, 'a correct guess is still just an encounter');
+  ok((await p.locator('.spoken-line .ko mark').innerText()) === '지우' && (await p.locator('.spoken-line .roman mark').innerText()) === 'ji-u', 'the name stands out in both scripts');
+  ok(!/another example|stay with|Seoyeon/i.test(await p.locator('.current').innerText()), 'no detour or second unfamiliar name');
+  await p.click('.teaching .btn'); await p.waitForSelector('.teaching');
+  ok((await p.locator('.translation').innerText()) === 'What’s your name?', 'the main action stays with the conversation');
   await p.click('.teaching .btn'); await p.fill('#yourname', '   ');
   ok(await p.locator('.name-ask .btn').isDisabled(), 'a name made entirely of spaces cannot advance');
   await p.fill('#yourname', 'Ramsey'); await p.click('.name-ask .btn');
   const answer = await p.locator('.reply').innerText();
   ok(['램지', 'raem-ji', 'I’m Ramsey.'].every((w) => answer.includes(w)), 'the name keeps both spellings');
-  await p.click('text=Type instead'); await p.fill('.hangul-field input', '저는 예요.'); await p.keyboard.press('Enter');
+  await startTyping(p); await p.fill('.hangul-field input', '저는 예요.'); await p.keyboard.press('Enter');
   await p.waitForSelector('.verdict.wrong');
   ok((await saved()).scenes.hello.at === 5, 'a dropped name stays on the same turn with a repair');
-  await p.click('text=Show me a way'); await p.click('.use');
+  await p.click('text=Show me a way'); await p.click('.skip-reply');
   ok((await saved()).evidence.im.type.solo === 0, 'using a supplied example never claims an independent introduction');
+});
+
+test('recognition varies one familiar line on its own, including after a pause', async ({ p, c, url, ok, seed, saved }) => {
+  await c.addInitScript(() => { HTMLMediaElement.prototype.play = function () { setTimeout(() => this.dispatchEvent(new Event('ended')), 5); return Promise.resolve(); }; });
+  for (const s of SCENES) {
+    const at = s.steps.findIndex((x) => 'id' in x && transfers[x.id]);
+    const step = s.steps[at];
+    if (step?.kind !== 'catch' && step?.kind !== 'read') throw Error('Missing listening check in ' + s.id);
+    const variant = transfers[step.id];
+    await seed(reader({ current: s.id, scenes: { [s.id]: { at, log: [], touched: 1 } }, evidence: { [step.item]: { say: solo(4, 0) } } }));
+    await p.goto(`${url}#/scene/${s.id}`);
+    ok((await p.locator('.teaching .translation').innerText()) === step.line.en, step.id + ' stays grounded in the original conversation');
+    ok(await p.locator('.teaching .forward button:not(.why)').count() === 1, step.id + ' has one prescribed next step');
+    await p.getByRole('button', { name: 'Listen for a change' }).click();
+    await p.waitForSelector('.choice');
+    if (s.id === 'hello') {
+      ok((await p.locator('.transcript .ko').innerText()) === '저는 마야예요.', 'only the name changes');
+      await p.click('.leave'); await p.click('.lead-card .btn'); await p.waitForSelector('.choice');
+      ok((await saved()).scenes.hello.followup === variant.cue, 'the same exchange survives pause and resume');
+    }
+    await p.getByRole('button', { name: variant.options[0], exact: true }).click();
+    await p.waitForSelector('.meaning');
+    ok((await p.locator('.translation').innerText()) !== step.line.en, step.id + ' uses a different line for transfer');
+    if (s.id === 'hello') {
+      await p.click('.guessed');
+      ok(!(await saved()).evidence.im.hear, 'a correct guess is still just an encounter');
+    } else await p.click('.forward .btn');
+  }
 });
 
 test('no sound or blocked playback cannot produce listening credit', async ({ p, c, url, ok, seed, saved }) => {
   await c.addInitScript(() => { HTMLMediaElement.prototype.play = () => Promise.reject(new Error('no output')); });
-  await seed(reader({ current: 'hello', scenes: { hello: { at: 3, touched: 1, log: [], followup: 'hello.3' } } }));
+  await seed(reader({ current: 'hello', scenes: { hello: { at: 3, touched: 1, log: [], followup: 'im.name' } } }));
   await p.goto(`${url}#/scene/hello`); await p.waitForSelector('.meaning');
-  ok(!await p.locator('.choice').count() && /Seoyeon/.test(await p.locator('.translation').innerText()), 'a silent exercise gives the meaning instead of a guessing game');
+  ok(!await p.locator('.choice').count() && /Maya/.test(await p.locator('.translation').innerText()), 'a silent exercise gives the meaning instead of a guessing game');
   await p.click('.forward .btn');
   ok(!(await saved()).evidence.im, 'no listening observation is recorded');
 });
@@ -157,8 +193,8 @@ test('every lesson is usable without guessing, typing or recording', async ({ p,
       if (st.kind === 'aside') continue;
       if (st.kind === 'line') { await p.click('.current > .ways .btn'); continue; }
       if (st.kind === 'catch' || st.kind === 'read') {
+        if (st.id === 'hello.1') continue; // The greeting and reply share the first screen.
         await p.click('.teaching .forward .btn');
-        if (transfers[st.id]) { await p.click('.explain'); await p.click('.forward .btn'); }
         continue;
       }
       await p.waitForSelector('.reply');
@@ -166,8 +202,8 @@ test('every lesson is usable without guessing, typing or recording', async ({ p,
         await p.click('.sample-names button:has-text("Ben")');
         await p.reload(); await p.waitForSelector('.models');
       }
-      if (!(await p.locator('.use').count())) await p.click('text=Show me a way');
-      await p.locator('.use').first().click();
+      if (await p.getByText('Show me a way', { exact: true }).isVisible()) await p.click('text=Show me a way');
+      await skipSpeaking(p);
     }
     await p.waitForSelector('.finish');
     const l = await saved();
@@ -192,7 +228,7 @@ test('the headline can be paused, and settles on Korean', async ({ p, url, ok })
 
 test('typing Hangul on ordinary keys, lookup, and an abandoned answer', async ({ p, url, ok, seed, saved, type }) => {
   await seed(reader({ current: 'here', scenes: { here: { at: 2, log: [], touched: 1 } } }));
-  await p.goto(`${url}#/scene/here`); await p.waitForSelector('.hangul-field input');
+  await p.goto(`${url}#/scene/here`); await startTyping(p);
   await type('durltj ajr');
   ok((await p.inputValue('.hangul-field input')) === '여기서 먹', 'keys become syllables');
   await p.fill('#lookup', '드시고'); await p.waitForSelector('.found');
@@ -215,7 +251,7 @@ test('same answer, with and without help, leads to different practice', async ({
   const run = async (help: boolean) => {
     const q = await c.newPage(); await q.goto(url);
     await q.evaluate(([k, l]: any) => localStorage.setItem(k, l), [KEY, JSON.stringify(reader({ current: 'coffee', evidence: { juseyo: { say: solo(4, 0) } }, scenes: { coffee: { at: 2, log: [], touched: 1 } } }))]);
-    await q.reload(); await q.goto(`${url}#/scene/coffee`); await q.waitForSelector('.hangul-field input');
+    await q.reload(); await q.goto(`${url}#/scene/coffee`); await startTyping(q);
     if (help) await q.click('text=Show me a way');
     await q.fill('.hangul-field input', '커피 하나 주세요'); await q.keyboard.press('Enter'); await q.waitForSelector('.earlier .said.mine', { state: 'attached' });
     // One day later.
@@ -232,6 +268,7 @@ test('same answer, with and without help, leads to different practice', async ({
 test('a whole café conversation with no model, including getting lost', async ({ p, url, ok, seed, saved }) => {
   await seed(reader({ scenes: { hello: { at: 19, log: [], finished: 1, touched: 1 } } }));
   await p.goto(`${url}#/talk/cafe`); await p.waitForSelector('.theirs');
+  await startTyping(p);
   const send = async (t: string) => { const n = await p.locator('.theirs').count(); await p.fill('.hangul-field input', t); await p.keyboard.press('Enter'); await p.waitForFunction((m: number) => document.querySelectorAll('.theirs').length > m, n); };
   const first = await p.locator('.theirs .ko').first().innerText();
   await send('다시 한번 말씀해 주세요');
@@ -290,10 +327,120 @@ test('back after a year: no wall, no guilt, and the record can be corrected, sav
 });
 
 test('the copy on this computer reaches a second browser', async ({ p, url, ok }) => {
-  await p.goto(url); await p.click('text=Start learning Korean'); await p.waitForSelector('.teaching'); await p.click('.forward .btn'); await p.waitForTimeout(1100);
+  await p.goto(url); await p.click('text=Start learning Korean'); await skipSpeaking(p); await p.waitForTimeout(1100);
   const other = await quiet.newContext(), q = await other.newPage(); await q.goto(url); await q.waitForSelector('.lead-card, .landing');
   ok(await q.locator('.lead-card').count(), 'it picks up where the first left off'); await other.close();
 }, { url: disk.url });
+
+test('mic first, cancel, listen, try again and choose when to move on', async ({ p, c, url, ok, saved }) => {
+  // Drive the browser recognition callbacks without transmitting any audio.
+  await c.addInitScript(() => {
+    const input = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    (window as any).micInputs = [];
+    navigator.mediaDevices.getUserMedia = async (options) => {
+      const stream = await input(options);
+      (window as any).micInputs.push(stream);
+      return stream;
+    };
+    (window as any).SpeechRecognition = class {
+      onresult?: (e: unknown) => void;
+      onend?: () => void;
+      start() {
+        (window as any).sayHello = () => {
+          this.onresult?.({ results: [[{ transcript: '안녕하세요' }]] });
+          this.onend?.();
+        };
+      }
+      stop() { this.onend?.(); }
+      abort() { this.onend?.(); }
+    };
+  });
+  await p.goto(url); await p.click('.start .btn'); await p.waitForSelector('.mic');
+  ok(await p.evaluate(() => (window as any).micInputs.length === 0), 'nothing requests a microphone before the learner acts');
+  await p.click('.mic'); await p.waitForSelector('.mic.on');
+  ok(!await p.locator('.skip-reply, .without-mic, .type-instead').count(), 'recording cannot be submitted or skipped by a competing button');
+  ok(await p.locator('.sound-row .play').first().isDisabled(), 'no model answer can be played into the mic');
+  await p.click('text=Cancel'); await p.waitForSelector('.without-mic');
+  ok(await p.evaluate(() => (window as any).micInputs.every((s: MediaStream) => !s.active)), 'cancel actually releases the microphone');
+  ok((await saved()).scenes.hello.at === 0 && !Object.keys((await saved()).evidence).length, 'cancelling stays on the line and records no attempt');
+  await p.click('.mic'); await p.waitForSelector('.mic.on');
+  await p.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    Reflect.deleteProperty(document, 'hidden');
+  });
+  await p.waitForSelector('.without-mic');
+  ok(await p.evaluate(() => (window as any).micInputs.every((s: MediaStream) => !s.active)), 'leaving the tab stops the microphone');
+  ok(!Object.keys((await saved()).evidence).length, 'leaving a tab mid-take gives no credit or penalty');
+  for (let take = 0; take < 2; take++) {
+    await p.click('.mic'); await p.waitForSelector('.mic.on');
+    await p.evaluate(() => (window as any).sayHello());
+    await p.waitForSelector('.heard');
+    ok(/안녕하세요/.test(await p.locator('.heard').innerText()) && (await saved()).scenes.hello.at === 0, 'the transcript stays in view until the learner moves on');
+    if (take === 0) await p.click('text=Say it again');
+  }
+  await p.click('.heard .btn'); await p.waitForSelector('.teaching');
+  const record = await saved();
+  ok(record.scenes.hello.at === 3 && record.scenes.hello.log[0].how === 'say', 'one spoken reply moves directly to Jiwoo');
+  ok(record.evidence.hello.say.helped === 1 && record.evidence.hello.say.solo === 0 && !record.evidence.hello.hear, 'rehearsing from a visible model is one supported speaking attempt');
+}, { browser: talking, url: plain.url });
+
+test('a missed reply in an old saved lesson can be spoken without changing the current exchange', async ({ p, url, ok, seed, saved }) => {
+  const hello = { at: 3, log: [{ step: 2, ko: '안녕하세요.', en: 'Hello.', how: 'tap' }], touched: 1, followup: 'hello.3' };
+  await seed(reader({ current: 'hello', scenes: { hello }, drafts: { 'hello.5': '저는' }, prefs: { speak: 'record' } }));
+  await p.goto(`${url}#/scene/hello`); await p.waitForSelector('.teaching');
+  ok(!await p.locator('.choice').count() && /Jiwoo/.test(await p.locator('.translation').innerText()), 'an old detour without independent evidence returns to the introduction');
+  await p.click('.earlier summary'); await p.click('.practise');
+  await p.click('.rehearse .mic'); await p.waitForSelector('.rehearse .mic.on');
+  await p.waitForTimeout(450); await p.click('.rehearse .mic.on');
+  await p.click('text=Close enough'); await p.waitForSelector('.teaching');
+  const state = await saved();
+  ok(state.scenes.hello.at === 3 && state.scenes.hello.followup === 'hello.3' && state.scenes.hello.log[0].how === 'tap', 'the old transcript and saved question stay intact');
+  ok(state.drafts['hello.5'] === '저는' && state.evidence.hello.say.helped === 1 && !state.evidence.im, 'the missed line gets supported speaking practice and nothing else changes');
+  ok(await p.evaluate(() => window.scrollY === 0 && !document.querySelector('details.earlier[open]')), 'return shows the current question at the top');
+  await p.reload(); await p.waitForSelector('.teaching');
+  ok(/지우/.test(await p.locator('.spoken-line').innerText()), 'reloading keeps the same introduction');
+}, { browser: talking });
+
+test('cancelling a pending permission request cannot start a recording later', async ({ p, c, url, ok, saved }) => {
+  await c.addInitScript(() => {
+    const get = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = (options) => new Promise((resolve) => {
+      (window as any).allowLate = async () => {
+        const stream = await get(options);
+        (window as any).delayed = stream;
+        resolve(stream);
+      };
+    });
+  });
+  await p.goto(url); await p.click('.start .btn'); await p.click('.mic');
+  await p.click('text=Cancel'); await p.evaluate(() => (window as any).allowLate());
+  await p.waitForFunction(() => !(window as any).delayed.active);
+  ok(await p.locator('.without-mic').isVisible() && !await p.locator('.mic.on').count(), 'a late grant is released and the mic stays off');
+  ok((await saved()).scenes.hello.at === 0 && !Object.keys((await saved()).evidence).length, 'nothing was submitted');
+}, { browser: talking });
+
+test('only record keeps audio on the page even when a speech service is available', async ({ p, c, url, ok }) => {
+  let uploads = 0;
+  await c.addInitScript(() => {
+    Object.defineProperty(window, 'SpeechRecognition', { value: undefined });
+    Object.defineProperty(window, 'webkitSpeechRecognition', { value: undefined });
+  });
+  await c.route('**/api/status', (r: any) => r.fulfill({ json: { stt: true } }));
+  await c.route('**/api/listen', (r: any) => { uploads++; return r.fulfill({ json: { text: '안녕하세요' } }); });
+  await p.goto(url + '#/you');
+  await p.getByLabel(/Only record/).check();
+  const speak = async () => {
+    await p.goto(url + '#/scene/hello');
+    await p.click('.mic'); await p.waitForSelector('.mic.on');
+    await p.waitForTimeout(450); await p.click('.mic.on');
+  };
+  await speak(); await p.waitForSelector('.side');
+  ok(uploads === 0, 'the local recording can be compared without uploading any audio');
+  await p.goto(url + '#/you'); await p.getByLabel('Turn my speech into text').check();
+  await speak(); await p.waitForSelector('.heard');
+  ok(uploads === 1, 'switching transcription back on sends the next take exactly once to the test service');
+}, { browser: talking, url: plain.url });
 
 test('speaking with nothing to transcribe: hear yourself beside the model', async ({ p, url, ok, seed, saved }) => {
   await seed(reader({ current: 'here', scenes: { here: { at: 2, log: [], touched: 1 } }, prefs: { speak: 'record' }, evidence: { stay: { type: solo(4, 0) } } }));
@@ -308,7 +455,7 @@ test('speaking with nothing to transcribe: hear yourself beside the model', asyn
 
 test('with the canned test model: open conversation, checking and phrases', async ({ p, url, ok, seed }) => {
   await seed(reader()); await p.goto(url + '#/talk'); await p.fill('#open-topic', 'A philosophy meetup'); await p.click('.open-talk .btn'); await p.waitForSelector('.theirs');
-  await p.fill('.hangul-field input', '저는 철학을 좋아해요'); await p.keyboard.press('Enter'); await p.waitForFunction(() => document.querySelectorAll('.theirs').length > 1); ok(true, 'the conversation goes back and forth');
+  await startTyping(p); await p.fill('.hangul-field input', '저는 철학을 좋아해요'); await p.keyboard.press('Enter'); await p.waitForFunction(() => document.querySelectorAll('.theirs').length > 1); ok(true, 'the conversation goes back and forth');
   await p.goto(url + '#/own'); await p.fill('#own-idea', 'I disagree but I’m enjoying this'); await p.click('.idea .btn'); await p.waitForSelector('.bits');
   ok(/Written by a language model/.test(await p.locator('.result').innerText()), 'model phrases are labelled as such');
 }, { url: canned.url });
@@ -364,20 +511,15 @@ for (const part of [0, 1, 2, 3, 4]) test(`every scene plays through to the end, 
     await p.goto(`${url}#/scene/${s.id}`); await p.reload();
     for (const st of s.steps) {
       if (st.kind === 'catch' || st.kind === 'read') {
-        await p.waitForSelector('.current .teaching');
-        ok((await p.locator('.teaching .translation').innerText()) === st.line.en, st.id + ' has meaning before any choices');
-        await p.click('.current .forward .btn');
-        const variant = transfers[st.id];
-        if (variant) {
-          await p.getByRole('button', { name: variant.options[0], exact: true }).click();
-          await p.waitForSelector('.meaning');
-          ok((await p.locator('.translation').innerText()) !== st.line.en, st.id + ' uses a different line for transfer');
-          await p.click('.current .forward .btn');
-        }
+        await p.waitForSelector('.current .spoken-line');
+        ok((await p.locator('.spoken-line .translation').innerText()) === st.line.en, st.id + ' has meaning before any choices');
+        if (st.id !== 'hello.1') await p.click('.current .forward .btn');
       }
       if (st.kind === 'line') await p.click('.current > .ways .btn');
       if (st.kind === 'reply') {
         await p.waitForFunction((a: string) => document.querySelector('.current .asked')?.textContent === a, st.ask);
+        ok(await p.locator('.current .mic').isVisible() && !await p.locator('.current .skip-reply, .current .hangul-field').count(), st.id + ' defaults to speaking even for a reader');
+        await startTyping(p);
         await p.fill('.current .hangul-field input', fillName(st.expect.models[0].ko, '벤'));
         await p.keyboard.press('Enter');
       }
@@ -433,16 +575,17 @@ test('outside learning return path, calibrated invitations, and mid-session curi
 test('keyboard only, and every control has a name', async ({ p, url, ok, seed }) => {
   await p.goto(url); await p.waitForSelector('.start .btn'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab');
   for (let i = 0; i < 12 && (await p.evaluate(() => document.activeElement?.textContent)) !== 'Start learning Korean'; i++) await p.keyboard.press('Tab');
-  await p.keyboard.press('Enter'); await p.waitForSelector('.teaching');
+  await p.keyboard.press('Enter'); await p.waitForSelector('.mic');
   const press = async (sel: string) => {
     for (let i = 0; i < 24 && !await p.evaluate((s: string) => document.activeElement?.matches(s), sel); i++) await p.keyboard.press('Tab');
     ok(await p.evaluate((s: string) => document.activeElement?.matches(s), sel), 'keyboard reaches ' + sel);
     await p.keyboard.press('Enter');
   };
-  await press('.forward .btn'); await p.waitForSelector('.reply');
-  await press('.use'); await p.waitForSelector('.teaching');
-  await press('.forward .btn'); await p.waitForSelector('.choice');
-  const n = await p.locator('.choice').evaluateAll((l: Element[]) => l.findIndex((x) => x.textContent!.includes('Seoyeon')) + 1);
+  await press('.without-mic'); await press('.skip-reply'); await p.waitForSelector('.teaching');
+  await press('.forward .btn'); await p.waitForSelector('.teaching');
+  await seed(reader({ current:'hello', scenes:{ hello:{ at:3, touched:1, log:[], followup:'im.name' } } }));
+  await p.waitForSelector('.choice');
+  const n = await p.locator('.choice').evaluateAll((l: Element[]) => l.findIndex((x) => x.textContent!.includes('Maya')) + 1);
   await p.keyboard.press(String(n)); await p.waitForSelector('.meaning'); ok(true, 'a lesson can be started and answered from the keyboard');
   await seed(reader());
   for (const r of ['', 'scenes', 'talk', 'own', 'elsewhere', 'you', 'letters/lt-cons', 'practice', 'practice/from/media/kitchen']) {

@@ -54,6 +54,7 @@ const ago = (t: number, now: number) => { const d = Math.floor((now - t) / DAY);
 
 function Settings() {
   const l = useLearner(), p = l.prefs, [name, setName] = useState(p.name ?? '');
+  const { stt } = useStatus();
   const suggested = !hasHangul(name) ? nameInHangul(name) : null;
   const Toggle = ({ k, label, about }: { k: 'sounds' | 'timing' | 'earsFirst' | 'outside'; label: string; about: string }) => <label class="opt"><input type="checkbox" checked={p[k]} onChange={(e) => setPrefs({ [k]: e.currentTarget.checked })} /><span><b>{label}</b><span>{about}</span></span></label>;
   const Pick = <K extends 'theme' | 'typing' | 'voice' | 'speak'>({ k, label, opts }: { k: K; label: string; opts: [typeof p[K], string][] }) => <fieldset class="pick"><legend>{label}</legend>{opts.map(([v, t]) => <label key={v}><input type="radio" name={k} checked={p[k] === v} onChange={() => setPrefs({ [k]: v })} /><span>{t}</span></label>)}</fieldset>;
@@ -64,8 +65,10 @@ function Settings() {
       <Pick k="typing" label="Typing Korean" opts={[['app', 'My normal keys, turned into Hangul here'], ['system', 'My computer’s own Korean keyboard']]} />
       <Pick k="voice" label="Voice for your own lines" opts={[['high', 'Higher'], ['low', 'Lower']]} />
       <p class="line-row"><Play text="반갑습니다." who="you" label="Hear it" /></p>
-      {browserListens && <Pick k="speak" label="When you speak" opts={[['recognize', 'Let the browser turn it into text'], ['record', 'Only record, so I can compare by ear']]} />}
-      {browserListens && <p class="hint">Browser speech recognition may send your voice to the browser’s maker (Google, for Chrome). Recording for comparison stays on this page and is dropped when you move on.</p>}
+      {(browserListens || stt) && <>
+        <Pick k="speak" label="When you speak" opts={[['recognize', 'Turn my speech into text'], ['record', 'Only record, so I can compare by ear']]} />
+        <p class="hint">{stt ? 'Transcription sends audio to the app’s speech service.' : 'Browser transcription may send your voice to the browser’s maker.'} Recording for comparison stays on this page and is dropped when you move on.</p>
+      </>}
       <Toggle k="sounds" label="As it sounds" about="Shows the spoken version in brackets when it differs from the spelling." />
       <Toggle k="earsFirst" label="Listen first in conversations" about="Hides what people say until you ask to see it." />
       <Toggle k="timing" label="Notice hesitation" about="Compares how quickly you begin with your own usual pace, to tell “got it” from “worked it out”. Interruptions are ignored, and nothing is ever shown as a time." />

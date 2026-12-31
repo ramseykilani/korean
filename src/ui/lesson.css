@@ -15,25 +15,29 @@
 .home .interests .today { margin-top:1.3rem }
 @media (min-width:1220px) {
   .margin-open .body.wide:has(.page:is(.scene,.practice)) { padding-right:27rem }
-  .margin-open .body.wide .page:is(.scene,.practice) { gap:2.5rem; grid-template-columns:minmax(10rem, 2fr) minmax(0, 5fr) }
 }
 
-/* The setting stays in view. The current exchange never chases a growing log. */
-.body.wide .page:is(.scene,.practice) {
-  display:grid; grid-template-columns:minmax(12rem, 16rem) minmax(0, 39rem); justify-content:center; align-items:start;
-  gap:clamp(2rem, 6vw, 5.6rem); max-width:65rem; width:100%; margin:0 auto;
-  padding:clamp(2.6rem, 9vh, 7.5rem) 0 4rem 2.2rem
+/* One reading column. The cloth identifies the lesson without competing
+   with the person speaking. Stage directions appear where the scene changes. */
+.body.wide .page:is(.lesson,.practice) {
+  display:block; max-width:41rem; width:100%; margin:0 auto;
+  padding:clamp(1.8rem, 6vh, 5rem) 0 4rem 2.2rem
 }
-.setting .cloth { width:100%; height:auto; aspect-ratio:32/17; display:block; border-radius:3px; margin-bottom:1.6rem }
-.setting h1 { font-size:1.78rem; line-height:1.24; letter-spacing:-.025em }
-.setting p { margin-top:.7rem; color:var(--soft); line-height:1.55; text-wrap:pretty }
-.setting .leave { display:inline-flex; align-items:center; gap:.4rem; margin-top:1.6rem; font-size:.94rem }
+.setting { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; gap:.6rem .85rem; align-items:center; padding-bottom:1rem; border-bottom:1px solid var(--line); margin-bottom:clamp(1.4rem, 3.7vh, 2.8rem) }
+.setting .cloth { width:2.6rem; aspect-ratio:1.38; display:block; border-radius:3px }
+.setting h1 { font-size:1.18rem; line-height:1.35; letter-spacing:-.02em; color:var(--soft) }
+.setting p { grid-column:1/-1; color:var(--soft); line-height:1.55 }
+.setting .leave { display:inline-flex; align-items:center; gap:.4rem; font-size:.93rem }
 .setting .leave .icon { width:1.05rem }
-.review-options { margin-top:1.25rem; font-size:.95rem; color:var(--indigo); grid-column:1 / -1 }
+.review-options { font-size:.95rem; color:var(--indigo); grid-column:1 / -1 }
 .review-options summary { cursor:pointer; width:fit-content }
 .review-options .chips { margin-top:.6rem }
 .practice .now { margin-top:0 }
-.current:focus { outline:0 }
+.current:focus, .rehearse:focus { outline:0 }
+.situation { color:var(--soft); font-size:1.07rem; line-height:1.5; margin-bottom:1rem }
+.situation + .reply { padding-top:0 }
+.rehearse .return { margin:0 0 1rem; font-size:.95rem }
+.earlier .practise { margin:0 0 .85rem 5.6rem; font-size:.94rem }
 .current > .finish { margin:0; padding:0; border-top:0 }
 .current > .said { padding-top:0 }
 .prompt-line { border-bottom:1px solid var(--line); padding-bottom:1rem; margin-bottom:.1rem }
@@ -51,15 +55,32 @@
 
 /* One example can be heard, read, understood and explored without leaving it. */
 .speaker { display:block; margin:0 0 .55rem; color:var(--soft); font-weight:500 }
-.speaker [lang=ko] { padding-left:.35rem; font-size:.93rem; font-weight:400 }
-.lesson-line > .ko-line > .ko, .transcript > .ko-line > .ko { font-size:clamp(1.9rem, 3vw, 2.55rem); line-height:1.44; font-weight:500; letter-spacing:-.018em }
-.lesson-line .roman, .step .models .roman, .prompt-line .roman { font-size:1.02rem; color:var(--soft); margin-top:.25rem; overflow-wrap:anywhere }
+.spoken-line > .ko-line > .ko, .transcript > .ko-line > .ko, .heard > .ko-line > .ko { font-size:clamp(1.9rem, 3vw, 2.55rem); line-height:1.44; font-weight:500; letter-spacing:-.018em }
+.lesson-line .roman, .spoken-line .roman, .heard .roman, .step .models .roman, .prompt-line .roman { font-size:1.02rem; color:var(--soft); margin-top:.25rem; overflow-wrap:anywhere }
+.ko-line mark { color:var(--indigo); background:linear-gradient(transparent 76%, color-mix(in srgb, var(--jade) 45%, transparent) 76%); font-weight:550 }
+.ko-line .roman mark { background:none; color:var(--ink); font-weight:600 }
 .translation { color:var(--ink); margin-top:.65rem; font-size:1.28rem }
 .sound-row { display:flex; gap:.5rem; align-items:center; margin:1.25rem 0; flex-wrap:wrap }
 .sound-row .play { font-size:.94rem; font-weight:500 }
 .sound-row .play + .play { border-color:transparent; background:transparent }
 .sound-row .play + .play:hover { border-color:var(--line-2) }
-.lesson-line > .play { margin:1rem 0 }
+.spoken-line > .play { margin:1rem 0 }
+.spoken-line + .asked { margin-top:1.6rem; border-top:1px solid var(--line); padding-top:1.45rem }
+.answer-actions { gap:.75rem 1.25rem }
+.answer-actions .mic:not(.on) { background:var(--indigo); color:var(--on-indigo); border-color:var(--indigo) }
+.answer-actions .mic:not(.on):hover:not(:disabled) { background:var(--indigo-deep) }
+.answer-actions .mic.on:hover:not(:disabled) { background:var(--saf) }
+.answer-actions .mic { min-height:3rem; border-radius:var(--r); padding:.55rem 1.25rem .55rem 1rem }
+.answer-actions .link { font-size:.96rem }
+.answer-actions .without-mic, .answer-actions .skip-reply { color:var(--soft) }
+.answer-actions .link:hover { color:var(--ink) }
+.answer-actions [role=status] { color:var(--soft) }
+.answer .trouble { margin-bottom:1rem }
+.answer .trouble + .type-row { margin-top:1rem }
+.answer .retry-mic { gap:.25rem }
+.heard > p:first-child { color:var(--soft); margin-bottom:.65rem }
+.heard .ways { margin-top:1.7rem }
+.spoken-line .play:disabled, .models .play:disabled { opacity:.55 }
 .notice { display:flex; gap:1.2rem; align-items:baseline; padding:1rem 1.25rem; background:var(--sheet); border-left:3px solid var(--jade); border-radius:var(--r); margin:1.4rem 0 .75rem }
 .noticing { flex:none; max-width:45%; overflow-wrap:anywhere }
 .noticing b { font-size:1.2rem; font-weight:550; display:block }
@@ -79,34 +100,29 @@
 .sample-audio { display:flex; flex-wrap:wrap; align-items:center; gap:.8rem; margin:.8rem 0; color:var(--soft); font-size:.94rem }
 .sample-audio p { flex:1; min-width:12rem }
 .sample-names { display:flex; flex-wrap:wrap; gap:.55rem }
-.reply .models li { padding:1.1rem .2rem; gap:1rem }
+.reply .models li { grid-template-columns:auto minmax(0,1fr); padding:1.1rem .2rem; gap:1rem }
+.talk .reply .models li:has(.use) { grid-template-columns:auto minmax(0,1fr) auto }
 .reply .models .ko-line > .ko { font-size:1.48rem }
 .reply .models .en { margin-top:.25rem; font-size:1rem }
 .step .alternate { display:block; margin:-.65rem 0 1.2rem; font-size:.94rem }
-.reply .models .use { color:var(--on-indigo); background:var(--indigo); border-color:var(--indigo); font-weight:500; border-radius:var(--r); padding:.55rem .95rem }
-.reply .models .use:hover { color:var(--on-indigo); background:var(--indigo-deep) }
 @media (max-width:1120px) {
-  .body.wide .page:is(.scene,.practice) { padding-left:1.4rem; gap:3rem; grid-template-columns:minmax(11rem, 2fr) minmax(0, 5fr) }
-}
-@media (max-width:860px) {
-  .body.wide .page:is(.scene,.practice) { grid-template-columns:minmax(0, 39rem); gap:1.55rem; padding-top:1.6rem }
-  .setting { display:grid; grid-template-columns:1fr auto; align-items:center; gap:.55rem .9rem; border-bottom:1px solid var(--line); padding-bottom:1rem }
-  .setting .cloth { width:100%; height:.8rem; grid-column:1/-1; margin-bottom:.4rem; object-fit:cover }
-  .setting h1 { font-size:1.35rem }
-  .setting p { grid-area:3/1/4/-1; font-size:.96rem; margin:0 }
-  .setting .leave { margin:0 }
+  .body.wide .page:is(.lesson,.practice) { padding-left:1.4rem }
 }
 @media (max-width:760px) {
   .top { display:flex; gap:1rem; flex-wrap:wrap; position:relative }
   .top nav { position:static; order:initial }
   .lookup { flex:1; min-width:8rem; margin-left:auto; max-width:17rem }
   #destinations { top:calc(100% - .2rem); max-height:68dvh; max-width:calc(100vw - 2rem); left:1rem }
-  .body.wide .page:is(.scene,.practice) { padding-left:1rem }
+  .body.wide .page:is(.lesson,.practice) { padding-left:1rem; padding-top:1.2rem }
+  .setting { gap:.55rem; margin-bottom:1.2rem }
+  .setting .cloth { width:1.9rem }
+  .setting h1 { font-size:1.05rem }
+  .earlier .practise { margin-left:0 }
   .body.wide .margin.is-open { top:0; max-width:100%; padding:1rem; z-index:9 }
   .earlier .link.why { margin-left:0 }
   .notice { gap:.55rem; flex-direction:column; padding:.9rem 1rem }
   .noticing { display:flex; align-items:baseline; gap:.5rem; flex-wrap:wrap; max-width:100% }
-  .reply .models li { grid-template-columns:auto minmax(0, 1fr); gap:.85rem }
+  .reply .models li, .talk .reply .models li:has(.use) { grid-template-columns:auto minmax(0, 1fr); gap:.85rem }
   .reply .models .use { grid-column:2; justify-self:start }
   .name-ask .type-row { flex-wrap:wrap }
 }

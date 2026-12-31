@@ -6,7 +6,7 @@
 /** One usable part of the model, in the context in which the learner needs it.
  * Name slots instead get a live explanation using the chosen name. */
 export const responseHints: Record<string, [string, string]> = {
-  'hello.2': ['안녕하세요', 'works both ways. Play it, then try saying it back. You can leave your mic off.'],
+  'hello.2': ['안녕하세요', 'works both ways. You can greet her with the same word.'],
   'hello.7': ['저도', 'means “me too”. Keep the end of her greeting and put this first.'],
   'from.2': ['미국', 'is the US. You can put your own city or country in that spot.'],
   'from.3': ['지우 씨', 'is a polite way to address Jiwoo. Raise your voice a little at the end of the question.'],
@@ -63,8 +63,8 @@ export const responseHints: Record<string, [string, string]> = {
 
 export const guides: Record<string, [string, string]> = {
   'hello.1': ['안녕하세요', 'This is a polite hello. When someone greets you, you can say the same thing back.'],
-  'hello.3': ['지우', 'Jiwoo and ji-u are the same name. The u sounds like “oo”. It comes right after 저는 (jeo-neun), “I”.'],
-  'hello.4': ['이름', 'This means “name”. Listen for i-reu-mi as it joins the next syllable. She’s asking for yours.'],
+  'hello.3': ['지우', 'Listen for her name, Jiwoo. It sounds like “jee-oo”.'],
+  'hello.4': ['이름이', '이름 means “name”. Listen for i-reu-mi when she asks for yours.'],
   'hello.6': ['반가워요', 'She’s glad to meet you. You can use this shorter part on its own, too.'],
   'hello.8': ['성함', 'Another word for “name”, used to show respect. He’s asking the same thing Jiwoo asked.'],
   'from.1': ['어디', '“Where?” Here she’s asking where you came from.'],
@@ -125,10 +125,10 @@ export const guides: Record<string, [string, string]> = {
 
 /** One small change to listen for. Each recording already exists in the course.
  * Offer the missing vocabulary before asking the question. */
-export const transfers: Record<string, { cue: string; hint: string; ask: string; options: string[] }> = {
+export const transfers: Record<string, { cue: string; hint: string; focus?: string; ask: string; options: string[] }> = {
   'hello.3': {
-    cue: 'im.g1', hint: 'Her name comes right after 저는 (jeo-neun). Listen for ji-u or seo-yeon. The last n can join the next syllable, as in seo-yeo-ni.',
-    ask: 'Who introduced herself?', options: ['Seoyeon · 서연 · seo-yeon', 'Jiwoo · 지우 · ji-u'],
+    cue: 'im.name', focus: '마야', hint: 'Only the name changes. Listen for it in the middle.',
+    ask: 'Which name did you hear?', options: ['Maya', 'Jiwoo'],
   },
   'from.4': { cue: 'from.g1', hint: '캐나다 (kae-na-da) is Canada. 부산 (bu-san) is Busan. Listen just before 에서.', ask: 'Where is the friend from?', options: ['Canada', 'Busan'] },
   'again.6': { cue: 'mean.g1', hint: '뜻 (tteut) is “meaning”. This time someone asks about the word 대박.', ask: 'What would help her?', options: ['Explain the word', 'Say it more slowly'] },

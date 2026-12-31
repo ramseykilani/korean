@@ -10,6 +10,8 @@ On desktop, assume the learner can speak. **Speak with mic** is the primary acti
 
 See the original feedback on [speaking](sources/08-speaking.txt), [attention](sources/09-attention.txt), [curriculum decisions](sources/10-guidance.txt) and [the desktop default](sources/11-mic-first.txt). Check the [first-use scenarios](docs/FIRST-USE.md) before changing these controls.
 
+## Scope
+
 Build a complete, working desktop web application for an English speaker learning Korean, paired with a bounded starter curriculum so the owner can actually use it end to end before we expand the course.
 
 The goal is simple: **make learning Korean faster, calmer and more effective than juggling existing apps**—a low-friction tool ("the womb that helps you enter into the world") that builds enough comprehension, active phrasing and confidence to enjoy Korean media and talk with real people.

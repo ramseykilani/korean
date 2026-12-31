@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { Line } from '../core/types.ts';
 import { hasHangul, pronounce, romanize } from '../lang/ko/index.ts';
-import { play, playKey, stop, usePlaying } from './audio.ts';
+import { play, playKey, stop, useCapture, usePlaying } from './audio.ts';
 import { needsPronunciation } from '../core/support.ts';
 import { useLearner } from './state.ts';
 import { showWord } from './margin.tsx';
@@ -18,30 +18,45 @@ export const Icon = ({ name, fill }: { name: keyof typeof PATHS & string; fill?:
 
 /** Hear a line. Press again while it plays to stop. */
 export function Play({ text, who, rate = 1, label, quietIfNone, onUnavailable, class: cls }: { text: string; who?: string; rate?: number; label?: string; quietIfNone?: boolean; onUnavailable?: () => void; class?: string }) {
-  const on = usePlaying(playKey(text, who)), [none, setNone] = useState(false);
+  const on = usePlaying(playKey(text, who)), [none, setNone] = useState(false), recording = useCapture();
   if (none && quietIfNone) return null;
   return (
     <button type="button" class={`play ${on ? 'on' : ''} ${label ? 'with-label' : ''} ${cls ?? ''}`} title={none ? 'No Korean voice is available for this on your browser' : undefined}
-      aria-label={label ?? (on ? 'Stop' : `Hear: ${text}`)} disabled={none}
+      aria-label={label ?? (on ? 'Stop' : `Hear: ${text}`)} disabled={none || recording}
       onClick={async (e) => { e.stopPropagation(); if (on) return stop(); if ((await play(text, who, rate)) === 'none') { setNone(true); onUnavailable?.(); } }}>
       <Icon name={on ? 'stop' : rate < 1 ? 'slow' : 'play'} fill={on || rate >= 1} />{label && <span>{none ? 'No voice for this' : label}</span>}
     </button>
   );
 }
 
+/** Emphasise only the taught span. Keep the complete word clickable, including
+ * when the name or stem is joined to an ending. */
+function marked(text: string, start: number, length: number, offset = 0) {
+  if (start < 0 || offset >= start + length || offset + text.length <= start) return text;
+  const a = Math.max(0, start - offset), b = start + length - offset;
+  return <>{text.slice(0, a)}<mark>{text.slice(a, b)}</mark>{text.slice(b)}</>;
+}
+
 /** Korean text where every word can be opened. */
-export function Ko({ line, help = true, item, guide, class: cls }: { line: Line; help?: boolean; item?: string; guide?: boolean; class?: string }) {
+export function Ko({ line, help = true, item, guide, focus, class: cls }: { line: Line; help?: boolean; item?: string; guide?: boolean; focus?: string; class?: string }) {
   const l = useLearner(), { prefs } = l;
-  const said = pronounce(line.ko);
+  const said = pronounce(line.ko), at = focus ? line.ko.indexOf(focus) : -1;
+  const roman = help && (guide ?? needsPronunciation(l, item)) ? romanize(line.ko, true) : '';
+  // Joined sounds sometimes differ from the word in isolation. Don't mark
+  // unrelated letters when the isolated pronunciation isn't in the sentence.
+  const sound = focus ? romanize(focus, true) : '';
+  const soundAt = sound && roman ? roman.indexOf(sound) : -1;
+  const boundary = (c?: string) => !c || /[^a-z]/i.test(c);
+  const exact = soundAt >= 0 && roman.lastIndexOf(sound) === soundAt && boundary(roman[soundAt - 1]) && boundary(roman[soundAt + sound.length]);
   return (
     <span class={`ko-line ${cls ?? ''}`}>
       <span class="ko" lang="ko">
-        {line.ko.split(/(\s+)/).map((w, i) => (hasHangul(w)
-          ? <span key={i} role="button" tabIndex={0} class="w" onClick={() => showWord(w.replace(/[^가-힣]/g, ''), line)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); showWord(w.replace(/[^가-힣]/g, ''), line); } }}>{w}</span>
+        {Array.from(line.ko.matchAll(/\S+|\s+/g), ({ 0: w, index: i }) => (hasHangul(w)
+          ? <span key={i} role="button" tabIndex={0} class="w" onClick={() => showWord(w.replace(/[^가-힣]/g, ''), line)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); showWord(w.replace(/[^가-힣]/g, ''), line); } }}>{marked(w, at, focus?.length ?? 0, i)}</span>
           : w))}
       </span>
       {help && prefs.sounds && said !== line.ko && <span class="as-sounds ko">[{said}]</span>}
-      {help && (guide ?? needsPronunciation(l, item)) && <span class="roman">{romanize(line.ko, true)}</span>}
+      {roman && <span class="roman">{exact ? marked(roman, soundAt, sound.length) : roman}</span>}
     </span>
   );
 }

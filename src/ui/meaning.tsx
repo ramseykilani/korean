@@ -4,11 +4,11 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Choice, Help, Line, Note, TurnLog } from '../core/types.ts';
 import { Stopwatch } from '../core/pace.ts';
-import { choiceObservation, needsPronunciation, teachFirst } from '../core/support.ts';
+import { choiceObservation, needsPronunciation, teachFirst, varyListening } from '../core/support.ts';
 import { CAST, itemById } from '../course/en-ko/index.ts';
 import { guides, transfers } from '../course/en-ko/guides.ts';
 import { romanize } from '../lang/ko/index.ts';
-import { clipsReady, play, stop, usePlaying, playKey } from './audio.ts';
+import { clipsReady, play, stop, useCapture, usePlaying, playKey } from './audio.ts';
 import { encounter, learner, noteDown } from './state.ts';
 import { Ko, Play, mixed, Icon } from './parts.tsx';
 import { Mixed, useMarginOpen } from './margin.tsx';
@@ -16,7 +16,7 @@ import { NoteButton } from './note.tsx';
 
 export interface CatchProps {
   id: string; item?: string; skill: 'hear' | 'read'; line: Line; ask: string;
-  choices: Choice[]; look?: string; note?: Note; lesson?: boolean; resume?: boolean; onTry?: (id: string) => void;
+  choices: Choice[]; look?: string; note?: Note; lesson?: boolean; resume?: string; onTry?: (id: string) => void;
   onDone: (log: Omit<TurnLog, 'step'>) => void;
 }
 type Listening = 'playing' | 'ready' | 'blocked' | 'none';
@@ -47,17 +47,17 @@ export function Speaker({ line }: { line: Line }) {
   const c = line.who && CAST[line.who];
   if (!c) return null;
   if (line.who === 'you') return <span class="speaker">Example</span>;
-  return <span class="speaker">{c.name}{c.role && c.own && <> <span lang="ko">{c.own}</span></>}</span>;
+  return <span class="speaker">{c.name}</span>;
 }
 
 function Sound({ line, audio, replay }: { line: Line; audio: Listening; replay: (rate?: number) => void }) {
-  const playing = usePlaying(playKey(line.ko, line.who));
+  const playing = usePlaying(playKey(line.ko, line.who)), recording = useCapture();
   if (audio === 'none') return <p class="hint" role="status">Audio unavailable. You can read along instead.</p>;
   return <div class="sound-row">
-    <button type="button" class={`play with-label ${playing ? 'on' : ''}`} onClick={() => playing ? stop() : replay()}>
+    <button type="button" disabled={recording} class={`play with-label ${playing ? 'on' : ''}`} onClick={() => playing ? stop() : replay()}>
       <Icon name={playing ? 'stop' : 'play'} fill />{playing ? 'Stop' : audio === 'blocked' ? 'Listen' : 'Play again'}
     </button>
-    <button type="button" class="play with-label" onClick={() => replay(0.73)}><Icon name="slow" />Slower</button>
+    <button type="button" disabled={recording} class="play with-label" onClick={() => replay(0.73)}><Icon name="slow" />Slower</button>
   </div>;
 }
 
@@ -72,41 +72,59 @@ export function Notice({ id }: { id: string }) {
 
 export function Catch(props: CatchProps) {
   const { id, item, skill, lesson, onDone } = props;
-  const [mode, setMode] = useState(() => props.resume && transfers[id] ? 'transfer' : teachFirst(learner(), item, skill, !!lesson) ? 'learn' : 'check');
   const variant = transfers[id];
   const cue = variant && itemById(item ?? '')?.get.find((v) => v.id === variant.cue);
-  if (mode === 'learn') return <Introduction {...props} another={cue ? () => { props.onTry?.(id); setMode('transfer'); } : undefined} />;
+  // Older builds saved the step ID when a prominent button sent beginners on a
+  // detour. Reassess that choice. New saves identify the actual recording.
+  const [mode, setMode] = useState(() => {
+    if (lesson && cue && props.resume === cue.id) return 'transfer';
+    return teachFirst(learner(), item, skill, !!lesson) ? 'learn' : 'check';
+  });
+  // Always hear the character's actual line in context. Choose a comparison
+  // only when there is evidence to build on, with one action in either case.
+  const [vary] = useState(() => !!(lesson && cue && item && varyListening(learner(), item, cue.id)));
+  if (mode === 'learn') return <Introduction {...props} comparison={vary && cue ? () => {
+    props.onTry?.(cue.id); setMode('transfer');
+  } : undefined} />;
   if (mode === 'transfer' && cue) return <Check key={cue.id} id={cue.id} item={item} line={cue.line} skill="hear"
-    hint={variant.hint} ask={variant.ask} choices={variant.options.map((en, i) => ({ en, right: !i }))} onDone={onDone} />;
+    hint={variant.hint} focus={variant.focus} ask={variant.ask} choices={variant.options.map((en, i) => ({ en, right: !i }))} onDone={onDone} />;
   return <Check {...props} />;
 }
 
-function Introduction({ id, item, skill, line, note, another, onDone }: CatchProps & { another?: () => void }) {
-  const read = skill === 'read';
+/** The recording, its spelling and the meaning stay together even when
+ * the same words are also the learner's reply. */
+export function ListenLine({ item, line, id, read = false }: { item?: string; line: Line; id?: string; read?: boolean }) {
   const { audio, listen } = useListen(line, read);
-  const [done, setDone] = useState(false);
-  const advance = (challenge: boolean) => {
-    stop(); encounter(item);
-    if (challenge && another) another();
-    else { setDone(true); onDone({}); }
-  };
-  return <section class="lesson-line teaching">
-    <Speaker line={line} />
-    <Ko line={line} item={item} guide={id === 'hello.3' || id === 'hello.4' ? true : undefined} />
+  return <div class="spoken-line">
+    <Ko line={line} item={item} focus={id ? guides[id]?.[0] : undefined} guide={id === 'hello.3' || id === 'hello.4' ? true : undefined} />
     <p class="translation">{line.en}</p>
     {read ? <Play text={line.ko} who={line.who} label="Hear it" /> : <Sound line={line} audio={audio} replay={listen} />}
+  </div>;
+}
+
+function Introduction({ id, item, skill, line, note, onDone, comparison }: CatchProps & { comparison?: () => void }) {
+  const [done, setDone] = useState(false);
+  const advance = () => {
+    if (done) return;
+    stop(); encounter(item);
+    setDone(true);
+    if (comparison) comparison(); else onDone({});
+  };
+  return <section class="lesson-line teaching">
+    {id === 'hello.3' ? <p class="speaker">She tells you her name.</p> : <Speaker line={line} />}
+    <ListenLine line={line} item={item} id={id} read={skill === 'read'} />
     <Notice id={id} />
     {!guides[id] && <p class="hint">Try saying it once while looking at the words.</p>}
-    <NoteButton note={note} />
     {!done && <div class="ways forward">
-      <button type="button" class="btn" onClick={() => advance(true)}>{another ? 'Try another example' : 'Continue'} <Icon name="next" /></button>
-      {another && <button class="link" onClick={() => advance(false)}>Stay with the conversation</button>}
+      <button type="button" class="btn" onClick={advance}>{comparison ? 'Listen for a change' : 'Next line'} <Icon name="next" /></button>
+      <NoteButton note={note} />
     </div>}
   </section>;
 }
 
-function Check({ id, item, skill, line, ask, choices, look, note, hint, onDone }: CatchProps & { hint?: string }) {
+function Check({ id, item, skill, line, ask, choices, look, note, hint, focus, lesson, onDone }: CatchProps & { hint?: string; focus?: string }) {
   const read = skill === 'read', margin = useMarginOpen();
+  const panel = useRef<HTMLElement>(null);
   const opts = useMemo(() => mixed(choices, id), [id]);
   const { audio, listen, watch, heard } = useListen(line, read);
   const [help, setHelp] = useState<Help>(hint ? 'hint' : 'none');
@@ -145,17 +163,18 @@ function Check({ id, item, skill, line, ask, choices, look, note, hint, onDone }
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
       if (margin || answer || e.isComposing || e.repeat || (e.target as HTMLElement).closest('input,textarea,nav,[contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (panel.current?.closest('[hidden]')) return;
       const n = Number(e.key);
       if (n >= 1 && n <= opts.length) reveal(opts[n - 1]);
       if (e.key === 'r' && !read) replay();
     };
     addEventListener('keydown', f); return () => removeEventListener('keydown', f);
   });
-  return <section class="step catch lesson-line" aria-label={ask}>
+  return <section class="step catch lesson-line" ref={panel} aria-label={ask}>
     {hint && !answer && <p class="listen-for"><Mixed text={hint} /></p>}
     {visible
       ? <div class={read ? `look ` + (look ?? 'plain') : 'transcript'}>
-          <Ko line={line} item={item} help={guidedText || !!answer || silent || help === 'text'} guide={guidedText || !!answer || help === 'text' || silent ? true : undefined} />
+          <Ko line={line} item={item} focus={focus} help={guidedText || !!answer || silent || help === 'text'} guide={guidedText || !!answer || help === 'text' || silent ? true : undefined} />
           {answer && <p class="translation">{line.en}</p>}
         </div>
       : <div class="ear" aria-label="Listen to the recording"><span class={`veil ` + (audio === 'playing' ? 'on' : '')} aria-hidden="true">
@@ -175,13 +194,12 @@ function Check({ id, item, skill, line, ask, choices, look, note, hint, onDone }
     </> : <>
       <div class="meaning" role="status">
         <p>{selected?.right ? 'Yes. ' : ''}<b>{opts.find((o) => o.right)?.en}</b></p>
-        {id === 'im.g1' ? <p>서연 (seo-yeon) comes after 저는. In 서연이에요, the n joins the next sound. Listen for seo-yeo-ni-e-yo.</p>
-          : hint && <p><Mixed text={hint} /></p>}
+        {hint && <p><Mixed text={hint} /></p>}
         <Notice id={id} />
       </div>
       <NoteButton note={note} />
       {!done && <div class="ways forward">
-        <button class="btn" onClick={() => advance()}>Continue <Icon name="next" /></button>
+        <button class="btn" onClick={() => advance()}>{lesson || hint ? 'Next line' : 'Finish answer'} <Icon name="next" /></button>
         {selected && <button class="link guessed" onClick={() => advance(true)}>I was guessing</button>}
       </div>}
     </>}

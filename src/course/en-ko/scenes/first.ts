@@ -6,10 +6,10 @@ export const scenes: Scene[] = [
   {
     id: 'hello', part: 'first', title: 'Someone says hello', face: '안녕하세요!', can: 'Greet someone and say who you are', topics: ['people'],
     steps: [
-      aside('A friend has brought you along to dinner. The woman beside you turns and smiles.'),
+      aside('At dinner, the woman beside you smiles.'),
       hear('hello.1', 'hello', L('jiwoo', '안녕하세요!', 'Hello!'), 'What just happened?', ['She said hello', 'She asked your name', 'She said goodbye'],
         note('안녕하세요', ['The everyday hello, at any time of day, to anyone you’d be polite with. It literally asks whether you are at peace, but nobody hears it as a question. You answer with the same word.', 'Among close friends it shrinks to 안녕.'])),
-      reply('hello.2', 'hello', 'Say hello back.', say([['안녕하세요.', 'Hello.']],
+      reply('hello.2', 'hello', 'Say hello back with the same word.', say([['안녕하세요.', 'Hello.']],
         ['안녕하세요 (반가워요|반갑습니다|만나서 반가워요|만나서 반갑습니다)', '안녕하십니까'],
         [trap('안녕', 'register', '안녕 is what you’d say to a close friend or a child. With someone new, use the full 안녕하세요.', '안녕하세요.'),
           trap('안녕히 (가세요|계세요)', 'wrong', 'That one says goodbye. Hello is 안녕하세요.', '안녕하세요.')], { pieces: ['안녕', '하세요'] })),
@@ -24,7 +24,7 @@ export const scenes: Scene[] = [
         ['(저도)? (만나서)? (반가워요|반갑습니다)', '저도요'],
         [trap('(저도)? (만나서)? 반가워', 'register', 'Warm, and casual. Add 요 with someone new.', '저도 반가워요.')]),
         note('저도', '도 means “too”. It takes the place of 는, so 저는 becomes 저도. On its own, 저도요 is a handy “me too”.')),
-      aside('Across the table, someone older leans in. He asks the same thing more formally.'),
+      aside('An older man introduces himself. Listen for the hello you know.'),
       line(L('minho', '안녕하세요. 저는 민호라고 합니다.', 'Hello. My name is Minho.')),
       hear('hello.8', 'name-q', L('minho', '성함이 어떻게 되세요?', 'May I ask your name?'), 'You may not know every word. What would he want to know?', ['Your name', 'Your age', 'What you’d like to drink'],
         note('성함이 어떻게 되세요?', '성함 is the respectful word for someone else’s name. You’d ask this of someone older, or a customer. Your own name is always 이름, never 성함.')),
@@ -115,6 +115,7 @@ export const items: Item[] = [
   {
     id: 'im', scene: 'hello', can: 'Say who you are', form: '저는 …이에요 / 예요',
     get: [
+      { ...get('im.name', L('you', '저는 마야예요.', 'I’m Maya.'), 'Which name did you hear?', ['Maya', 'Jiwoo']), starter: true },
       get('im.g1', L('seoyeon', '저는 서연이에요. 지우 친구예요.', 'I’m Seoyeon. I’m Jiwoo’s friend.'), 'Who is she?', ['Seoyeon, a friend of Jiwoo’s', 'Jiwoo, a friend of Seoyeon’s', 'Jiwoo’s sister']),
       get('im.g2', L('minho', '저는 민호예요. 지우 오빠예요.', 'I’m Minho. I’m Jiwoo’s older brother.'), 'Who is he?', ['Jiwoo’s older brother', 'Jiwoo’s teacher', 'Jiwoo’s neighbor']),
     ],

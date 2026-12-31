@@ -37,6 +37,7 @@ for (const s of SCENES) {
       if (!g?.[0] || !g[1] || !st.line.ko.includes(g[0])) bad(`${st.id}: the guide must teach part of this line`);
       if (other) {
         const cue = itemById(st.item)?.get.find((c) => c.id === other.cue);
+        if (other.focus && (!cue || !cue.line.ko.includes(other.focus) || st.line.ko.replace(g[0], other.focus) !== cue.line.ko)) bad(`${st.id}: the name exercise must only change the target span`);
         if (!cue || cue.look || cue.line.ko === st.line.ko || !cue.line.en || !other.hint || !other.ask || new Set(other.options).size < 2) bad(`${st.id}: invalid follow-up example`);
       }
     }

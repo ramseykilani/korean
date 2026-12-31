@@ -13,6 +13,8 @@ The learner decides what they came to do. We decide how to teach it. A new learn
 - **Speaking comes first.** [Assume a desktop learner can speak](../sources/11-mic-first.txt). Show **Speak with mic**. Ask for permission only on activation. Make it clear when the mic is listening and how to stop or cancel. Keep typing and passing on a turn behind **Without a mic**. If the device or permission fails, offer those alternatives right away. Preserve drafts and deliberate writing practice.
 - **A clear way back.** A skip leaves the learner’s speaking skill unchanged. Let them practise the missed line from the conversation history without replaying the whole lesson. Leave their current question, draft and saved place intact.
 
+The speaking default applies to the lesson, never to permission. Starting a lesson cannot open the mic. Cancel or leave the tab and recording stops without counting an attempt. **Only record** in **Progress and settings** keeps the audio on the page for comparison, even if a speech service is connected.
+
 ## What a new phrase needs
 
 - Let the learner hear the line, see it written and understand what it means in this situation. Give one concrete thing to listen for. Keep technical explanations available on request.
@@ -34,6 +36,10 @@ The learner decides what they came to do. We decide how to teach it. A new learn
 
 The current reading heuristic looks for independent written evidence on three distinct items with recent, strong evidence. It only fades help for a specific item if the corresponding evidence is strong. Listening, speaking, old display switches and the length of a visit cannot establish reading proficiency. Mixed review offers familiar reading after three introductions, so the app can observe reading without an entrance questionnaire. These thresholds are design choices to revisit after actual use.
 
+The [listening decision](../src/core/support.ts) checks for a recent independent success by ear or aloud before adding a comparison to a taught line. The current threshold is at least half of the estimated recall strength. A recent listening miss, a manual request for more support or a comparison already in the listening evidence keeps that comparison out. This is a teaching heuristic. Speaking success can prompt a listening exercise and never awards listening credit.
+
+For a first introduction the learner hears **저는 지우예요** (“I’m Jiwoo”). A later comparison uses **저는 마야예요** (“I’m Maya”). The [content check](../scripts/check-content.ts) verifies that only the name changes. Old saves pointing at the former exercise return to the original introduction. New saves identify the exact recording in progress.
+
 No app can tell whether every tap was a guess. The learner can reveal a meaning or disavow a choice before continuing. We keep the evidence for recognition separate from what the learner can produce. Older answer records are preserved. A missing name in an old transcript gets an explanation instead of invented words.
 
 ## Check the next lesson
@@ -41,5 +47,5 @@ No app can tell whether every tap was a guess. The learner can reveal a meaning 
 1. Check [guides.ts](../src/course/en-ko/guides.ts) against the actual audio and translation. A marker must appear in the line and be meaningful in context. For each follow-up, decide what a complete beginner could use to distinguish the alternatives.
 2. Run `npm run content`. It checks guide coverage, literal Korean spans, alternate examples, acceptance of model replies and distinct listening prompts. It cannot certify the Korean or the quality of a clue.
 3. Run `npm run typecheck`, `npm test`, `npm run build` and `npm run e2e`. The browser suite uses Playwright. Set `E2E_CHANNEL=msedge` to use an installed Edge browser. It covers all 15 lessons with typed replies and separately with no typing, grading, microphone or compulsory guessing.
-4. Inspect the opening and a return midway in both themes. Check that the relevant line is visible, the menu and dictionary work, and closing the app never forces a decision about literacy.
+4. Inspect the opening and a return midway in both themes. The greeting and the mic action should fit together. Check **Speak with mic**, **Cancel**, a blocked mic and **Without a mic**. After **Skip speaking**, open **Earlier lines → Practise this reply**. Finishing the rehearsal should return to the same question. Check the menu, the dictionary and that closing the app never forces a decision about literacy.
 5. Ask a real learner what they could say or recognize in a new setting. A passing test suite can establish behavior. Only use over time can tell us how well these choices teach.

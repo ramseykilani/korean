@@ -3,6 +3,18 @@ import { useEffect, useState } from 'preact/hooks';
 import { clipName } from '../core/clip.ts';
 import { accessCode, learner, live } from './state.ts';
 import { COURSE } from '../course/en-ko/index.ts';
+import { Source, useSource } from './watch.ts';
+
+// A model answer played into the mic could be mistaken for the learner's voice.
+const capture = new Source();
+let capturing = false;
+export const useCapture = () => { useSource(capture); return capturing; };
+export function setCapture(on: boolean) {
+  if (capturing === on) return;
+  capturing = on;
+  if (on) stop();
+  capture.tell();
+}
 
 const DIR = `audio/${COURSE.id}`;
 const VOICES = ['jiwoo', 'doyun', 'seoyeon', 'minho', 'staffA', 'staffB', 'staffC', 'passerA', 'passerB', 'letters', 'you-high', 'you-low'];
@@ -39,6 +51,7 @@ export function stop() {
 }
 
 export async function playUrl(url: string, key: string, rate = 1): Promise<Played> {
+  if (capturing) return 'blocked';
   stop();
   return new Promise((done) => {
     const a = new Audio(url);
@@ -51,6 +64,7 @@ export async function playUrl(url: string, key: string, rate = 1): Promise<Playe
 }
 
 export async function play(text: string, who?: string, rate = 1): Promise<Played> {
+  if (capturing) return 'blocked';
   const ticket = ++request;
   await clipsReady;
   if (ticket !== request) return 'stopped';

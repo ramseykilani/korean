@@ -68,7 +68,11 @@ export interface Scene {
   media?: string[];
 }
 
-export interface GetCue { id: string; line: Line; ask: string; choices: Choice[]; look?: 'sign' | 'message' | 'menu' }
+export interface GetCue {
+  id: string; line: Line; ask: string; choices: Choice[]; look?: 'sign' | 'message' | 'menu';
+  /** Uses the taught pattern with one small change. Prefer it before longer exchanges. */
+  starter?: boolean;
+}
 export interface MakeCue { id: string; ask: string; after?: Line; expect: Expect }
 
 /** One thing worth being able to do. Evidence attaches here, per skill. */
@@ -133,7 +137,7 @@ export interface ScenePlace {
   log: TurnLog[];
   finished?: number;
   touched: number;
-  /** Keep optional detours and borrowed names in the conversation where they belong. */
+  /** A listening example in progress, or a name borrowed for this lesson. */
   followup?: string;
   sample?: { ko: string; en: string };
 }

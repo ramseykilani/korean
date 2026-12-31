@@ -1,4 +1,4 @@
-import { standing } from './evidence.ts';
+import { reach, standing } from './evidence.ts';
 import type { Help, Learner, Observation, Skill } from './types.ts';
 
 /** Reading support adapts to what the person could do in writing. Never infer it
@@ -44,6 +44,14 @@ export function teachFirst(l: Learner, item: string | undefined, skill: 'read' |
   if (evidence?.last === 'missed' || evidence?.said === 'more') return inLesson || (l.introductions?.[item] ?? 0) <= evidence.at;
   if (inLesson) return true;
   return !evidence?.solo && l.introductions?.[item] == null;
+}
+
+/** One exercise per turn. Change the context after an independent success,
+ * never because someone clicked through an example or used a transcript. */
+export function varyListening(l: Learner, item: string, cue: string, now = Date.now()): boolean {
+  const row = l.evidence[item];
+  if (row?.hear?.said || row?.hear?.last === 'missed' || row?.hear?.cues.includes(cue)) return false;
+  return [row?.hear, row?.say].some((e) => e?.last === 'solo' && e.solo > 0 && reach(e, now) >= 0.5);
 }
 
 export function showReply(l: Learner, item: string | undefined, only?: Skill, repeat = false) {

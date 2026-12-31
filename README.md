@@ -6,6 +6,8 @@ No streaks, points, quotas or due cards. Stop anywhere. Come back whenever.
 
 The app guides you through one exchange at a time. When it’s your turn, **Speak with mic** starts recording. Choose **Without a mic** to type or skip a reply. You can pause at any point.
 
+Missed a turn? Open **Earlier lines → Practise this reply**. At the end of a lesson, look under **Review the conversation**. Your place stays saved.
+
 ## Run it
 
 You need [Node.js](https://nodejs.org) 22.18 or newer.
