@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Expect, Help, Judgement, Line, Note, Observation, TurnLog } from '../core/types.ts';
 import { Stopwatch } from '../core/pace.ts';
-import { judge, landed, nameInHangul, hasHangul, withName } from '../lang/ko/index.ts';
+import { bare, judge, landed, nameInHangul, hasHangul, withName } from '../lang/ko/index.ts';
 import { CAST } from '../course/en-ko/index.ts';
 import { responseHints } from '../course/en-ko/guides.ts';
 import { examples, personalExample } from '../course/en-ko/personal.ts';
@@ -79,12 +79,17 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
   }, [margin, consulted]);
   const first = () => { if (!started.current) { started.current = true; ms.current = onStart ? onStart() : watch.current.read(); } };
 
+  // A valid reply can mean something different from the suggested example.
+  // Ignore spaces and punctuation, but keep names and numbers when matching.
+  const meaningOf = (text: string) => {
+    const key = bare(text);
+    return expect.models.find(m => bare(m.ko) === key)?.en ?? '';
+  };
   const settle = (text: string, how: How, j: Judgement, h: Help = help) => {
     if (shown && !rehearsal) encounter(item, guideId);
     const attempt: Observation | undefined = item ? { item, skill: how, cue: id, ok: true, help: missed.current && h === 'none' ? 'hint' : h, open: true, verdict: j.verdict, by: j.by } : undefined;
     if (attempt) noteDown(attempt, `make-${how}`, ms.current);
-    const en = expect.models.find((m) => m.ko.replace(/[^가-힣]/g, '') === text.replace(/[^가-힣]/g, ''))?.en ?? '';
-    onDone({ ko: text, en, judgement: j, how }, attempt);
+    onDone({ ko: text, en: meaningOf(text), judgement: j, how }, attempt);
   };
   const miss = (how: How) => { if (!missed.current) { missed.current = true; if (item) noteDown({ item, skill: how, cue: id, ok: false, help, open: true }); } };
   const send = async (text: string, how: How) => {
@@ -115,6 +120,7 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
     onDone({ ko: model.ko, en: model.en, how: 'tap' });
   };
   const mineLine = (text: string): Line => ({ who: 'you', ko: text, en: '' });
+  const meaning = phase.at === 'heard' ? meaningOf(phase.text) : '';
 
   if (needName) return <NameAsk ask={ask} onName={(n, english, keep) => {
     if (keep) setPrefs({ name: n, displayName: english });
@@ -150,9 +156,9 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
       {phase.at === 'checking' && <><Said line={mineLine(phase.text)} plain /><p class="wait">Reading it</p></>}
       {phase.at === 'heard' && (
         <div class="heard" role="status">
-          <p>I heard</p>
-          <Ko line={mineLine(phase.text)} item={item} />
-          <p class="translation">That works here.</p>
+          <p>I heard you say</p>
+          <Ko line={{ who: 'you', ko: phase.text, en: meaning }} item={item} />
+          {meaning && <p class="translation">{meaning}</p>}
           <div class="ways">
             <button type="button" class="btn" autoFocus onClick={() => settle(phase.text, phase.how, phase.j)}>{rehearsal || only ? 'Finish reply' : 'Next line'}</button>
             <button type="button" class="link" onClick={reopen}>Say it again</button>
@@ -176,7 +182,7 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
       {phase.at === 'unsure' && (
         <div class="verdict">
           <Said line={mineLine(phase.text)} plain />
-          <p>{phase.j.why ?? (phase.how === 'say' ? 'That’s what I heard. I can’t tell whether it works here.' : 'I can’t tell whether that works. It may well be fine.')}{hasHangul(phase.text) && ' Compare it with this:'}</p>
+          <p>{phase.j.why ?? 'I’m not sure I understood.'}{hasHangul(phase.text) && (expect.models.length > 1 ? ' Compare your reply with these examples.' : ' Compare your reply with this example.')}</p>
           {hasHangul(phase.text) && <Ways models={expect.models.slice(0, 2)} />}
           <div class="ways">
             {hasHangul(phase.text) && <button type="button" class="btn" onClick={() => settle(phase.text, phase.how, { verdict: 'fine', by: 'self' })}>Mine means the same</button>}

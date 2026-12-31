@@ -107,6 +107,7 @@ npm run dev
 - [Let the app choose the next exercise](sources/10-guidance.txt)
 - [Speaking by default on desktop](sources/11-mic-first.txt)
 - [Check the whole app against the original intention](sources/12-shift-left.txt)
+- [How feedback sounds after speaking](sources/13-spoken-feedback.txt)
 
 The messages are transcriptions of visible user text, including the backslashes. Chat interface labels and attachment metadata are excluded. The essay is a direct copy of the supplied file.
 

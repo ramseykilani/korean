@@ -498,16 +498,21 @@ test('mic first, cancel, listen, try again and choose when to move on', async ({
   await p.waitForSelector('.without-mic');
   ok(await p.evaluate(() => (window as any).micInputs.every((s: MediaStream) => !s.active)), 'leaving the tab stops the microphone');
   ok(!Object.keys((await saved()).evidence).length, 'leaving a tab mid-take gives no credit or penalty');
-  for (let take = 0; take < 2; take++) {
+  for (const reply of ['안녕하세요 만나서 반갑습니다', '안녕하세요']) {
     await p.click('.mic'); await p.waitForSelector('.mic.on');
-    await p.evaluate(() => (window as any).sayHello());
+    await p.evaluate((s: string) => (window as any).sayHello(s), reply);
     await p.waitForSelector('.heard');
-    ok(/안녕하세요/.test(await p.locator('.heard').innerText()) && (await saved()).scenes.hello.at === 0, 'the transcript stays in view until the learner moves on');
-    if (take === 0) await p.click('text=Say it again');
+    ok((await p.locator('.heard .ko-line > .ko').innerText()) === reply && (await saved()).scenes.hello.at === 0, 'the transcript stays in view until the learner moves on');
+    if (reply === '안녕하세요') {
+      ok((await p.locator('.heard .translation').innerText()) === 'Hello.', 'the spoken reply shows its meaning even if the transcript lacks punctuation');
+    } else {
+      ok(!await p.locator('.heard .translation').count(), 'a longer valid reply never borrows the shorter example’s meaning');
+      await p.click('text=Say it again');
+    }
   }
   await p.click('.heard .btn'); await p.waitForSelector('.teaching');
   const record = await saved();
-  ok(record.scenes.hello.at === 3 && record.scenes.hello.log[0].how === 'say', 'one spoken reply moves directly to Jiwoo');
+  ok(record.scenes.hello.at === 3 && record.scenes.hello.log[0].how === 'say' && record.scenes.hello.log[0].en === 'Hello.', 'one spoken reply moves directly to Jiwoo and keeps its meaning in the transcript');
   ok(record.evidence.hello.say.helped === 1 && record.evidence.hello.say.solo === 0 && !record.evidence.hello.hear, 'rehearsing from a visible model is one supported speaking attempt');
   const speak = async (text:string) => {
     await p.click('.mic'); await p.waitForSelector('.mic.on');
