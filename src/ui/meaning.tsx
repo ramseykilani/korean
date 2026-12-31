@@ -6,7 +6,7 @@ import type { Choice, Help, Line, Note, TurnLog } from '../core/types.ts';
 import { Stopwatch } from '../core/pace.ts';
 import { choiceObservation, needsPronunciation, teachFirst, varyListening } from '../core/support.ts';
 import { CAST, itemById } from '../course/en-ko/index.ts';
-import { guides, transfers } from '../course/en-ko/guides.ts';
+import { guides, inBetween, transfers } from '../course/en-ko/guides.ts';
 import { romanize } from '../lang/ko/index.ts';
 import { clipsReady, play, stop, useCapture, usePlaying, playKey } from './audio.ts';
 import { encounter, learner, noteDown } from './state.ts';
@@ -20,7 +20,7 @@ export interface CatchProps {
   onDone: (log: Omit<TurnLog, 'step'>) => void;
 }
 type Listening = 'playing' | 'ready' | 'blocked' | 'none';
-function useListen(line: Line, read: boolean) {
+export function useListen(line: Line, read: boolean) {
   const heard = useRef(false);
   const [audio, set] = useState<Listening>(read ? 'ready' : 'playing');
   const watch = useRef(new Stopwatch()), seq = useRef(0);
@@ -50,7 +50,7 @@ export function Speaker({ line }: { line: Line }) {
   return <span class="speaker">{c.name}</span>;
 }
 
-function Sound({ line, audio, replay }: { line: Line; audio: Listening; replay: (rate?: number) => void }) {
+export function Sound({ line, audio, replay }: { line: Line; audio: Listening; replay: (rate?: number) => void }) {
   const playing = usePlaying(playKey(line.ko, line.who)), recording = useCapture();
   if (audio === 'none') return <p class="hint" role="status">Audio unavailable. You can read along instead.</p>;
   return <div class="sound-row">
@@ -62,7 +62,7 @@ function Sound({ line, audio, replay }: { line: Line; audio: Listening; replay: 
 }
 
 export function Notice({ id }: { id: string }) {
-  const g = guides[id];
+  const g = guides[id] ?? inBetween[id];
   if (!g) return null;
   return <div class="notice">
     <div class="noticing"><b class="ko" lang="ko">{g[0]}</b> <span>{romanize(g[0], true)}</span></div>
@@ -93,10 +93,10 @@ export function Catch(props: CatchProps) {
 
 /** The recording, its spelling and the meaning stay together even when
  * the same words are also the learner's reply. */
-export function ListenLine({ item, line, id, read = false }: { item?: string; line: Line; id?: string; read?: boolean }) {
+export function ListenLine({ item, line, id, read = false, focus }: { item?: string; line: Line; id?: string; read?: boolean; focus?: string }) {
   const { audio, listen } = useListen(line, read);
   return <div class="spoken-line">
-    <Ko line={line} item={item} focus={id ? guides[id]?.[0] : undefined} guide={id === 'hello.3' || id === 'hello.4' ? true : undefined} />
+    <Ko line={line} item={item} focus={focus ?? (id ? (guides[id] ?? inBetween[id])?.[0] : undefined)} guide={!item || id === 'hello.3' || id === 'hello.4' ? true : undefined} />
     <p class="translation">{line.en}</p>
     {read ? <Play text={line.ko} who={line.who} label="Hear it" /> : <Sound line={line} audio={audio} replay={listen} />}
   </div>;

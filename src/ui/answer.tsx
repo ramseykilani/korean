@@ -8,6 +8,10 @@ import { Mic, willRecognize } from './mic.ts';
 import { playUrl, setCapture, stop, usePlaying } from './audio.ts';
 
 export type How = 'type' | 'say';
+type Mode = 'speak' | 'quiet' | 'type';
+// Respect the decision once for this visit. A new page load starts with
+// speech again and does not mistake a quiet room for a loss of ability.
+let thisVisit: Mode = 'speak';
 interface Props {
   id: string;
   busy?: boolean;
@@ -29,7 +33,8 @@ interface Props {
 export function Answer({ id, busy, onSend, onVoice, onFirst, onInterrupt, autoFocus, only, resumeTyping, onPass, onPieces, examples, afterActions, children }: Props) {
   const [text, setText] = useState(() => learner().drafts[id] ?? '');
   // Being able to read Hangul tells us nothing about wanting to type.
-  const [mode, setMode] = useState<'speak' | 'quiet' | 'type'>(() => only === 'type' || (only !== 'say' && (text || resumeTyping)) ? 'type' : 'speak');
+  const [mode, setMode] = useState<Mode>(() => only === 'say' ? 'speak' : only === 'type' || text || resumeTyping ? 'type' : thisVisit);
+  const choose = (next: Mode) => { if (!only) thisVisit = next; setMode(next); };
   const [rec, setRec] = useState<'idle' | 'starting' | 'on' | 'working'>('idle'), [trouble, setTrouble] = useState<'' | 'denied' | 'nomic' | 'silent'>('');
   const mic = useRef<Mic | null>(null), meter = useRef<HTMLSpanElement>(null);
   const release = () => { mic.current = null; setCapture(false); };
@@ -44,7 +49,7 @@ export function Answer({ id, busy, onSend, onVoice, onFirst, onInterrupt, autoFo
   useEffect(() => { if (rec !== 'on') return; let raf = 0; const t = () => { meter.current?.style.setProperty('--level', String(mic.current?.level ?? 0)); raf = requestAnimationFrame(t); }; t(); return () => cancelAnimationFrame(raf); }, [rec]);
 
   const send = () => { const t = text.trim(); if (!t || busy || mic.current) return; setDraft(id, ''); onSend(t, 'type'); };
-  const failed = (why: 'denied' | 'nomic' | 'silent') => { release(); onInterrupt?.(); setRec('idle'); setTrouble(why); if (mode === 'speak') setMode('quiet'); };
+  const failed = (why: 'denied' | 'nomic' | 'silent') => { release(); onInterrupt?.(); setRec('idle'); setTrouble(why); if (mode === 'speak' && why !== 'silent') choose('quiet'); };
   const end = async (m: Mic) => {
     if (mic.current !== m || !m.onQuiet) return;
     m.onQuiet = undefined;
@@ -64,7 +69,7 @@ export function Answer({ id, busy, onSend, onVoice, onFirst, onInterrupt, autoFo
     const r = await m.start();
     if (mic.current !== m) return m.cancel();
     if (!r.ok) return failed(r.why);
-    setRec('on');
+    choose('speak'); setRec('on');
   };
   const canType = only !== 'say';
   const quiet = mode !== 'speak', typing = mode === 'type';
@@ -79,13 +84,13 @@ export function Answer({ id, busy, onSend, onVoice, onFirst, onInterrupt, autoFo
         </div>
       )}
       <div class="ways answer-actions" role="group" aria-label="Your reply">
-        {mode === 'quiet' && rec === 'idle' && canType && <button type="button" autoFocus class="btn type-instead" onClick={() => setMode('type')}><Icon name="keys" />Type instead</button>}
+        {mode === 'quiet' && rec === 'idle' && canType && <button type="button" autoFocus class="btn type-instead" onClick={() => choose('type')}><Icon name="keys" />Type instead</button>}
         {quiet && rec === 'idle' && onPass && <button type="button" class="link skip-reply" onClick={onPass}>{only === 'type' ? 'Skip writing' : 'Skip speaking'}</button>}
         {only !== 'type' && (rec === 'on'
           ? <button type="button" class="mic on" autoFocus onClick={() => mic.current?.onQuiet?.()}><span class="meter" ref={meter} /><Icon name="stop" fill />Done speaking</button>
           : <button type="button" class={quiet && canType && rec === 'idle' ? 'link retry-mic' : 'mic'} disabled={rec !== 'idle' || busy} onClick={begin}><Icon name="mic" />{rec === 'starting' ? 'Starting mic…' : rec === 'working' ? 'Listening back…' : trouble ? 'Try mic again' : 'Speak with mic'}</button>)}
         {rec === 'idle' ? <>
-          {!quiet && (canType || onPass) && <button type="button" class="link without-mic" disabled={busy} onClick={() => setMode('quiet')}>Without a mic</button>}
+          {!quiet && (canType || onPass) && <button type="button" class="link without-mic" disabled={busy} onClick={() => choose('quiet')}>Without a mic</button>}
           {typing && onPieces && <button type="button" class="link" onClick={onPieces}>Build it from pieces</button>}
           {children}
         </> : <>

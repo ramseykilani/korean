@@ -1,13 +1,13 @@
 /** The two things a learner does: work out what someone meant, and answer. Shared by scenes and practice. */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { Expect, Help, Judgement, Line, Note, Skill, TurnLog } from '../core/types.ts';
+import type { Expect, Help, Judgement, Line, Note, Observation, TurnLog } from '../core/types.ts';
 import { Stopwatch } from '../core/pace.ts';
 import { judge, landed, nameInHangul, hasHangul, withName } from '../lang/ko/index.ts';
 import { CAST } from '../course/en-ko/index.ts';
 import { responseHints } from '../course/en-ko/guides.ts';
 import { showReply } from '../core/support.ts';
 import { encounter, noteDown, setPrefs, useLearner, useStatus } from './state.ts';
-import { playKey, stop, usePlaying } from './audio.ts';
+import { playKey, stop, useCapture, usePlaying } from './audio.ts';
 import { checkAnswer } from './live.ts';
 import { Answer, PlayBack, type How } from './answer.tsx';
 import { Ko, mixed, Play } from './parts.tsx';
@@ -43,12 +43,15 @@ interface ReplyProps {
   id: string; item?: string; ask: string; expect: Expect; after?: Line; note?: Note; only?: How;
   sample?: { ko: string; en: string }; onBorrow?: (sample: { ko: string; en: string }) => void;
   repeat?: boolean; focus?: boolean; echo?: Line; rehearsal?: boolean;
-  onDone: (log: Omit<TurnLog, 'step'>) => void; onSkip?: () => void;
+  onDone: (log: Omit<TurnLog, 'step'>, attempt?: Observation) => void; onSkip?: () => void;
+  onHelp?: () => void;
+  onStart?: () => void;
+  guideId?: string;
 }
 type Phase = { at: 'open' } | { at: 'checking'; text: string } | { at: 'heard' | 'retry' | 'advice' | 'unsure'; text: string; how: How; j: Judgement } | { at: 'voice'; url: string | null };
 
-export function Reply({ id, item, ask, expect: raw, after, note, only, focus, repeat, echo, rehearsal, sample, onBorrow, onDone, onSkip }: ReplyProps) {
-  const l = useLearner(), st = useStatus();
+export function Reply({ id, item, ask, expect: raw, after, note, only, focus, repeat, echo, rehearsal, sample, onBorrow, onDone, onSkip, onHelp, onStart, guideId = id }: ReplyProps) {
+  const l = useLearner(), st = useStatus(), recording = useCapture();
   const [name, setName] = useState(l.prefs.name || sample?.ko || '');
   const [display, setDisplay] = useState(l.prefs.name ? l.prefs.displayName : sample?.en);
   const expect = useMemo(() => withName(raw, name || undefined, display), [raw, name, display]);
@@ -60,13 +63,14 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
   const mounted = useRef(true);
   useEffect(() => () => { mounted.current = false; }, []);
   useEffect(() => { watch.current.start(document); return () => watch.current.interrupt(); }, [id]);
-  const first = () => { if (!started.current) { started.current = true; ms.current = watch.current.read(); } };
+  const first = () => { if (!started.current) { onStart?.(); started.current = true; ms.current = watch.current.read(); } };
 
   const settle = (text: string, how: How, j: Judgement, h: Help = help) => {
     if (echo && !rehearsal) encounter(item);
-    if (item) noteDown({ item, skill: how as Skill, cue: id, ok: true, help: missed.current && h === 'none' ? 'hint' : h, open: true, verdict: j.verdict, by: j.by }, `make-${how}`, ms.current);
+    const attempt: Observation | undefined = item ? { item, skill: how, cue: id, ok: true, help: missed.current && h === 'none' ? 'hint' : h, open: true, verdict: j.verdict, by: j.by } : undefined;
+    if (attempt) noteDown(attempt, `make-${how}`, ms.current);
     const en = expect.models.find((m) => m.ko.replace(/[^가-힣]/g, '') === text.replace(/[^가-힣]/g, ''))?.en ?? '';
-    onDone({ ko: text, en, judgement: j, how });
+    onDone({ ko: text, en, judgement: j, how }, attempt);
   };
   const miss = (how: How) => { if (!missed.current) { missed.current = true; if (item) noteDown({ item, skill: how, cue: id, ok: false, help, open: true }); } };
   const send = async (text: string, how: How) => {
@@ -88,7 +92,7 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
     setPhase({ at: 'retry', text, how, j });
   };
   const reopen = () => { stop(); setPhase({ at: 'open' }); };
-  const show = () => { setShown(true); setHelp('text'); };
+  const show = () => { onHelp?.(); setShown(true); setHelp('text'); };
   const pass = () => {
     stop();
     if (!shown) { onSkip?.(); return; }
@@ -109,11 +113,9 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
       {phase.at !== 'heard' && <p class="asked"><Mixed text={ask} /></p>}
       {phase.at === 'open' && (
         <>
-          {shown && !echo && <>
-            {raw.slot ? <NameBridge name={name} display={display} /> : <ReplyGuide id={id} />}
-            <Ways short models={expect.models} item={item} name={raw.slot ? name : undefined} />
-          </>}
-          {!shown && repeat && <p class="hint recall">Try the reply from earlier. You can always hear it again.</p>}
+          {shown && !echo && <Demonstration line={expect.models[0]} item={item} guideId={guideId}
+            name={raw.slot ? name : undefined} display={display} />}
+          {!shown && repeat && !onStart && <p class="hint recall">Try the reply from earlier. You can always hear it again.</p>}
           {pieces
             ? <Pieces id={id} list={pieces} onSend={(t) => { first(); void send(t, 'type'); }} onBack={() => setPieces(null)} />
             : (
@@ -125,7 +127,10 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
                 {!shown && <button type="button" class="link" onClick={show}>Show me a way</button>}
               </Answer>
             )}
-          <NoteButton note={note} />
+          {!recording && <div class="after-reply">
+            {shown && expect.models.length > 1 && <details><summary>Other ways to say it</summary><Ways models={expect.models.slice(1)} item={item} /></details>}
+            <NoteButton note={note} />
+          </div>}
         </>
       )}
       {phase.at === 'checking' && <><Said line={mineLine(phase.text)} plain /><p class="wait">Reading it</p></>}
@@ -174,7 +179,7 @@ export function Reply({ id, item, ask, expect: raw, after, note, only, focus, re
           <div class="side">{phase.url && <PlayBack url={phase.url} />}<Play text={expect.models[0].ko} who="you" label="Example" /></div>
           <div class="ways">
             <button type="button" class="btn" onClick={() => settle(expect.models[0].ko, 'say', { verdict: 'fine', by: 'self' })}>Close enough</button>
-            <button type="button" class="link" onClick={reopen}>Once more</button>
+            <button type="button" class="link" onClick={() => { show(); reopen(); }}>Once more</button>
           </div>
         </div>
       )}
@@ -195,28 +200,33 @@ function Verdict({ line, j, heard, children }: { line: Line; j: Judgement; heard
   );
 }
 
-function ReplyGuide({ id }: { id: string }) {
-  const hint = responseHints[id];
-  if (!hint) return null;
-  const [ko, why] = hint;
-  return <p class="reply-guide"><b lang="ko">{ko}</b> ({romanize(ko, true)}) {why}</p>;
+function Demonstration({ line, item, guideId, name, display }: { line: Line; item?: string; guideId: string; name?: string; display?: string }) {
+  const guide = responseHints[guideId];
+  const [missing, setMissing] = useState(false);
+  // Play an authored example as part of teaching it. A personal sentence
+  // (including a name) only goes to a speech service if the learner asks.
+  const personal = name || item?.startsWith('mine:');
+  const sample = name && lastCoda(name) ? ['저는 벤이에요.', 'Ben'] : ['저는 마야예요.', 'Maya'];
+  return <div class="demonstration models">
+    {personal ? <div class="spoken-line">
+      <Ko line={line} item={item} focus={name} guide />
+      <p class="translation">{line.en}</p>
+      <Play text={line.ko} who="you" label="Hear it" onUnavailable={() => setMissing(true)} />
+      {missing && name && <div class="sample-audio" role="status"><p>There’s no recording for your name. Hear the same introduction with {sample[1]}.</p>
+        <Play text={sample[0]} who="you" label={sample[0]} /></div>}
+    </div> : <ListenLine line={line} item={item} focus={guide?.[0]} />}
+    {name ? <NameBridge name={name} display={display} /> : guide &&
+      <p class="reply-guide"><b lang="ko">{guide[0]}</b> {guide[1]}</p>}
+  </div>;
 }
 
 /** A model reply is an example. Choosing one says nothing about speech or typing. */
-export function Ways({ models, onUse, short, item, name }: { models: Line[]; name?: string; onUse?: (m: Line) => void; short?: boolean; item?: string }) {
-  const [more, setMore] = useState(false), [missing, setMissing] = useState(false);
-  const sample = name && lastCoda(name) ? ['저는 벤이에요.', 'Ben'] : ['저는 마야예요.', 'Maya'];
-  const list = short && !more ? models.slice(0, 1) : models;
-  return <>
-    <ul class="models">{list.map((m) => <li key={m.ko}>
-      <Play text={m.ko} who="you" onUnavailable={() => setMissing(true)} />
+export function Ways({ models, onUse, item }: { models: Line[]; onUse?: (m: Line) => void; item?: string }) {
+  return <ul class="models">{models.map((m) => <li key={m.ko}>
+      <Play text={m.ko} who="you" />
       <div><Ko line={m} item={item} /><span class="en">{m.en}</span></div>
       {onUse && <button type="button" class="use" onClick={() => { stop(); onUse(m); }}>Use this reply</button>}
-    </li>)}</ul>
-    {missing && name && <div class="sample-audio" role="status"><p>There’s no audio for your name here. Listen to the same introduction with {sample[1]}.</p>
-      <Play text={sample[0]} who="you" label={sample[0]} /></div>}
-    {short && models.length > 1 && <button class="link alternate" onClick={() => setMore(!more)} aria-expanded={more}>{more ? 'Fewer examples' : 'Another way to say it'}</button>}
-  </>;
+    </li>)}</ul>;
 }
 
 function Pieces({ id, list, onSend, onBack }: { id: string; list: string[]; onSend: (t: string) => void; onBack: () => void }) {

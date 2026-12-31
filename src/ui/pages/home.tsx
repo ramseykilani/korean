@@ -1,19 +1,23 @@
 import { useMemo, useState } from 'preact/hooks';
 import { ITEMS, SCENES, sceneById } from '../../course/en-ko/index.ts';
 import { mediaById } from '../../course/en-ko/media.ts';
-import { nextScene, outsideReadiness, practiceMood } from '../../core/select.ts';
+import { nextScene, outsideReadiness, sceneState } from '../../core/select.ts';
+import { openingTurn } from '../../core/guide.ts';
+import { EXCHANGES } from '../../course/en-ko/exchanges.ts';
 import { DAY } from '../../core/evidence.ts';
 import { change, dismissSuggested, openScene, useLearner } from '../state.ts';
 import { go } from '../route.ts';
 import { Cloth } from '../cloth.tsx';
-import { Play } from '../parts.tsx';
+import { Ko, Play } from '../parts.tsx';
 
 export const TOPICS: [id: string, label: string][] = [['people', 'people'], ['food', 'food'], ['travel', 'getting around'], ['interests', 'what I love'], ['work', 'work'], ['home', 'home life'], ['shopping', 'shops'], ['ideas', 'ideas']];
 
 export function Home() {
   const l = useLearner(), now = Date.now();
-  const cur = l.current ? sceneById(l.current) : undefined, next = useMemo(() => nextScene(l, SCENES, ITEMS), [l]);
-  const lead = cur ?? next?.scene, mood = practiceMood(l, ITEMS), topic = l.today && now - l.today.at < DAY ? l.today.topic : undefined;
+  const current = l.current ? sceneById(l.current) : undefined, next = useMemo(() => nextScene(l, SCENES, ITEMS), [l]);
+  const cur = current && l.scenes[current.id] && (l.scenes[current.id].turn || (l.scenes[current.id].at < current.steps.length && sceneState(l, current, ITEMS) !== 'known')) ? current : undefined;
+  const lead = cur ?? next?.scene, topic = l.today && now - l.today.at < DAY ? l.today.topic : undefined;
+  const opening = !cur && lead ? openingTurn(l, lead, EXCHANGES, now) : undefined;
   const out = l.prefs.outside ? SCENES.find((s) => s.outside && !l.shownOutside[s.id] && l.scenes[s.id]?.finished && outsideReadiness(l, s, ITEMS) !== 'none') : undefined;
   const outHow = out ? outsideReadiness(l, out, ITEMS) : 'none';
   const sug = l.prefs.outside && l.suggested && !l.suggested.dismissed ? l.suggested : undefined;
@@ -21,9 +25,9 @@ export function Home() {
   const sugScene = sug?.kind === 'outside' ? sceneById(sug.id) : undefined;
   // One card at a time. Something they opened themselves comes before a new idea.
   // Give an outside suggestion time to happen. Opening media is itself a choice.
-  const showSug = !!sugMedia || !!(sugScene && sug && now - sug.at >= DAY / 12);
+  const showSug = !!sug && (!topic || l.today!.at < sug.at) && (!!sugMedia || !!(sugScene && now - sug.at >= DAY / 12));
   const sugLabel = sugMedia ? sugMedia.title : sugScene ? sugScene.title : '';
-  const young = Object.keys(l.scenes).length < 2 && !Object.values(l.scenes).some((s) => s.finished);
+  const returnFirst = showSug && !cur;
 
   const pickTopic = (id: string) => {
     const off = topic === id;
@@ -39,17 +43,15 @@ export function Home() {
         <section class="lead-card">
           <Cloth name={lead.id} w={300} h={380} size={70} />
           <div>
-            <p class="over">{cur ? 'Pick up where you left off' : next!.why}</p>
-            <p class="face"><Play text={lead.face} who="jiwoo" /><span class="ko" lang="ko">{lead.face}</span></p>
+            <p class="over">{cur ? 'Pick up where you left off' : opening ? 'First, one familiar exchange' : next!.why}</p>
             <h2>{lead.title}</h2>
             <p>{lead.can}.</p>
-            <div class="ways"><button class="btn" onClick={() => { openScene(lead.id); go(`scene/${lead.id}`); }}>{cur ? 'Continue' : 'Begin'}</button>
-              {!young && !cur && !showSug && mood !== 'none' && <a class="link" href="#/practice">Review familiar phrases</a>}
-              <a class="link" href="#/scenes">Choose a lesson</a></div>
+            <div class="ways"><button class={returnFirst ? 'link' : 'btn'} onClick={() => { openScene(lead.id, opening); go(`scene/${lead.id}`); }}>{cur ? 'Resume lesson' : opening ? 'Pick up Korean' : 'Begin lesson'}</button>
+              <a class="link" href="#/scenes">Choose a different lesson</a></div>
           </div>
         </section>
       ) : (
-        <section class="lead-card"><Cloth name="think" w={300} h={380} size={70} /><div><h2>You’ve explored all the lessons.</h2><p>What’s left is people, and things you’d enjoy anyway. Conversations here still change each time.</p><div class="ways"><a class="btn" href="#/elsewhere">Korean elsewhere</a><a class="link" href="#/scenes">Choose a lesson</a></div></div></section>
+        <section class="lead-card"><Cloth name="think" w={300} h={380} size={70} /><div><h2>You’ve explored the starter course.</h2><p>Take a familiar idea into a new conversation.</p><div class="ways"><a class={returnFirst ? 'link' : 'btn'} href="#/talk">Have a conversation</a><a class="link" href="#/scenes">Revisit a lesson</a></div></div></section>
       )}
 
       {out && !showSug && (
@@ -65,21 +67,22 @@ export function Home() {
       )}
       {showSug && sug && (
         <section class="outside-card return-card">
-          <p class="over">{sugMedia ? `Suggested earlier: ${sugLabel}` : `Outside idea: ${sugLabel}`}</p>
-          <p>Picked something up along the way? Try a new exchange on the same topic.</p>
+          <p class="over">{sugLabel}</p>
+          {sugMedia && <div class="takeaway"><Play text={sugMedia.listen[0]} who="jiwoo" /><div><Ko line={{ko:sugMedia.listen[0], en:sugMedia.listen[1]}} guide /><p>{sugMedia.listen[1]}</p></div></div>}
+          <p>Picked up some Korean? Here’s a different conversation on the same topic.</p>
           <div class="ways">
-            <a class="btn small" href={`#/practice/from/${sug.kind}/${sug.id}`} onClick={() => dismissSuggested()}>Try an unfamiliar exchange</a>
+            <a class={returnFirst ? 'btn small' : 'link'} href={`#/practice/from/${sug.kind}/${sug.id}`} onClick={() => dismissSuggested()}>Try it in context</a>
             <button class="link" onClick={() => dismissSuggested()}>Not now</button>
           </div>
         </section>
       )}
-      {!young && <details class="interests">
+      <details class="interests">
         <summary>What else are you curious about?</summary>
         <Say />
         <section class="today"><p id="today">In the mood for</p>
           <div role="group" aria-labelledby="today">{TOPICS.map(([id, label]) => <button key={id} class="chip" aria-pressed={topic === id} onClick={() => pickTopic(id)}>{label}</button>)}</div>
           <p class="hint">This changes today’s suggestion. Your place is saved.</p></section>
-      </details>}
+      </details>
     </main>
   );
 }

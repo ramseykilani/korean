@@ -45,11 +45,14 @@ const test = (name: string, f: (x: Ctx) => Promise<void>, o = {}) => { if (!only
 const reader = (over: object = {}) => ({ ...fresh('en-ko', Date.now() - 9 * DAY), ...over, prefs: { ...fresh('en-ko').prefs, reads: 'yes', roman: false, ...((over as any).prefs ?? {}) } });
 const solo = (hold: number, ago: number) => ({ hold, at: Date.now() - ago * DAY, solo: 2, helped: 0, missed: 0, last: 'solo', cues: [] });
 const skipSpeaking = async (p: any) => {
-  await p.getByRole('button', { name: 'Without a mic', exact: true }).click();
+  await p.waitForSelector('.answer');
+  if (await p.locator('.without-mic').isVisible()) await p.getByRole('button', { name: 'Without a mic', exact: true }).click();
   await p.getByRole('button', { name: 'Skip speaking', exact: true }).click();
 };
 const startTyping = async (p: any) => {
-  await p.getByRole('button', { name: 'Without a mic', exact: true }).click();
+  await p.waitForSelector('.answer');
+  if (await p.locator('.hangul-field input').isVisible()) return;
+  if (await p.locator('.without-mic').isVisible()) await p.getByRole('button', { name: 'Without a mic', exact: true }).click();
   await p.getByRole('button', { name: 'Type instead', exact: true }).click();
 };
 
@@ -518,11 +521,21 @@ for (const part of [0, 1, 2, 3, 4]) test(`every scene plays through to the end, 
       if (st.kind === 'line') await p.click('.current > .ways .btn');
       if (st.kind === 'reply') {
         await p.waitForFunction((a: string) => document.querySelector('.current .asked')?.textContent === a, st.ask);
-        ok(await p.locator('.current .mic').isVisible() && !await p.locator('.current .skip-reply, .current .hangul-field').count(), st.id + ' defaults to speaking even for a reader');
+        if (st === s.steps.find(x => x.kind === 'reply')) {
+          ok(await p.locator('.current .mic').isVisible() && !await p.locator('.current .skip-reply, .current .hangul-field').count(), st.id + ' defaults to speaking even for a reader');
+        } else ok(await p.locator('.current .hangul-field').isVisible(), st.id + ' honours the choice to type during this visit');
         await startTyping(p);
         await p.fill('.current .hangul-field input', fillName(st.expect.models[0].ko, '벤'));
         await p.keyboard.press('Enter');
       }
+    }
+    await p.waitForSelector('.return-turn, .finish');
+    if (await p.locator('.return-turn').count()) {
+      ok(!await p.locator('.return-turn .models, .return-turn .choice').count(), s.id + ' invites one actual reply from memory');
+      await p.click('.return-turn button:has-text("Show me a way")');
+      await p.waitForSelector('.return-turn .demonstration');
+      const ko = await p.locator('.demonstration .ko-line > .ko').innerText();
+      await p.fill('.current .hangul-field input', ko); await p.keyboard.press('Enter');
     }
     await p.waitForSelector('.finish'); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), s.title);
   }
@@ -546,7 +559,7 @@ test('outside learning return path, calibrated invitations, and mid-session curi
   ok((await evidence()) === beforeEv, 'clicking a media suggestion never changes skill evidence');
   await p.goto(url);
   await p.waitForSelector('.return-card');
-  await p.click('.return-card .btn');
+  await p.click('.return-card a');
   await p.waitForSelector('.page.practice .step, .page.practice .teaching');
   ok(/Around /.test(await p.locator('h1').innerText()), 'optional unfamiliar exchange opens around the suggested media');
 

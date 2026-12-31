@@ -1,10 +1,12 @@
 /** The learner's record in the browser: saved on every change, mirrored to this computer or to their account when the server allows it. */
-import type { Learner, Observation, Prefs, SavedPhrase, TurnLog } from '../core/types.ts';
+import type { Learner, Observation, Prefs, ReturnTurn, SavedPhrase, TurnLog } from '../core/types.ts';
+import { closingTurn } from '../core/guide.ts';
+import { EXCHANGES } from '../course/en-ko/exchanges.ts';
 import { fresh, isBlank, merge, newer, parseLearner, storageKey } from '../core/store.ts';
 import { conversationLevel } from '../course/en-ko/assistant.ts';
 import { introduce, record } from '../core/evidence.ts';
 import { judgePace, keepPace } from '../core/pace.ts';
-import { COURSE } from '../course/en-ko/index.ts';
+import { COURSE, sceneById } from '../course/en-ko/index.ts';
 import { Source, useSource } from './watch.ts';
 
 /** Signed in, each person has their own copy in this browser. Not signed in, there is one more that belongs to nobody. */
@@ -178,14 +180,38 @@ export function noteDown(o: Observation, kind?: string, ms: number | null = null
 }
 export const setDraft = (key: string, text: string) => change((l) => { const drafts = { ...l.drafts }; if (text) drafts[key] = text; else delete drafts[key]; return { ...l, drafts }; });
 
-export function openScene(id: string) { change((l) => ({ ...l, current: id, scenes: { ...l.scenes, [id]: l.scenes[id] ? { ...l.scenes[id], touched: Date.now() } : { at: 0, log: [], touched: Date.now() } } })); }
+export function openScene(id: string, opening?: ReturnTurn) {
+  change(l => {
+    const saved = l.scenes[id], touched = Date.now();
+    const closed = saved && saved.at >= (sceneById(id)?.steps.length ?? Infinity) && !saved.turn;
+    return { ...l, current: closed ? l.current : id, scenes: { ...l.scenes,
+      [id]: saved ? { ...saved, touched } : { at: 0, log: [], touched, turn: opening } } };
+  });
+}
 export function rememberLesson(id: string, stage: { followup: string } | { sample: { ko: string; en: string } }) {
   change((l) => ({ ...l, scenes: { ...l.scenes, [id]: { ...l.scenes[id], ...stage, touched: Date.now() } } }));
 }
 export function moveScene(id: string, at: number, log?: TurnLog, finished = false) {
   change((l) => {
     const p = l.scenes[id] ?? { at: 0, log: [], touched: 0 };
-    return { ...l, current: finished ? undefined : id, scenes: { ...l.scenes, [id]: { ...p, at, followup: undefined, touched: Date.now(), log: log ? [...p.log.filter((x) => x.step !== log.step), log] : p.log, ...(finished ? { finished: Date.now() } : {}) } } };
+    const touched = Date.now(), scene = sceneById(id);
+    const place = { ...p, at, followup: undefined, touched, log: log ? [...p.log.filter((x) => x.step !== log.step), log] : p.log };
+    const scenes = { ...l.scenes, [id]: place };
+    if (finished && scene) {
+      place.turn = closingTurn({ ...l, scenes }, scene, EXCHANGES, touched);
+      if (!place.turn) place.finished = touched;
+    }
+    return { ...l, current: finished && !place.turn ? undefined : id, scenes };
+  });
+}
+export function finishTurn(id: string, cue: string) {
+  change(l => {
+    const p = l.scenes[id];
+    if (p?.turn?.cue !== cue) return l;
+    const touched = Date.now(), closed = p.turn.when === 'closing';
+    return { ...l, current: closed ? undefined : id, scenes: { ...l.scenes, [id]: {
+      ...p, turn: undefined, revisited: { cue, at: touched }, touched, ...(closed ? { finished: touched } : {}),
+    } } };
   });
 }
 export const restartScene = (id: string) => change((l) => ({ ...l, current: id, scenes: { ...l.scenes, [id]: { at: 0, log: [], touched: Date.now(), finished: l.scenes[id]?.finished } } }));

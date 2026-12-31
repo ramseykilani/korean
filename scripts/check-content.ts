@@ -1,6 +1,7 @@
 /** Course lint: every word explainable, every model accepted by its own checker, every id unique. */
 import { ITEMS, SCENES, PARTS, itemById, CAST } from '../src/course/en-ko/index.ts';
-import { guides, responseHints, transfers } from '../src/course/en-ko/guides.ts';
+import { guides, inBetween, responseHints, transfers } from '../src/course/en-ko/guides.ts';
+import { EXCHANGES } from '../src/course/en-ko/exchanges.ts';
 import { REHEARSALS } from '../src/course/en-ko/rehearsals.ts';
 import { MEDIA } from '../src/course/en-ko/media.ts';
 import { analyze } from '../src/lang/ko/lookup.ts';
@@ -23,7 +24,16 @@ for (const s of SCENES) {
   if (!PARTS.some((p) => p.id === s.part)) bad(`part of ${s.id}`);
   for (const m of s.media ?? []) if (!MEDIA.some((x) => x.id === m)) bad(`media ${m}`);
   if (!s.steps.some((st) => 'id' in st && transfers[st.id])) bad(`${s.id}: no opportunity to try a different example`);
+  const pairs = EXCHANGES.filter(x => x.scene === s.id);
+  if (new Set(pairs.map(x => x.reply.item)).size < 2) bad(s.id + ': give the guide at least two distinct replies to choose from');
+  for (const x of pairs) {
+    if (!x.situation.trim() || (x.prompt && s.steps.indexOf(x.prompt) >= x.step)) bad(x.reply.id + ': a return exchange must reuse an earlier prompt');
+  }
   for (const st of s.steps) {
+    if (st.kind === 'line') {
+      const g = inBetween[st.line.ko];
+      if (!g?.[0] || !g[1] || !st.line.ko.includes(g[0])) bad(s.id + ': missing a usable clue for ' + st.line.ko);
+    }
     if ('id' in st) id(st.id);
     if ('item' in st && !itemById(st.item)) bad(`${st.id}: no item ${st.item}`);
     if ('choices' in st) choices(st.choices, st.id);

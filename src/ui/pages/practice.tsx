@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Skill } from '../../core/types.ts';
-import { ITEMS, SCENES, sceneById } from '../../course/en-ko/index.ts';
+import { ITEMS, sceneById } from '../../course/en-ko/index.ts';
 import { mediaById } from '../../course/en-ko/media.ts';
 import { pickOutsideTask, pickTask, type Focus, type Task } from '../../core/select.ts';
 import { DAY, declare } from '../../core/evidence.ts';
@@ -24,13 +24,11 @@ export function Practice({ from }: { from?: { kind: 'media' | 'outside'; id: str
       const m = mediaById(from.id);
       if (!m) return null;
       const relatedTopics = [...new Set(m.after.flatMap((id) => sceneById(id)?.topics ?? []))];
-      const relatedScenes = [...new Set([...m.after, ...SCENES.filter((s) => s.topics.some((t) => relatedTopics.includes(t))).map((s) => s.id)])];
-      return { title: `Around “${m.title}”`, relatedScenes, relatedTopics };
+      return { title: `Around “${m.title}”`, relatedScenes: m.after, relatedTopics };
     }
     const s = sceneById(from.id);
     if (!s) return null;
-    const relatedScenes = [...new Set([s.id, ...SCENES.filter((x) => x.topics.some((t) => s.topics.includes(t))).map((x) => x.id)])];
-    return { title: `Around “${s.title}”`, relatedScenes, relatedTopics: s.topics };
+    return { title: `Around “${s.title}”`, relatedScenes: [s.id], relatedTopics: s.topics };
   }, [from?.kind, from?.id]);
   const task = useMemo(
     () => (source

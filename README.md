@@ -102,6 +102,7 @@ npm run dev
 - [Where to look after hello](sources/09-attention.txt)
 - [Let the app choose the next exercise](sources/10-guidance.txt)
 - [Speaking by default on desktop](sources/11-mic-first.txt)
+- [Check the whole app against the original intention](sources/12-shift-left.txt)
 
 The messages are transcriptions of visible user text, including the backslashes. Chat interface labels and attachment metadata are excluded. The essay is a direct copy of the supplied file.
 

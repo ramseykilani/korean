@@ -61,9 +61,33 @@ export const responseHints: Record<string, [string, string]> = {
   'think.7': ['어떻게 생각해요', 'asks “what do you think?” Say his name first to bring him in.'],
 };
 
+/** Lines spoken between turns are often the longest. The learner needs
+ * one thing to notice there too. Key by exact text so drift fails lint. */
+export const inBetween: Record<string, [string, string]> = {
+  '안녕하세요. 저는 민호라고 합니다.': ['민호', 'Minho sounds like “min-ho”. He puts his name after 저는, just as Jiwoo did.'],
+  '네, 반갑습니다. 많이 드세요!': ['반갑습니다', 'Another way to say “nice to meet you”. You can still use 반가워요.'],
+  '와, 멋있어요!': ['멋있어요', '“That’s cool.” You can use it as a compliment.'],
+  '혹시 못 드시는 음식 있으세요?': ['음식', 'Listen for “food”. You can ask him to repeat the rest.'],
+  '아, 못 드시는 음식 있으세요?': ['못', 'This is the “can’t” part. He’s asking about food you can’t eat.'],
+  '다행이네요! 이거 전이에요. 드셔 보세요.': ['전', 'Jeon is the name of the dish. You can ask what it is.'],
+  '“맛있어요”라고 해요.': ['맛있어요', 'Just this part means “it’s delicious”.'],
+  '안녕하세요. 뭐 드릴까요?': ['뭐', '“What?” After the hello, they’re asking what you’d like.'],
+  '네, 잠시만 기다려 주세요.': ['잠시만', '“Just a moment.” Your order is in.'],
+  '네, 알겠습니다.': ['알겠습니다', 'A formal “got it”. They understand your order.'],
+  '감사합니다. 또 오세요!': ['감사합니다', '“Thank you.” You can say this back as you leave.'],
+  '좋아요! 같이 가요.': ['같이', '“Together.” She wants to come along.'],
+  '그렇구나. 잘 다녀와요!': ['잘 다녀와요', 'A way to wish someone well as they head out.'],
+  '좋아요, 그렇게 해요!': ['그렇게 해요', '“Let’s do that.” The plan is settled.'],
+  '고마워요. 일 너무 많이 하지 마세요!': ['고마워요', 'A friendly “thank you”.'],
+  '하하, 저도 겨울에는 못 들어가요.': ['저도', '“Me too.” She can’t go in either.'],
+  '요즘 사람들은 다 너무 바쁜 것 같아요.': ['바쁜', '“Busy.” He thinks people are too busy.'],
+  '음, 저는 바쁜 게 좋은 것 같아요.': ['좋은', '“Good.” She likes being busy.'],
+  '저는 지금 졸린 것 같아요.': ['졸린', '“Sleepy.” The same ending works for how he feels.'],
+};
+
 export const guides: Record<string, [string, string]> = {
   'hello.1': ['안녕하세요', 'This is a polite hello. When someone greets you, you can say the same thing back.'],
-  'hello.3': ['지우', 'Listen for her name, Jiwoo. It sounds like “jee-oo”.'],
+  'hello.3': ['지우', 'Jiwoo sounds like “jee-oo”. To say “I’m …”, put your own name in her place.'],
   'hello.4': ['이름이', '이름 means “name”. Listen for i-reu-mi when she asks for yours.'],
   'hello.6': ['반가워요', 'She’s glad to meet you. You can use this shorter part on its own, too.'],
   'hello.8': ['성함', 'Another word for “name”, used to show respect. He’s asking the same thing Jiwoo asked.'],

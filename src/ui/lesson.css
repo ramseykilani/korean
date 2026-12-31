@@ -13,6 +13,16 @@
 .home .interests summary { color:var(--indigo); cursor:pointer; width:fit-content; font-weight:500 }
 .home .interests .say { max-width:37rem; margin-top:1rem }
 .home .interests .today { margin-top:1.3rem }
+.home .lead-card h2 { font:500 clamp(1.8rem,3vw,2.45rem)/1.28 var(--ko); margin:.7rem 0; text-wrap:balance }
+.home .outside-card { max-width:none; margin-top:1.6rem }
+.home .takeaway { display:flex; gap:.85rem; align-items:center; margin:.8rem 0 }
+.home .takeaway .ko-line > .ko { font-size:1.4rem }
+.home:has(.return-card .btn) { display:flex; flex-direction:column }
+.home:has(.return-card .btn) .return-card { order:-1; margin:0 0 1.4rem }
+.home:has(.return-card .btn) .lead-card { display:block; min-height:0; background:transparent; border:0 }
+.home:has(.return-card .btn) .lead-card > div { padding:0 }
+.home:has(.return-card .btn) .lead-card :is(.cloth,.over,p) { display:none }
+.home:has(.return-card .btn) .lead-card h2 { font-size:1.25rem }
 @media (min-width:1220px) {
   .margin-open .body.wide:has(.page:is(.scene,.practice)) { padding-right:27rem }
 }
@@ -36,15 +46,42 @@
 .current:focus, .rehearse:focus { outline:0 }
 .situation { color:var(--soft); font-size:1.07rem; line-height:1.5; margin-bottom:1rem }
 .situation + .reply { padding-top:0 }
+.invitation { padding-bottom:1.2rem; border-bottom:1px solid var(--line) }
+.invitation .ko-line > .ko { font-size:1.85rem; font-weight:500 }
+.invitation .translation { font-size:1.1rem; margin:.4rem 0 }
+.invitation .sound-row { display:inline-flex; margin:.5rem 1.4rem .5rem 0 }
+.invitation .reveal { display:inline-block; margin:.6rem 0; color:var(--indigo) }
+.invitation > .ko-line { display:block }
+.return-turn > .reply { padding-top:1.4rem }
 .rehearse .return { margin:0 0 1rem; font-size:.95rem }
 .earlier .practise { margin:0 0 .85rem 5.6rem; font-size:.94rem }
 .current > .finish { margin:0; padding:0; border-top:0 }
+.finish .takeaway { display:flex; gap:1rem; align-items:center; margin:1.5rem 0 2rem; padding:1.3rem 0; border-block:1px solid var(--line) }
+.finish .takeaway .ko-line > .ko { font-size:1.65rem; font-weight:500 }
+.finish .takeaway p { margin:.25rem 0 0 }
+.finish .btn { white-space:normal }
+.finish .media-hint summary { cursor:pointer; color:var(--indigo); width:fit-content }
+.finish .media-hint p { margin-top:.8rem }
 .current > .said { padding-top:0 }
 .prompt-line { border-bottom:1px solid var(--line); padding-bottom:1rem; margin-bottom:.1rem }
 .prompt-line .said { padding:0; grid-template-columns:1fr auto; gap:.4rem 1rem }
 .prompt-line .said .who { grid-column:1/-1; padding:0; font-weight:500; color:var(--soft) }
 .prompt-line .said .again { opacity:1 }
 .prompt-line .said .en { margin-top:.35rem }
+.prompt-line.recap { display:flex; align-items:center; gap:.85rem; color:var(--soft) }
+.recap .speaker { display:inline; margin-right:.3rem }
+.step.reply > .demonstration.models { display:block; margin:0 0 1.35rem; padding:0; border:none }
+.step.reply .demonstration .ko-line > .ko { font-size:clamp(1.85rem,2.85vw,2.35rem); line-height:1.44; font-weight:500 }
+.step.reply .demonstration .translation { font-size:1.16rem; margin:.45rem 0 0 }
+.demonstration .sound-row { margin:1rem 0 }
+.step.reply .demonstration :is(.reply-guide,.name-bridge) { margin:0; font-size:1rem; line-height:1.55; text-wrap:pretty }
+.after-reply { display:flex; flex-wrap:wrap; gap:.5rem 1.35rem; color:var(--indigo); font-size:.94rem; align-items:baseline; margin-top:1rem }
+.after-reply:empty { display:none }
+.after-reply summary { cursor:pointer; width:fit-content }
+.after-reply details[open] { width:100% }
+.after-reply .models { color:var(--ink) }
+.after-reply .link.why { margin:0; padding-left:0 }
+.current:has(.return-turn) .demonstration .translation { font-size:1.08rem }
 .earlier { border-top:1px solid var(--line); margin-top:2.25rem; padding:.8rem 0 }
 .earlier summary { cursor:pointer; color:var(--soft); width:fit-content; font-size:.96rem }
 .earlier summary:hover { color:var(--ink) }

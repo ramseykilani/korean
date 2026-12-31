@@ -132,6 +132,12 @@ export interface SavedPhrase {
 }
 
 export interface TurnLog { step: number; ko?: string; en?: string; judgement?: Judgement; how?: 'type' | 'say' | 'pieces' | 'tap' }
+/** One familiar exchange, stored by its authored reply id so it survives a pause. */
+export interface ReturnTurn {
+  cue: string;
+  when: 'opening' | 'closing';
+  channel: 'hear' | 'read' | 'situation';
+}
 export interface ScenePlace {
   at: number;
   log: TurnLog[];
@@ -140,6 +146,9 @@ export interface ScenePlace {
   /** A listening example in progress, or a name borrowed for this lesson. */
   followup?: string;
   sample?: { ko: string; en: string };
+  turn?: ReturnTurn;
+  /** Most recent return to a familiar phrase. Skipping counts for spacing only. */
+  revisited?: { cue: string; at: number };
 }
 
 export interface Prefs {

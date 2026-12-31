@@ -33,7 +33,7 @@ const REACHABLE = 0.72;
 
 export function pickTask(l: Learner, items: Item[], o: PickOptions = {}): Task | null {
   const now = o.now ?? Date.now(), rnd = o.random ?? Math.random, recent = o.recent ?? [], focus = o.focus ?? 'mix';
-  const reads = handlesScript(l, now) || focus === 'read' || focus === 'type' || l.prefs.reads !== 'no';
+  const reads = handlesScript(l, now) || focus === 'read' || focus === 'type';
   const candidates: { item: Item; skill: Skill; score: number }[] = [];
 
   // Offer a reading opportunity once there's familiar material to read. Waiting
@@ -46,7 +46,7 @@ export function pickTask(l: Learner, items: Item[], o: PickOptions = {}): Task |
       if (focus !== 'mix' && skill !== focus) continue;
       const familiar = l.introductions?.[item.id] != null;
       if (skill === 'read' && !reads && !(tryReading && familiar)) continue;
-      if (skill === 'type' && !reads) continue;
+      if (skill === 'type' && (!reads || (focus === 'mix' && o.prefer === 'say' && !o.noVoice))) continue;
       if (skill === 'say' && o.noVoice) continue;
       const e = evidenceFor(l, item.id, skill);
       if (e?.said === 'know') continue;
@@ -174,7 +174,10 @@ export function outsideReadiness(l: Learner, scene: Scene, items: Item[], now = 
   const own = items.filter((i) => i.scene === scene.id);
   if (!own.length) return 'none';
   const ear = own.filter((i) => i.get.length), mouth = own.filter((i) => i.make.length);
-  const ok = (list: Item[], skills: Skill[]) => list.filter((i) => skills.some((s) => standing(evidenceFor(l, i.id, s), now) === 'shown')).length >= Math.ceil(list.length * 0.5);
+  const ok = (list: Item[], skills: Skill[]) => list.length > 0 && list.filter((i) => skills.some(s => {
+    const e = evidenceFor(l, i.id, s);
+    return e && e.solo > 0 && e.last === 'solo' && standing(e, now) === 'shown';
+  })).length >= Math.ceil(list.length * 0.5);
   if (!ok(ear, ['hear'])) return 'none';
   if (ok(mouth, ['say'])) return 'spoken';
   if (ok(mouth, ['say', 'type'])) return 'typed';
@@ -198,7 +201,7 @@ export function pickOutsideTask(
   o: PickOptions = {},
 ): Task | null {
   const now = o.now ?? Date.now(), rnd = o.random ?? Math.random, recent = o.recent ?? [], focus = o.focus ?? 'mix';
-  const reads = handlesScript(l, now) || focus === 'read' || focus === 'type' || l.prefs.reads !== 'no';
+  const reads = handlesScript(l, now) || focus === 'read' || focus === 'type';
   const sceneSet = new Set(relatedScenes), topicSet = new Set(relatedTopics);
   const pool = items.filter((i) => i.scene !== 'letters' && (sceneSet.has(i.scene) || i.topics?.some((t) => topicSet.has(t))));
   const candidates: { item: Item; skill: Skill; score: number }[] = [];
@@ -211,13 +214,14 @@ export function pickOutsideTask(
     for (const skill of skillsOf(item)) {
       if (focus !== 'mix' && skill !== focus) continue;
       if ((skill === 'read' || skill === 'type') && !reads) continue;
+      if (skill === 'type' && focus === 'mix' && o.prefer === 'say' && !o.noVoice) continue;
       if (skill === 'say' && o.noVoice) continue;
       const e = evidenceFor(l, item.id, skill);
       if (e?.said === 'know') continue;
       if (!o.extra && e && reach(e, now) > REACHABLE) continue;
       const cues = skill === 'hear' || skill === 'read' ? item.get : item.make;
       const hasFreshCue = cues.some((c) => !seenCues.has(c.id));
-      let score = (direct ? 0.55 : 0.45) + (hasFreshCue ? 0.25 : 0);
+      let score = (direct ? 1.3 : 0.45) + (hasFreshCue ? 0.25 : 0);
       // Prefer items and skills not yet proven, ears and voice first, especially from unvisited scenes.
       if (!e) score += 0.22;
       if (!met(l, item.id)) score += 0.14;
@@ -233,9 +237,7 @@ export function pickOutsideTask(
   const top = candidates[0];
   if (!top) return null;
   const { item, skill } = top;
-  const why = met(l, item.id)
-    ? 'A fresh take around the same ground, from a different angle.'
-    : 'An unfamiliar exchange around the same ground. Try it if you feel like it, or skip it.';
+  const why = met(l, item.id) ? 'Listen for a familiar phrase in a different situation.' : 'Here’s a phrase you might have come across.';
   if (skill === 'hear' || skill === 'read') return { kind: 'get', item, skill, why, cue: freshCue(item.get, l, item.id, recent, rnd, skill === 'read') };
   return { kind: 'make', item, skill, why, cue: freshCue(item.make, l, item.id, recent, rnd) };
 }
